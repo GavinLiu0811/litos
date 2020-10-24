@@ -1,0 +1,71 @@
+/**
+ *****************************************************************************
+ **
+ **  File        : main.c
+ **
+ **  Abstract    : main function.
+ **
+ **  Functions   : main
+ **
+ **  Environment : Atollic TrueSTUDIO(R)
+ **                STMicroelectronics STM32F4xx Standard Peripherals Library
+ **
+ **  Distribution: The file is distributed as is, without any warranty
+ **                of any kind.
+ **
+ **  (c)Copyright Atollic AB.
+ **  You may use this file as-is or modify it according to the needs of your
+ **  project. Distribution of this file (unmodified or modified) is not
+ **  permitted. Atollic AB permit registered Atollic TrueSTUDIO(R) users the
+ **  rights to distribute the assembled, compiled & linked contents of this
+ **  file as part of an application binary file, provided that it is built
+ **  using the Atollic TrueSTUDIO(R) toolchain.
+ **
+ **
+ *****************************************************************************
+ */
+
+#include "litos.h"
+#include "stm32f4xx.h"
+#include "app_imu.h"
+#include "lsh.h"
+#include "uorb.h"
+
+
+void application_initialize(void *param)
+{
+    orb_init();
+    
+	lt_thread_create( lt_lsh_main, (const char *) "lsh", 2048, 
+            NULL, 1);
+	while(1){
+		lt_sleep(1000);
+	}
+}
+
+void components_initialize(void)
+{
+	lt_device_init();
+	spi_init();
+	i2c_init();
+}
+
+void board_initialize(void);
+// ============================================================================
+int main( void ) 
+{
+	components_initialize();
+	board_initialize();
+	
+    // threads get started here...
+    lt_thread_create( application_initialize, (const char *) "init", 256, 
+            NULL, 4);
+
+    lt_os_start(); // This should never return.
+
+    // Will only get here if there was insufficient memory to create
+    // the idle thread.
+    for( ;; );  
+}
+
+

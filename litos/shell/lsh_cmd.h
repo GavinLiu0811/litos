@@ -1,0 +1,21 @@
+/*
+ * @file          gash_cmd.h
+ * @author        Gavin Liu
+ * @version       v0.1
+ *
+ * Change Logs:
+ * Date           Author       Notes
+ * 2015-09-09     Gavin Liu    the first version
+ */
+ 
+#ifndef _LSH_CMD_H_
+#define _LSH_CMD_H_
+
+#include "lsh.h"
+
+#if LSH_ENABLE
+extern syscall cmd_list[];
+extern syscall *cmd_list_begin;
+extern syscall *cmd_list_end;
+#endif
+#endif
