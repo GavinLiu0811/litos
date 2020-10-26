@@ -90,10 +90,10 @@ lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg)
 	struct lt_i2c_dev_s  *i2c_dev = (struct lt_i2c_dev_s *)dev;
 	struct lt_i2c_adapter_s *adpt;
 	if(i2c_dev == NULL){
-		return LT_ERROR;
+		return LT_ERR;
 	}
 	if(i2c_dev->port < -1 && i2c_dev->port > I2C_ADAPTER_NUM_MAX){
-		return LT_ERROR;
+		return LT_ERR;
 	}
 	lt_interrupt_disable();
 	adpt = i2c_adapter_list[i2c_dev->port];
@@ -106,5 +106,5 @@ lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg)
         i2c_unlock(adpt->lock);
         return LT_OK;
     }
-    return LT_ERROR;
+    return LT_ERR;
 }

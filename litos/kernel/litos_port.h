@@ -15,10 +15,11 @@
 
 typedef enum{
 	LT_OK = 0,
-	LT_ERROR,
-	LT_EFULL,
-	LT_EBUSY,
-	LT_EEMPTY,
+	LT_ERR = -100,
+	LT_ERR_FULL = -101,
+	LT_ERR_BUSY = -102,
+	LT_ERR_EMPTY = -103,
+    LT_ERR_TIMEOUT = -104,
 }lt_status;
 
 typedef enum{

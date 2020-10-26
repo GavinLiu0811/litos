@@ -54,8 +54,8 @@ void board_initialize(void);
 // ============================================================================
 int main( void ) 
 {
-	components_initialize();
-	board_initialize();
+    components_initialize();
+    board_initialize();
 	
     // threads get started here...
     lt_thread_create( application_initialize, (const char *) "init", 256, 

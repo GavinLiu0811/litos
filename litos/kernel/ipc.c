@@ -20,14 +20,14 @@ lt_status lt_queue_send(queue_t que, const void * const buffer,unsigned int time
 		if(xQueueGenericSendFromISR( que, buffer, &task_woken, pos ) == pdTRUE){
 			ret =  LT_OK;
 		}else{
-			ret =  LT_EFULL;
+			ret =  LT_ERR_FULL;
 		}
 		portEND_SWITCHING_ISR(task_woken);
 	}else{
 		if(xQueueGenericSend( que, buffer, timeout, pos ) == pdTRUE){
 			ret =  LT_OK;
 		}else{
-			ret =  LT_EFULL;
+			ret =  LT_ERR_FULL;
 		}
 	}
 	return ret;
@@ -41,14 +41,14 @@ lt_status lt_queue_recv(queue_t que, void *  buffer,unsigned int timeout)
 		if(xQueueReceiveFromISR(que, buffer, &task_woken) == pdTRUE){
 			ret =  LT_OK;
 		}else{
-			ret =  LT_EEMPTY;
+			ret =  LT_ERR_EMPTY;
 		}
 		portEND_SWITCHING_ISR(task_woken);
 	}else{
 		if(xQueueGenericReceive(que, buffer, timeout, pdFALSE ) == pdTRUE){
 			ret =  LT_OK;
 		}else{
-			ret =  LT_ERROR;
+			ret =  LT_ERR;
 		}
 	}
 	return ret;
@@ -57,7 +57,7 @@ lt_status lt_queue_recv(queue_t que, void *  buffer,unsigned int timeout)
 lt_status lt_queue_delete (queue_t que)
 {
   if(lt_get_interrupt_nest() > 0){ 
-    return LT_ERROR;
+    return LT_ERR;
   }
 
   vQueueDelete(que);
@@ -83,7 +83,7 @@ lt_status lt_mutex_take(mutex_t lock, uint32_t millisec)
   
   
   if (lock == NULL) {
-    return LT_ERROR;
+    return LT_ERR_EMPTY;
   }
   
   ticks = 0;
@@ -99,12 +99,12 @@ lt_status lt_mutex_take(mutex_t lock, uint32_t millisec)
   
   if(lt_get_interrupt_nest() > 0){ 
     if (xSemaphoreTakeFromISR(lock, &taskWoken) != pdTRUE) {
-      return LT_ERROR;
+      return LT_ERR;
     }
 	portEND_SWITCHING_ISR(taskWoken);
   } 
   else if (xSemaphoreTake(lock, ticks) != pdTRUE) {
-    return LT_ERROR;
+    return LT_ERR;
   }
   
   return LT_OK;
@@ -117,13 +117,13 @@ lt_status lt_mutex_release (mutex_t lock)
   
   if(lt_get_interrupt_nest() > 0){ 
     if (xSemaphoreGiveFromISR(lock, &taskWoken) != pdTRUE) {
-      return LT_ERROR;
+      return LT_ERR;
     }
     portEND_SWITCHING_ISR(taskWoken);
   }
   else if (xSemaphoreGive(lock) != pdTRUE) 
   {
-    result = LT_ERROR;
+    result = LT_ERR;
   }
   return result;
 }
@@ -131,7 +131,7 @@ lt_status lt_mutex_release (mutex_t lock)
 lt_status lt_mutex_delete (mutex_t lock)
 {
   if(lt_get_interrupt_nest() > 0){ 
-    return LT_ERROR;
+    return LT_ERR;
   }
 
   vQueueDelete(lock);
@@ -165,7 +165,7 @@ lt_status lt_semaphore_wait (sem_t sem, uint32_t timeout)
   
   
   if (sem == NULL) {
-    return LT_EEMPTY;
+    return LT_ERR_EMPTY;
   }
   
   ticks = 0;
@@ -181,12 +181,12 @@ lt_status lt_semaphore_wait (sem_t sem, uint32_t timeout)
   
   if(lt_get_interrupt_nest() > 0){ 
     if (xSemaphoreTakeFromISR(sem, &taskWoken) != pdTRUE) {
-      return LT_ERROR;
+      return LT_ERR;
     }
 	portEND_SWITCHING_ISR(taskWoken);
   }  
   else if (xSemaphoreTake(sem, ticks) != pdTRUE) {
-    return LT_ERROR;
+    return LT_ERR;
   }
   
   return LT_OK;
@@ -199,13 +199,13 @@ lt_status lt_semaphore_release (sem_t sem)
 
   if(lt_get_interrupt_nest() > 0){
     if (xSemaphoreGiveFromISR(sem, &taskWoken) != pdTRUE) {
-      return LT_ERROR;
+      return LT_ERR;
     }
     portEND_SWITCHING_ISR(taskWoken);
   }
   else {
     if (xSemaphoreGive(sem) != pdTRUE) {
-      result = LT_ERROR;
+      result = LT_ERR;
     }
   }
   return result;
@@ -214,7 +214,7 @@ lt_status lt_semaphore_release (sem_t sem)
 lt_status lt_semaphore_delete (sem_t sem)
 {
   if(lt_get_interrupt_nest() > 0){
-    return LT_ERROR;
+    return LT_ERR;
   }
   vSemaphoreDelete(sem);
   return LT_OK; 

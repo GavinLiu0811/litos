@@ -33,8 +33,8 @@ extern uint32_t SystemCoreClock;
 #define LT_USING_DEVICE                 1
 
 #if LT_USING_DEVICE == 1
-#define LT_MAX_DEVICE_OPEN_NUM          32
-
+#define LT_DEV_NUM_MAX                  64
+#define LT_DEV_LITOS                    1
 #endif
 
 

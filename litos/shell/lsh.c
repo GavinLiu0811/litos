@@ -35,10 +35,8 @@ int lsh_history_move_back(lsh *_shell);
 int lsh_history_move_forward(lsh *_shell);
 cmd_func lsh_get_cmd(char* cmd,unsigned char len);
 void lsh_put_string_to_console(lsh *_shell,char *str,unsigned int len);
-int lsh_get_same_len(const char *str1, const char *str2);
+int  lsh_get_same_len(const char *str1, const char *str2);
 void lsh_auto_complete(lsh *_shell,char* str);
-
-
 
 
 void lsh_put_string_to_console(lsh *_shell,char *str,unsigned int len)
@@ -129,7 +127,7 @@ void lt_lsh_set_console(lsh *_shell,char* device)
 {
     int new_device = -1;
 
-    new_device = lt_dev_open(device,DEVICE_FLAG_RDWR | DEVICE_FLAG_INT_TX | DEVICE_FLAG_INT_RX);
+    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
     if(new_device > -1){
         if(_shell->console_fd > -1){
             lt_dev_close(_shell->console_fd);

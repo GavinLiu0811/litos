@@ -19,11 +19,11 @@ lt_status spi_unlock(spi_lock_t lock)
 int spi_init(void)
 {
 	int i;
-	lt_interrupt_disable();
+	lt_enter_critical();
 	for(i = 0;i < SPI_ADAPTER_NUM_MAX;i++){
 		spi_adapter_list[i] = (struct lt_spi_adapter_s *)0;
 	}
-	lt_interrupt_enable();
+	lt_exit_critical();
 	spi_adapter_list_lock = spi_lock_create();
 	if(spi_adapter_list_lock == NULL){
 		return -1;
@@ -107,10 +107,10 @@ lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
 	struct lt_spi_adapter_s *adpt;
 	if(spi_dev == NULL){
-		return LT_ERROR;
+		return LT_ERR;
 	}
 	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
-		return LT_ERROR;
+		return LT_ERR;
 	}
 	lt_interrupt_disable();
 	adpt = spi_adapter_list[spi_dev->port];
@@ -123,7 +123,7 @@ lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 		spi_unlock(adpt->lock);
 		return LT_OK;
 	}
-	return LT_ERROR;
+	return LT_ERR;
 }
 
 int spi_write_then_read(struct lt_dev_s *dev,

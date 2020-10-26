@@ -370,13 +370,13 @@ struct lt_serial_s stm32_serial4 = {
 void stm32f4_serial_init(void)
 {
 	stm32_serial1.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial1,"ttyS1",DEVICE_FLAG_INT_RX | DEVICE_FLAG_INT_TX | DEVICE_FLAG_RDWR);
+	serial_device_register(&stm32_serial1,"ttyS1",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial2.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial2,"ttyS2",DEVICE_FLAG_INT_RX | DEVICE_FLAG_INT_TX | DEVICE_FLAG_RDWR);
+	serial_device_register(&stm32_serial2,"ttyS2",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial3.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial3,"ttyS3",DEVICE_FLAG_INT_RX | DEVICE_FLAG_INT_TX | DEVICE_FLAG_RDWR);
+	serial_device_register(&stm32_serial3,"ttyS3",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial4.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial4,"ttyS4",DEVICE_FLAG_INT_RX | DEVICE_FLAG_INT_TX | DEVICE_FLAG_RDWR);
+	serial_device_register(&stm32_serial4,"ttyS4",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 }
 
 void USART1_IRQHandler(void)
