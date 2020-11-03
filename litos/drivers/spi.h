@@ -1,21 +1,24 @@
 #ifndef _SPI_H_
 #define _SPI_H_
 
-#define SPI_ADAPTER_NUM_MAX  5
+
 
 #include "litos_port.h"
 #include "device.h"
 typedef mutex_t spi_lock_t;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-
+#define SPI_ADAPTER_NUM_MAX  5
 
 #define LT_SPI_CPHA     (1<<0)                             /* bit[0]:CPHA, clock phase */
 #define LT_SPI_CPOL     (1<<1)                             /* bit[1]:CPOL, clock polarity */
 /**
  * At CPOL=0 the base value of the clock is zero
- *  - For CPHA=0, data are captured on the clock's rising edge (low¡úhigh transition)
- *    and data are propagated on a falling edge (high¡úlow clock transition).
+ *  - For CPHA=0, data are captured on the clock's rising edge (lowï¿½ï¿½high transition)
+ *    and data are propagated on a falling edge (highï¿½ï¿½low clock transition).
  *  - For CPHA=1, data are captured on the clock's falling edge and data are
  *    propagated on a rising edge.
  * At CPOL=1 the base value of the clock is one (inversion of CPOL=0)
@@ -96,5 +99,9 @@ int spi_write_then_write(struct lt_dev_s *dev,void *txbuf1, unsigned n_tx1,
 		void *txbuf2, unsigned n_tx2);
 int spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx);
 int spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

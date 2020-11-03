@@ -17,6 +17,10 @@
 
 #include "litos.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct orb_subscriber_s
 {
     sem_t     sem;              
@@ -88,5 +92,9 @@ orb_id_t  orb_subscribe(char *name);
   * @retval the operation status, RT_EOK on OK, -RT_ERROR on error
   */
 int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

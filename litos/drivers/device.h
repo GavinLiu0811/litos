@@ -15,6 +15,7 @@
 
 #include "litos_config.h"
 #include "litos_port.h"
+#include "ipc.h"
 
 #if LT_USING_DEVICE == 1
 #ifdef __cplusplus
@@ -24,7 +25,7 @@ extern "C" {
 #define LT_DEVICE_FLAG_RDONLY           (uint16_t)0x0001          /**< read only access */	
 #define LT_DEVICE_FLAG_WRONLY           (uint16_t)0x0002          /**< write only access */	
 #define LT_DEVICE_FLAG_RDWR             (uint16_t)0x0003          /**< read and write */
-#define LT_DEVICE_FLAG_BLOCK            (uint16_t)0x0004          /**< block */
+#define LT_DEVICE_FLAG_POLL             (uint16_t)0x0004          /**< poll */
 	
 #define LT_DEVICE_FLAG_REMOVABLE        (uint16_t)0x0008          /**< removable device */	
 #define LT_DEVICE_FLAG_STANDALONE       (uint16_t)0x0010          /**< standalone device */	
@@ -42,12 +43,9 @@ extern "C" {
 #define LT_DEVICE_CTRL_GET_INT          (uint16_t)0x0008	
 #define LT_DEVICE_CTRL_BLK_GETGEOME   	 (uint16_t)0x0010
 
-
 #define O_RDONLY    LT_DEVICE_FLAG_RDONLY  
 #define O_WRONLY    LT_DEVICE_FLAG_WRONLY  
 #define O_RDWR      LT_DEVICE_FLAG_RDWR	
-
-	
 	
 enum lt_device_class_type
 {

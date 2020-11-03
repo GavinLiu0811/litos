@@ -145,7 +145,7 @@ void lt_lsh_main(void *parameter)
 	int i;
 	
 	lsh_init(&default_shell);
-	lt_lsh_set_console(&default_shell,"ttyS1");
+	lt_lsh_set_console(&default_shell,"ttyS2");
 	if(default_shell.console_fd < 0){
         /* console device not not found */
     }else{

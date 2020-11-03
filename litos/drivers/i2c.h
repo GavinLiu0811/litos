@@ -1,11 +1,17 @@
 #ifndef _I2C_H_
 #define _I2C_H_
 
-#define I2C_ADAPTER_NUM_MAX  5
-
 #include "litos_port.h"
 #include "device.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef mutex_t i2c_lock_t;
+
+
+#define I2C_ADAPTER_NUM_MAX  5
 
 #define LT_I2C_WR                0x0000
 #define LT_I2C_RD               (1u << 0)
@@ -58,5 +64,8 @@ int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg);
 lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg);
 
 
+#ifdef __cplusplus
+}
+#endif
 
 #endif

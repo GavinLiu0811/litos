@@ -3,6 +3,9 @@
 
 #include "litos_port.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /***** thread *****/
 tid_t lt_thread_create(thread_t thread_entry, const char * const name, const uint16_t stack_size, void * const parameters, int priority);
@@ -16,6 +19,9 @@ lt_status lt_thread_resume(tid_t handle);
 tid_t lt_thread_self(void);
 void lt_os_start(void);
 
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 

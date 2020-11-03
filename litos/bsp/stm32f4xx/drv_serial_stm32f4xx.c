@@ -142,7 +142,7 @@ int stm32f4_uart_init(struct lt_serial_s *serial)
 	return 0;
 }
 
-int stm32f4_putc(struct lt_serial_s *serial,char ch)
+int stm32f4_putc(struct lt_serial_s *serial,unsigned char ch)
 {
     struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)serial->priv;
 	
@@ -151,7 +151,7 @@ int stm32f4_putc(struct lt_serial_s *serial,char ch)
 	return 1;
 }
 
-int stm32f4_getc(struct lt_serial_s *serial,char *ch)
+int stm32f4_getc(struct lt_serial_s *serial,unsigned char *ch)
 {
     struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)serial->priv;
 	
@@ -370,13 +370,13 @@ struct lt_serial_s stm32_serial4 = {
 void stm32f4_serial_init(void)
 {
 	stm32_serial1.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial1,"ttyS1",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
+	lt_serial_device_register(&stm32_serial1,"ttyS1",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial2.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial2,"ttyS2",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
+	lt_serial_device_register(&stm32_serial2,"ttyS2",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial3.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial3,"ttyS3",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
+	lt_serial_device_register(&stm32_serial3,"ttyS3",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 	stm32_serial4.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial4,"ttyS4",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
+	lt_serial_device_register(&stm32_serial4,"ttyS4",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
 }
 
 void USART1_IRQHandler(void)
