@@ -1,11 +1,7 @@
 #ifndef _SPI_H_
 #define _SPI_H_
 
-
-
-#include "litos_port.h"
 #include "device.h"
-typedef mutex_t spi_lock_t;
 
 #ifdef __cplusplus
 extern "C" {
@@ -46,7 +42,6 @@ extern "C" {
 #define LT_SPI_READY    (1<<7)                             /* Slave pulls low to pause */
 
 
-
 /**
  * SPI configuration structure
  */
@@ -62,16 +57,15 @@ struct lt_spi_cfg_s{
 struct lt_spi_msg_s{
 	unsigned char *send_buffer;
 	unsigned char *recv_buffer;
-	int length;
-	unsigned cs_take:1;
-	unsigned cs_release:1;
+	unsigned int   length;
+	unsigned       cs_take:1;
+	unsigned       cs_release:1;
 };
 
 struct lt_spi_dev_s{
 	struct lt_dev_s dev;
 	int  port;
-	void (*cs_take)(void);
-	void (*cs_release)(void);
+    int  cs_id;
 	struct lt_spi_cfg_s cfg;
 	void *user_data;
 };
@@ -80,9 +74,12 @@ struct lt_spi_adapter_s{
 	int  (*init)(struct lt_spi_adapter_s *adpt);
 	void (*configure)(struct lt_spi_adapter_s *adpt,struct lt_spi_cfg_s *cfg);
 	int  (*transfer)(struct lt_spi_adapter_s *adpt,struct lt_spi_msg_s *msg);
+	void (*cs_take)(int id);
+	void (*cs_release)(int id);
 	struct lt_spi_dev_s *owner;
 	void *user_data;
-	spi_lock_t lock;
+	int   max_speed;
+	dev_lock_t lock;
 };
 
 /*  for spi adapter drivers */
@@ -93,6 +90,7 @@ int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port);
 int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags);
 int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg);
 lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg);
+
 int spi_write_then_read(struct lt_dev_s *dev,void *txbuf, unsigned n_tx,
 		void *rxbuf, unsigned n_rx);
 int spi_write_then_write(struct lt_dev_s *dev,void *txbuf1, unsigned n_tx1,

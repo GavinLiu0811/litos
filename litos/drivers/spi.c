@@ -1,30 +1,21 @@
 #include "spi.h"
-#include "ipc.h"
 
 static struct lt_spi_adapter_s *spi_adapter_list[SPI_ADAPTER_NUM_MAX];
-static spi_lock_t spi_adapter_list_lock;
-spi_lock_t spi_lock_create(void)
-{
-	return (spi_lock_t)lt_mutex_create();
-}
-lt_status spi_lock(spi_lock_t lock,uint32_t milisec)
-{
-	return lt_mutex_take(lock,milisec);
-}
-lt_status spi_unlock(spi_lock_t lock)
-{
-	return lt_mutex_release(lock);
-}
+static dev_lock_t spi_adapter_list_lock;
 
 int spi_init(void)
 {
 	int i;
-	lt_enter_critical();
-	for(i = 0;i < SPI_ADAPTER_NUM_MAX;i++){
-		spi_adapter_list[i] = (struct lt_spi_adapter_s *)0;
-	}
-	lt_exit_critical();
-	spi_adapter_list_lock = spi_lock_create();
+	spi_adapter_list_lock = dev_lock_create();
+    
+    if(dev_lock(spi_adapter_list_lock,1000000) == LT_OK){
+        for(i = 0;i < SPI_ADAPTER_NUM_MAX;i++){
+            spi_adapter_list[i] = (struct lt_spi_adapter_s *)0;
+        }
+        dev_unlock(spi_adapter_list_lock);
+    }
+	
+	spi_adapter_list_lock = dev_lock_create();
 	if(spi_adapter_list_lock == NULL){
 		return -1;
 	}
@@ -35,18 +26,18 @@ int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port)
 {
 	int ret = -1;
 
-	if(spi_lock(spi_adapter_list_lock,5000) == LT_OK){
+	if(dev_lock(spi_adapter_list_lock,5000) == LT_OK){
 		if(spi_adapter_list[port] == 0){
-			adpt->lock = spi_lock_create();
+			adpt->lock = dev_lock_create();
 			ret = adpt->init(adpt);
 			spi_adapter_list[port] = adpt;
 		}else{
 			ret = -1;
 		}
+        dev_unlock(spi_adapter_list_lock);
 	}else{
 		ret = -1;
 	}
-	spi_unlock(spi_adapter_list_lock);
 
 	return ret;
 }
@@ -56,6 +47,7 @@ int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags)
 	if(spi_dev == NULL){
 		return -1;
 	}
+  spi_dev->dev.type = LT_Device_Class_SPIDevice;
 	return lt_dev_register(&(spi_dev->dev),name,flags);
 }
 
@@ -63,16 +55,23 @@ int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 {
 	int transferd = 0;
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
-	struct lt_spi_adapter_s *adpt;
-	if(spi_dev == NULL){
+	struct lt_spi_adapter_s *adpt = NULL;
+	
+  if(spi_dev == NULL){
 		return -1;
 	}
+  
+  if(dev->type != LT_Device_Class_SPIDevice){
+     return -1;
+  }
+  
 	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
 		return -1;
 	}
-	lt_interrupt_disable();
-	adpt = spi_adapter_list[spi_dev->port];
-	lt_interrupt_enable();
+	if(dev_lock(spi_adapter_list_lock,1000000) == LT_OK){
+        adpt = spi_adapter_list[spi_dev->port];
+        dev_unlock(spi_adapter_list_lock);
+    }
 	if(adpt == NULL){
 		return -1;
 	}
@@ -80,21 +79,21 @@ int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 		return -1;
 	}
 	
-	if(spi_lock(adpt->lock,10) == LT_OK){
+	if(dev_lock(adpt->lock,10) == LT_OK){
 		if(adpt->owner != spi_dev){
 			adpt->owner = spi_dev;
 			adpt->configure(adpt,&(spi_dev->cfg));
 		}
 		
 		if(msg->cs_take == 1){
-			spi_dev->cs_take();
+			adpt->cs_take(spi_dev->cs_id);
 		}
 		transferd = adpt->transfer(adpt,msg);
 		if(msg->cs_release == 1){
-			spi_dev->cs_release();
+			adpt->cs_release(spi_dev->cs_id);
 		}
 		
-		spi_unlock(adpt->lock);
+		dev_unlock(adpt->lock);
 		return transferd;
 	}else{
 		return -1;
@@ -105,22 +104,25 @@ int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 {
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
-	struct lt_spi_adapter_s *adpt;
+	struct lt_spi_adapter_s *adpt = NULL;
 	if(spi_dev == NULL){
 		return LT_ERR;
 	}
 	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
 		return LT_ERR;
 	}
-	lt_interrupt_disable();
-	adpt = spi_adapter_list[spi_dev->port];
-	lt_interrupt_enable();
-	if(spi_lock(adpt->lock,10) == LT_OK){
+    
+	if(dev_lock(spi_adapter_list_lock,1000000) == LT_OK){
+        adpt = spi_adapter_list[spi_dev->port];
+        dev_unlock(spi_adapter_list_lock);
+    }
+    
+	if(dev_lock(adpt->lock,10) == LT_OK){
 		adpt->configure(adpt,&(spi_dev->cfg));
 		if(adpt->owner != spi_dev){
 			adpt->owner = spi_dev;
 		}
-		spi_unlock(adpt->lock);
+		dev_unlock(adpt->lock);
 		return LT_OK;
 	}
 	return LT_ERR;
@@ -193,3 +195,5 @@ int spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx)
 	
 	return spi_transfer(dev,&msg);
 }
+
+

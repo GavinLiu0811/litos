@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#define SERIAL_BUFFER_LENGTH            64
+#define SERIAL_BUFFER_LENGTH            128
 #define SERIAL_DMA_RX_BUFFER_LENGTH     16
     
 #define DATA_BITS_5                     5
@@ -102,8 +102,8 @@ int  serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int size
 int  serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int size);
 void serial_isr(struct lt_serial_s *serial,int event);
 
-void lt_serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag);
-void lt_serial_device_unregister(struct lt_serial_s *serial,char *name,uint16_t flag);
+void serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag);
+void serial_device_unregister(struct lt_serial_s *serial,char *name,uint16_t flag);
 
 #ifdef __cplusplus
 }

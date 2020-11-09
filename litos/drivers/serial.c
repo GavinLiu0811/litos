@@ -58,6 +58,7 @@ int serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int size)
 	}
 	return get_size;
 }
+
 int serial_buffer_length(struct serial_buffer_s *buffer)
 {
 	return buffer->head - buffer->tail;
@@ -242,6 +243,12 @@ static int serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
             }
             
 			break;
+        case LT_DEVICE_CTRL_FIFOFLUSH:
+			
+            serial->recv_buffer.tail = serial->recv_buffer.head;
+            serial->send_buffer.tail = serial->send_buffer.head;
+            
+			break;
 		default:
 			break;
 	}
@@ -291,7 +298,7 @@ void serial_isr(struct lt_serial_s *serial,int event)
 	};
 }
 
-void lt_serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag)
+void serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag)
 {
 	serial->dev.type   = LT_Device_Class_Char;
 	serial->dev.init   = serial_init;
@@ -304,7 +311,7 @@ void lt_serial_device_register(struct lt_serial_s *serial,char *name,uint16_t fl
 	lt_dev_register(&serial->dev,name,flag);
 }
 
-void lt_serial_device_unregister(struct lt_serial_s *serial,char *name,uint16_t flag)
+void serial_device_unregister(struct lt_serial_s *serial,char *name,uint16_t flag)
 {
 	lt_dev_unregister(&serial->dev);
 }

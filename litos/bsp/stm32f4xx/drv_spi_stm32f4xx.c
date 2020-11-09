@@ -1,4 +1,4 @@
-#include "hal_spi.h"
+#include "spi.h"
 #include "stm32f4xx_ll_rcc.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_spi.h"
@@ -7,7 +7,7 @@
 #include "drv_spi_stm32f4xx.h"
 
 
-static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter *dev)
+static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
 {
     LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
     
@@ -44,54 +44,61 @@ static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter *dev)
 	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
 	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
 
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_0;
+	GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1;
 	GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
 	GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
 	GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
 	GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
-	LL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-	
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_0;
 	LL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 	
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
-	LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+	GPIO_InitStruct.Pin = LL_GPIO_PIN_1 |LL_GPIO_PIN_10;
+	LL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 	
 }
 
 static void stm32f4_spi_cs_take(int id)
 {
 	if(id == 1){
-		LL_GPIO_ResetOutputPin(GPIOC, LL_GPIO_PIN_0);
+		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_1);
 	}
 	
 	if(id == 2){
-		LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_4);
+		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_0);
 	}
 	
 	if(id == 3){
-		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_0);
+		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_1);
 	}
+    
+    if(id == 4){
+		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_10);
+	}
+
+
 }
 
 static void stm32f4_spi_cs_release(int id)
 {
 	if(id == 1){
-		LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_0);
+		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_1);
 	}
 	
 	if(id == 2){
-		LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
+		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
 	}
 	
 	if(id == 3){
-		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
+		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1);
+	}
+    
+    if(id == 4){
+		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
 	}
 }	
 
-static int  stm32f4_spi_init(struct hal_spi_adapter_s *dev)
+static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 {
-	struct stm32f4xx_spi_adapter *adpt = dev->user_data;
+	struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
 	
 	if(adpt->enable_clock != NULL){
@@ -119,10 +126,10 @@ static int  stm32f4_spi_init(struct hal_spi_adapter_s *dev)
 }
 
 
-static void stm32f4_spi_configure(struct hal_spi_adapter_s *dev,
-                          struct hal_spi_cfg_s *cfg)
+static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
+                          struct lt_spi_cfg_s *cfg)
 {
-    struct stm32f4xx_spi_adapter *adpt = dev->user_data;
+    struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
 	uint32_t stm32_apb_clock;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
 
@@ -166,19 +173,19 @@ static void stm32f4_spi_configure(struct hal_spi_adapter_s *dev,
 	}
 
     /* CPOL */
-    if(cfg->mode & HAL_SPI_CPOL){
+    if(cfg->mode & LT_SPI_CPOL){
         SPI_InitStruct.ClockPolarity = LL_SPI_POLARITY_HIGH;
     }else{
         SPI_InitStruct.ClockPolarity = LL_SPI_POLARITY_LOW;
     }
     /* CPHA */
-    if(cfg->mode & HAL_SPI_CPHA){
+    if(cfg->mode & LT_SPI_CPHA){
         SPI_InitStruct.ClockPhase = LL_SPI_PHASE_2EDGE;
     }else{
         SPI_InitStruct.ClockPhase = LL_SPI_PHASE_1EDGE;
     }
     /* MSB or LSB */
-    if(cfg->mode & HAL_SPI_MSB){
+    if(cfg->mode & LT_SPI_MSB){
         SPI_InitStruct.BitOrder = LL_SPI_MSB_FIRST;
     }else{
         SPI_InitStruct.BitOrder = LL_SPI_LSB_FIRST;
@@ -195,9 +202,9 @@ static void stm32f4_spi_configure(struct hal_spi_adapter_s *dev,
     LL_SPI_Enable(adpt->SPIx);
 }
 
-static int stm32f4_spi_transfer(struct hal_spi_adapter_s *dev, struct hal_spi_msg_s* message)
+static int stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
 {
-   struct stm32f4xx_spi_adapter *adpt = dev->user_data;
+   struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
 
     SPI_TypeDef *SPIx = adpt->SPIx;
     uint32_t size = message->length;
@@ -261,7 +268,7 @@ static int stm32f4_spi_transfer(struct hal_spi_adapter_s *dev, struct hal_spi_ms
     return message->length;
 };
 
-int stm32f4xx_spi_register(int bus_id,struct hal_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter *adapter_data)
+int stm32f4xx_spi_register(int bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data)
 {
 	adapter->init 		= stm32f4_spi_init;
 	adapter->configure 	= stm32f4_spi_configure;
@@ -272,7 +279,7 @@ int stm32f4xx_spi_register(int bus_id,struct hal_spi_adapter_s *adapter,struct s
 	adapter->user_data  = adapter_data;
 	adapter->max_speed  = adapter_data->max_speed;
 	
-	hal_spi_adapter_register(adapter,bus_id);
+	spi_adapter_register(adapter,bus_id);
 	
 	return 0;
 };

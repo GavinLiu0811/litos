@@ -45,7 +45,7 @@ void application_initialize(void *param)
 
 void components_initialize(void)
 {
-	lt_device_init();
+	lt_dev_init();
 	spi_init();
 	i2c_init();
 }

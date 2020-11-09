@@ -1,17 +1,16 @@
 #ifndef _I2C_H_
 #define _I2C_H_
 
-#include "litos_port.h"
+
 #include "device.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef mutex_t i2c_lock_t;
-
 
 #define I2C_ADAPTER_NUM_MAX  5
+#define LT_I2C_MSG_LEN_MAX   256
 
 #define LT_I2C_WR                0x0000
 #define LT_I2C_RD               (1u << 0)
@@ -26,43 +25,49 @@ typedef mutex_t i2c_lock_t;
 struct lt_i2c_cfg_s{
 	int speed;
 	int width;
+  uint16_t flags;
 };
 
 /**
  * I2C message
  */
 struct lt_i2c_msg_s{
-	unsigned char *buff;
+    uint16_t addr;
+    unsigned char *buff;
     int flags;
-	int length;
+    int length;
 };
 
 struct lt_i2c_dev_s{
-	struct lt_dev_s dev;
-	int  port;
-	unsigned short address;
-	struct lt_i2c_cfg_s cfg;
-	void *user_data;
+    struct lt_dev_s dev;
+    int  port;
+    unsigned short address;
+    struct lt_i2c_cfg_s cfg;
+    void *user_data;
 };
 
 struct lt_i2c_adapter_s{
-	int  (*init)(struct lt_i2c_adapter_s *adpt);
-	void (*configure)(struct lt_i2c_adapter_s *adpt,struct lt_i2c_cfg_s *cfg);
-	int  (*transfer)(struct lt_i2c_adapter_s *adpt,struct lt_i2c_msg_s *msg);
-	struct lt_i2c_dev_s *owner;
-	void *user_data;
-	i2c_lock_t lock;
+    int  (*init)(struct lt_i2c_adapter_s *adpt);
+    int  (*configure)(struct lt_i2c_adapter_s *adpt,struct lt_i2c_cfg_s *cfg);
+    int  (*transfer)(struct lt_i2c_adapter_s *adpt,struct lt_i2c_msg_s *msg,int num);
+    struct lt_i2c_dev_s *owner;
+    void *user_data;
+    dev_lock_t lock;
 };
 
 /*  for i2c adapter drivers */
 void i2c_init(void);
-int i2c_adapter_register(struct lt_i2c_adapter_s *adpt,int port);
+int  i2c_adapter_register(struct lt_i2c_adapter_s *adpt,int port);
 
 /*  for i2c slave address drivers */
-int i2c_device_register(struct lt_i2c_dev_s *i2c_dev,char *name,uint16_t flags);
-int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg);
+int  i2c_device_register(struct lt_i2c_dev_s *i2c_dev,char *name,uint16_t flags);
+int  i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int num);
 lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg);
 
+int lt_i2c_master_send(struct lt_dev_s *dev,uint8_t *buffer,int size);
+int lt_i2c_master_recv(struct lt_dev_s *dev,uint8_t *buffer,int size);
+int lt_i2c_read_from_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,int size);
+int lt_i2c_write_to_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,int size);
 
 #ifdef __cplusplus
 }

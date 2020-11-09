@@ -484,6 +484,16 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_serial_stm32f4xx.c</FilePath>
             </File>
+            <File>
+              <FileName>drv_spi_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_spi_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>ICM40609d.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\drivers\spi\ICM40609d.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
