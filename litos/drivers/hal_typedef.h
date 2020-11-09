@@ -1,15 +1,9 @@
-#ifndef _HAL_SENSOR_DEFINE_H_
-#define _HAL_SENSOR_DEFINE_H_
+#ifndef _DEV_DATA_IO_H_
+#define _DEV_DATA_IO_H_
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-enum sensor_cmd_e{
-	SENSOR_CMD_SET_RANGE1 = 0,
-	SENSOR_CMD_SET_RANGE2,
-	SENSOR_CMD_SET_RANGE3,
-};
 
 struct baro_report_s{
 	float pressure;      /* unit: mbar  */ 
@@ -36,6 +30,11 @@ struct imu_report_s{
 	struct gyro_report_s gyro;
 };
 
+struct imu_fifo_report_s{
+    uint8_t samples;
+    struct imu_report_s reports[32];
+};
+
 struct lcd_string_s{
     int x;
     int y;
@@ -46,6 +45,9 @@ enum ioctl_cmd_s{
     IO_CMD_USR1 = 0,
     IO_CMD_USR2,
     IO_CMD_USR3,
+    IO_CMD_SET_RANGE1,
+    IO_CMD_SET_RANGE2,
+    IO_CMD_SET_RANGE3,
 };
 
 #ifdef __cplusplus

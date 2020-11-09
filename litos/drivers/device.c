@@ -8,58 +8,38 @@
  * Date           Author       Notes
  * 2016-05-22     Gavin Liu    release 
  */
- 
- 
-
 
 #include "device.h"
-#include "litos_port.h"
-#include "ipc.h"
 #include "string.h"
-#include "mm.h"
-#if LT_USING_DEVICE == 1
-
-#ifdef  __cplusplus
-extern "C"
-{
-#endif
     
-static struct lt_dev_s *device_address_list[LT_DEV_NUM_MAX] = {0};
-static        mutex_t   device_address_list_mutex;
+static struct lt_dev_s  *device_address_list[LT_DEV_NUM_MAX] = {0};
+static        dev_lock_t  device_address_list_mutex;
 
-#ifdef LT_DEV_STANDALONE
-int32_t dev_lock_init(struct lt_lock_s *lock)
+dev_lock_t dev_lock_create(void)
 {
-	lock->id = 0;
-	return 0;
+	return lt_mutex_create();
 }
-int32_t  lt_dev_lock(struct lt_lock_s *lock,uint32_t time_out_ms)
+lt_status dev_lock(dev_lock_t lock,uint32_t milisec)
 {
-	lock->id = 1;
-	return 0;
+	return lt_mutex_take(lock,milisec);
 }
-void  lt_dev_unlock(struct lt_lock_s *lock)
+lt_status dev_unlock(dev_lock_t lock)
 {
-	lock->id = 0;
-	
+	return lt_mutex_release(lock);
 }
-#endif
 
-#ifdef LT_DEV_LITOS
-
-#endif
-
-void lt_device_init(void){
+void lt_dev_init(void){
 	memset(device_address_list,NULL,sizeof(device_address_list));
-	device_address_list_mutex = lt_mutex_create();
+	
+    device_address_list_mutex = lt_mutex_create();
 }
 
 int32_t lt_dev_find(const char* name)
 {
     int32_t i;
-	int32_t ret = -1;
-	
-	if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    int32_t ret = -1;
+    
+    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] != NULL){
                 if(strcmp(name,device_address_list[i]->name) == 0){
@@ -70,20 +50,21 @@ int32_t lt_dev_find(const char* name)
         }
         lt_mutex_release(device_address_list_mutex);
     }
-	return ret;
+    return ret;
 }
 
 int32_t lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags)
 {
     int32_t i;
-	int32_t ret = -1;
+    int32_t ret = -1;
     int32_t name_length = 0;
+
+    if(lt_dev_find(name) >= 0){
+        return -1;
+    }
+    
 	
-	if(lt_dev_find(name) >= 0){
-		return -1;
-	}
-	
-	if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] == NULL){
                 dev->flag = flags;
@@ -99,14 +80,14 @@ int32_t lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags)
        
         lt_mutex_release(device_address_list_mutex);
     }
-	return ret;
+	  return ret;
 }
 int32_t lt_dev_unregister(struct lt_dev_s *dev)
 {
-	int32_t i;
-	int32_t ret = -1;
-	
-	if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    int32_t i;
+    int32_t ret = -1;
+
+    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] != NULL){
                 if(device_address_list[i] == dev){
@@ -118,17 +99,17 @@ int32_t lt_dev_unregister(struct lt_dev_s *dev)
         }
         lt_mutex_release(device_address_list_mutex);
     }
-	return ret;
+    return ret;
 }
 
 
 int32_t lt_dev_open(char *name,uint16_t oflag)
 {
-	struct lt_dev_s *dev = NULL;
-	int32_t ret = 0;
-	int32_t fd = -1;
-	
-	fd = lt_dev_find(name);
+    struct lt_dev_s *dev = NULL;
+    int32_t ret = 0;
+    int32_t fd = -1;
+    
+    fd = lt_dev_find(name);
     
     if(fd < 0){
         return -1;
@@ -185,14 +166,14 @@ _out:
 
 int32_t lt_dev_close(int32_t fd)
 {
-	int32_t ret = 0;
-	struct lt_dev_s *dev = NULL;
-	
-	if(fd >= LT_MAX_OBJ_NAME_LEN){
-		return -1;
-	}
-	lt_mutex_take(device_address_list_mutex,100000);
-	dev = device_address_list[fd];
+    int32_t ret = 0;
+    struct lt_dev_s *dev = NULL;
+    
+    if(fd >= LT_MAX_OBJ_NAME_LEN || fd < 0){
+      return -1;
+    }
+    lt_mutex_take(device_address_list_mutex,100000);
+    dev = device_address_list[fd];
     lt_mutex_release(device_address_list_mutex);
     
     if(dev == NULL ){
@@ -222,17 +203,17 @@ int32_t lt_dev_close(int32_t fd)
 int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
 {
     int ret;
-	struct lt_dev_s *dev = NULL;
-	
-	if(fd >= LT_DEV_NUM_MAX || fd < 0){
-		return -1;
-	}
-	lt_mutex_take(device_address_list_mutex,100000);
-	dev = device_address_list[fd];
-	lt_mutex_release(device_address_list_mutex);
-	if(dev == NULL){
-		return -1;
-	}
+    struct lt_dev_s *dev = NULL;
+    
+    if(fd >= LT_DEV_NUM_MAX || fd < 0){
+      return -1;
+    }
+    lt_mutex_take(device_address_list_mutex,100000);
+    dev = device_address_list[fd];
+    lt_mutex_release(device_address_list_mutex);
+    if(dev == NULL){
+      return -1;
+    }
     
     if(lt_mutex_take(dev->mutex,100000) == LT_OK){
         if(dev->ref_count > 0){
@@ -246,24 +227,24 @@ int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
     }else{
         ret = LT_ERR_TIMEOUT;
     }
-	return ret;
+    return ret;
 }
 
 int32_t lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos)
 {
     int ret;
-	struct lt_dev_s *dev = NULL;
-	
-	if(fd >= LT_DEV_NUM_MAX || fd < 0){
-		return -1;
-	}
-	lt_mutex_take(device_address_list_mutex,100000);
-	dev = device_address_list[fd];
-	lt_mutex_release(device_address_list_mutex);
-    
-	if(dev == NULL){
-		return -1;
-	}
+    struct lt_dev_s *dev = NULL;
+
+    if(fd >= LT_DEV_NUM_MAX || fd < 0){
+      return -1;
+    }
+    lt_mutex_take(device_address_list_mutex,100000);
+    dev = device_address_list[fd];
+    lt_mutex_release(device_address_list_mutex);
+      
+    if(dev == NULL){
+      return -1;
+    }
 	
     if(lt_mutex_take(dev->mutex,100000) == LT_OK){
         if(dev->ref_count > 0){
@@ -277,24 +258,24 @@ int32_t lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos)
     }else{
         ret = LT_ERR_TIMEOUT;
     }
-	return ret;
+    return ret;
 }
 
 int32_t lt_dev_ioctl(int32_t fd, uint8_t cmd, void *args)
 {
     int ret;
-	struct lt_dev_s *dev = NULL;
-	
-	if(fd >= LT_DEV_NUM_MAX || fd < 0){
-		return -1;
-	}
-	lt_mutex_take(device_address_list_mutex,100000);
-	dev = device_address_list[fd];
-	lt_mutex_release(device_address_list_mutex);
-    
-	if(dev == NULL){
-		return -1;
-	}
+    struct lt_dev_s *dev = NULL;
+
+    if(fd >= LT_DEV_NUM_MAX || fd < 0){
+      return -1;
+    }
+    lt_mutex_take(device_address_list_mutex,100000);
+    dev = device_address_list[fd];
+    lt_mutex_release(device_address_list_mutex);
+      
+    if(dev == NULL){
+      return -1;
+    }
 	
     if(lt_mutex_take(dev->mutex,100000) == LT_OK){
         if(dev->ref_count > 0){
@@ -308,12 +289,6 @@ int32_t lt_dev_ioctl(int32_t fd, uint8_t cmd, void *args)
     }else{
         ret = LT_ERR_TIMEOUT;
     }
-	return ret;
+    return ret;
 }
 
-
-#ifdef  __cplusplus
-}
-#endif
-
-#endif

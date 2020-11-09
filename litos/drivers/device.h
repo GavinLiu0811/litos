@@ -12,20 +12,20 @@
 #ifndef _DEVICE_H_
 #define _DEVICE_H_
 
-
-#include "litos_config.h"
 #include "litos_port.h"
 #include "ipc.h"
 
-#if LT_USING_DEVICE == 1
 #ifdef __cplusplus
 extern "C" {
 #endif
+    
+#define LT_DEV_NUM_MAX                  64
+    
 #define LT_DEVICE_FLAG_CLOSE            (uint16_t)0x0000          /**< device is closed */	
 #define LT_DEVICE_FLAG_RDONLY           (uint16_t)0x0001          /**< read only access */	
 #define LT_DEVICE_FLAG_WRONLY           (uint16_t)0x0002          /**< write only access */	
 #define LT_DEVICE_FLAG_RDWR             (uint16_t)0x0003          /**< read and write */
-#define LT_DEVICE_FLAG_POLL             (uint16_t)0x0004          /**< poll */
+#define LT_DEVICE_FLAG_POLL             (uint16_t)0x0004          /**< block */
 	
 #define LT_DEVICE_FLAG_REMOVABLE        (uint16_t)0x0008          /**< removable device */	
 #define LT_DEVICE_FLAG_STANDALONE       (uint16_t)0x0010          /**< standalone device */	
@@ -37,15 +37,19 @@ extern "C" {
 #define LT_DEVICE_FLAG_INT_TX           (uint16_t)0x0400          /**< INT mode on Tx */	
 #define LT_DEVICE_FLAG_DMA_TX           (uint16_t)0x0800          /**< DMA mode on Tx */
 	
-#define LT_DEVICE_CTRL_CONFIG           (uint16_t)0x0001    		/* configure device */	
+#define LT_DEVICE_CTRL_CONFIG           (uint16_t)0x0001    		/* configure device */
 #define LT_DEVICE_CTRL_SET_INT          (uint16_t)0x0002    		/* enable receive irq */	
 #define LT_DEVICE_CTRL_CLR_INT          (uint16_t)0x0004    		/* disable receive irq */	
 #define LT_DEVICE_CTRL_GET_INT          (uint16_t)0x0008	
-#define LT_DEVICE_CTRL_BLK_GETGEOME   	 (uint16_t)0x0010
+#define LT_DEVICE_CTRL_BLK_GETGEOME   	(uint16_t)0x0010
+#define LT_DEVICE_CTRL_FIFOFLUSH        (uint16_t)0x0020
+
 
 #define O_RDONLY    LT_DEVICE_FLAG_RDONLY  
 #define O_WRONLY    LT_DEVICE_FLAG_WRONLY  
 #define O_RDWR      LT_DEVICE_FLAG_RDWR	
+
+typedef QueueHandle_t dev_lock_t;
 	
 enum lt_device_class_type
 {
@@ -69,7 +73,7 @@ struct lt_dev_s
     uint8_t                	   ref_count;                /**< reference count */
     uint8_t                	   device_id;                /**< 0 - 255 */
 
-    mutex_t                    mutex;
+    dev_lock_t                 mutex;
 
     /* common device interface */
     int32_t  (*init)   (struct lt_dev_s *dev);
@@ -81,7 +85,6 @@ struct lt_dev_s
 
     void                     *priv_data;                /**<  private data */
 };
-
 
 /**
  * block device geometry structure
@@ -103,11 +106,15 @@ struct lt_dev_block_sectors_s
 };
 
 
+dev_lock_t dev_lock_create(void);
+lt_status dev_lock(dev_lock_t lock,uint32_t milisec);
+lt_status dev_unlock(dev_lock_t lock);
+
+
 int  lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags);
 int  lt_dev_unregister(struct lt_dev_s *dev);
 
-
-void lt_device_init(void);
+void lt_dev_init(void);
 int  lt_dev_open(char *name,uint16_t oflag);
 int  lt_dev_close(int fd);
 int  lt_dev_read(int fd, void *buffer, int size,int pos);
@@ -117,8 +124,6 @@ int  lt_dev_ioctl(int fd, uint8_t cmd, void *args);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif
 
 #endif

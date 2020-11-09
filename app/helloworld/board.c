@@ -5,6 +5,9 @@
 #include "stm32f4xx_ll_pwr.h"
 #include "stm32f4xx.h"
 
+#include "drv_spi_stm32f4xx.h"
+
+
 #ifndef NVIC_PRIORITYGROUP_0
 #define NVIC_PRIORITYGROUP_0         ((uint32_t)0x00000007) /*!< 0 bit  for pre-emption priority,
                                                                  4 bits for subpriority */
@@ -82,13 +85,36 @@ void cpu_initialize(void)
     }
 }
 
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_miso = STM32F4XX_SPI1_MISO_PIN1;
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_mosi = STM32F4XX_SPI1_MOSI_PIN1;
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_sck = STM32F4XX_SPI1_SCK_PIN1;
+
+struct stm32f4xx_spi_adapter_s stm32f4xx_spi1 = {
+    .SPIx         = SPI1,
+    .clock        = LL_APB2_GRP1_PERIPH_SPI1,
+    .enable_clock = LL_APB2_GRP1_EnableClock,
+    .mosi         = &stm32f4xx_spi1_mosi,
+    .miso         = &stm32f4xx_spi1_miso,
+    .sck          = &stm32f4xx_spi1_sck,
+    .max_speed    = 24000000,
+};
+
+struct lt_spi_adapter_s stm32f4xx_spi_bus1;
+
+
 int stm32_spi2_init(void);
 int oled_register(void);
 void stm32f4_serial_init(void);
+void icm_40609d_register(void);
+
 
 void board_initialize(void)
 {
     cpu_initialize();
     //oled_register();
     stm32f4_serial_init();
+    
+    stm32f4xx_spi_register(0,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
+    icm_40609d_register();
+    
 }
