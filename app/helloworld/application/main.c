@@ -27,7 +27,6 @@
 
 #include "litos.h"
 #include "stm32f4xx.h"
-#include "app_imu.h"
 #include "lsh.h"
 #include "uorb.h"
 

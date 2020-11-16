@@ -23,6 +23,10 @@
 #ifndef _L_SHELL_H_
 #define _L_SHELL_H_
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define LSH_ENABLE  1
 //#define LSH_USING_RT_THREAD
 #define LSH_USING_LITOS
@@ -119,4 +123,9 @@ void lt_lsh_main(void *parameter);
 #endif
 
 #endif
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif

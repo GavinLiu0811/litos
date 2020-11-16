@@ -231,6 +231,7 @@ void icm_40609D_FIFO_reset(struct lt_dev_s *dev)
 
 int icm_40609D_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, uint16_t samples)
 {
+    int i;
     volatile unsigned int transferd_size;
     volatile uint16_t valid_samples = 0;
     transferd_size = samples * sizeof(struct icm_fifo_buffer_s) + 3;
@@ -256,7 +257,7 @@ int icm_40609D_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, 
 
 	
 
-	for (int i = 0; i < samples; i++) {
+	for ( i = 0; i < samples; i++) {
 		// With FIFO_ACCEL_EN and FIFO_GYRO_EN header should be 8’b_0110_10xx
 		if((buffer->packets[i].FIFO_Header & 0x68) == 0x68){
             valid_samples++;
@@ -282,8 +283,8 @@ int icm_40609d_init(struct lt_dev_s *dev)
     //icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_INTF_CONFIG0,0x70);
     
     icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_PWR_MGMT0,0x0F);
-    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_GYRO_CONFIG0,ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_2KHZ);
-    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_8G | ICM_ACC_ODR_2KHZ);
+    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_GYRO_CONFIG0,ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_200HZ);
+    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_8G | ICM_GYRO_ODR_200HZ);
     
     /* keep acc and gyro config1 reg val as default value: 
           temperature filter bw is 4kHz

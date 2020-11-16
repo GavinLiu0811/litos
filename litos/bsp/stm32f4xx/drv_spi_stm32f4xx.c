@@ -98,7 +98,7 @@ static void stm32f4_spi_cs_release(int id)
 
 static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 {
-	struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
+	struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
 	
 	if(adpt->enable_clock != NULL){
@@ -129,7 +129,7 @@ static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
                           struct lt_spi_cfg_s *cfg)
 {
-    struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
+    struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
 	uint32_t stm32_apb_clock;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
 
@@ -204,7 +204,7 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
 
 static int stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
 {
-   struct stm32f4xx_spi_adapter_s *adpt = dev->user_data;
+   struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
 
     SPI_TypeDef *SPIx = adpt->SPIx;
     uint32_t size = message->length;

@@ -25,6 +25,7 @@
 #include "stdarg.h"
 
 
+
 #if LSH_ENABLE
 
 int lsh_parse_char(lsh *_shell,char ch);

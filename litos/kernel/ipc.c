@@ -45,7 +45,7 @@ lt_status lt_queue_recv(queue_t que, void *  buffer,unsigned int timeout)
 		}
 		portEND_SWITCHING_ISR(task_woken);
 	}else{
-		if(xQueueGenericReceive(que, buffer, timeout, pdFALSE ) == pdTRUE){
+		if(xQueueReceive(que, buffer, timeout) == pdTRUE){
 			ret =  LT_OK;
 		}else{
 			ret =  LT_ERR;

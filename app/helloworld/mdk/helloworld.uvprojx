@@ -135,11 +135,11 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>-1</DriverSelection>
+            <DriverSelection>4096</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
-          <Flash3></Flash3>
+          <Flash3>"" ()</Flash3>
           <Flash4></Flash4>
           <pFcarmOut></pFcarmOut>
           <pFcarmGrp></pFcarmGrp>
@@ -337,10 +337,10 @@
             <v6WtE>0</v6WtE>
             <v6Rtti>0</v6Rtti>
             <VariousControls>
-              <MiscControls>--c99</MiscControls>
+              <MiscControls>--gnu </MiscControls>
               <Define>USE_FULL_LL_DRIVER,STM32F427xx</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\..\litos\bsp\stm32f4xx;..\..\..\litos\drivers;..\..\..\litos\kernel;..\..\..\litos\kernel\freertos\include;..\..\..\litos\library;..\..\..\litos\shell;..\..\helloworld;..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include</IncludePath>
+              <IncludePath>..\..\..\litos\bsp\stm32f4xx;..\..\..\litos\drivers;..\..\..\litos\kernel;..\..\..\litos\kernel\freertos\include;..\..\..\litos\library;..\..\..\litos\shell;..\..\helloworld;..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\application</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -393,6 +393,11 @@
               <FileName>board.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\board.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_imu.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\application\app_imu.cpp</FilePath>
             </File>
           </Files>
         </Group>

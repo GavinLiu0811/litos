@@ -66,7 +66,7 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
         return NULL;
     }
 	
-	new_topic = lt_malloc(sizeof(struct orb_topic_s));
+	new_topic = (struct orb_topic_s *)lt_malloc(sizeof(struct orb_topic_s));
 	if(new_topic == NULL){
 		/* out of memory */
 		return NULL;
@@ -94,9 +94,9 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
     new_topic->advertiser = lt_thread_self();
     
 	
-    lt_interrupt_disable();
+    lt_enter_critical();
 	ptr->next = new_topic;
-    lt_interrupt_enable();
+    lt_exit_critical();
     
 	return (orb_topic_t)new_topic;
 }
@@ -141,7 +141,7 @@ orb_id_t  orb_subscribe(char *name)
         lt_mutex_release(orb_nodes_lock);
     }
 	
-	new_sub = lt_malloc(sizeof(struct orb_subscriber_s));
+	new_sub = (struct orb_subscriber_s *)lt_malloc(sizeof(struct orb_subscriber_s));
 	if(new_sub == NULL){
 		/* out of memory */
 		return NULL;
@@ -196,10 +196,10 @@ int32_t  orb_publish(orb_topic_t topic,void *buffer,int size)
         return -1;
     }
 
-    lt_interrupt_disable();
+    lt_enter_critical();
     memcpy(tpc->data,buffer,size);
     subscriber = tpc->subscribers;
-    lt_interrupt_enable();
+    lt_exit_critical();
     
     if(lt_mutex_take(tpc->lock,0) == LT_OK){
         while(subscriber != NULL){
@@ -232,9 +232,9 @@ int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout)
     }
     
     if(lt_semaphore_wait(sub->sem,timeout) == LT_OK){
-        lt_interrupt_disable();
+        lt_enter_critical();
         memcpy(buffer,sub->data,size);
-        lt_interrupt_enable();
+        lt_exit_critical();
     }else{
         return 0;
     }

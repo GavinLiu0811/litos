@@ -8,8 +8,8 @@ extern "C" {
 /*  thread  */
 tid_t lt_thread_create(thread_t thread_entry, const char * const name, const uint16_t stack_size, void * const parameters, int priority)
 {
-	tid_t thread_handle;
-	if( xTaskGenericCreate( ( thread_entry ), ( name ), ( stack_size ), ( parameters ), ( priority ), ( thread_handle ), ( NULL ), ( NULL ) ) == pdPASS){
+	void * thread_handle;
+	if( xTaskCreate( ( thread_entry ), ( name ), ( stack_size ), ( parameters ), ( priority ), ( thread_handle )) == pdPASS){
 		return thread_handle;
 	}else{
 		return NULL;
