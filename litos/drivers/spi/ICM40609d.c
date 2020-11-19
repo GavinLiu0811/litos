@@ -255,8 +255,6 @@ int icm_40609D_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, 
     
     samples = samples > fifo_count_samples ? fifo_count_samples : samples;
 
-	
-
 	for ( i = 0; i < samples; i++) {
 		// With FIFO_ACCEL_EN and FIFO_GYRO_EN header should be 8’b_0110_10xx
 		if((buffer->packets[i].FIFO_Header & 0x68) == 0x68){
@@ -358,7 +356,7 @@ struct imu_config_s  icm40609d_config;
 
 void icm_40609d_register(void)
 {
-    icm40609d_spi_dev.port      = 1;
+    icm40609d_spi_dev.port      = 0;
     icm40609d_spi_dev.cs_id     = 1;
     icm40609d_spi_dev.cfg.mode  = LT_SPI_MODE_3 | LT_SPI_MSB;
     icm40609d_spi_dev.cfg.speed = 20000000;
