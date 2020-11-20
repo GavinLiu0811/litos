@@ -395,14 +395,19 @@
               <FilePath>..\board.c</FilePath>
             </File>
             <File>
-              <FileName>app_imu.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\application\app_imu.cpp</FilePath>
-            </File>
-            <File>
               <FileName>param.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\application\param.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_imu.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\app_imu.c</FilePath>
+            </File>
+            <File>
+              <FileName>mavlink.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\mavlink.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -503,6 +508,11 @@
               <FileName>ICM40609d.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\drivers\spi\ICM40609d.c</FilePath>
+            </File>
+            <File>
+              <FileName>spl06.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\drivers\spi\spl06.c</FilePath>
             </File>
           </Files>
         </Group>

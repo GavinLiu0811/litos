@@ -16,11 +16,13 @@
 int lsh_help(int argc,char* argv[]);
 int lsh_hello(int argc,char* argv[]);
 int app_imu_main(int argc,char *argv[]);
+int mavlink_main(int argc,char *argv[]);
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
     {"hello", lsh_hello},
     {"imu",   app_imu_main},
+    {"mavlink",mavlink_main},
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];

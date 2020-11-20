@@ -73,6 +73,10 @@ static void stm32f4_spi_cs_take(int id)
     if(id == 4){
 		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_10);
 	}
+    
+    if(id == 5){
+        LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_10);
+    }
 
 
 }
@@ -94,6 +98,10 @@ static void stm32f4_spi_cs_release(int id)
     if(id == 4){
 		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
 	}
+    
+    if(id == 5){
+        LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
+    }
 }	
 
 static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)

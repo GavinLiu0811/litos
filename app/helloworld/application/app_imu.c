@@ -1,49 +1,81 @@
+#include <stdlib.h>
+#include <string.h>
+#include "device.h"
+#include "hal_typedef.h"
 #include "litos.h"
-#include "app_imu.h"
-#include "mpu9250.h"
 #include "lsh.h"
+#include "app_imu.h"
 #include "uorb.h"
 
-void app_imu_thread()
+void app_imu_thread(void *argv)
 {
-
-}
-
-void app_imu_thread_main(void *param)
-{
-    unsigned char imu_should_exit = 1; 
-	int mpu9250_fd = -1;
-    mpu9250_report rept;
-    struct imu_data_s imu;
-    orb_topic_t  imu_topic;
-	int i;
+    int i,j;
+    int _imu_fd;
+    struct imu_fifo_report_s imu_fifo;
+    struct imu_data_s  imu_data;
     
-	mpu9250_fd = lt_dev_open("mpu9250",O_RDONLY);
-	
-    if(mpu9250_fd < 0){
-        imu_should_exit = 1;
+    orb_topic_t imu_topic;
+    
+    _imu_fd = lt_dev_open((char *)"imu0",O_RDONLY);
+    
+    if(_imu_fd < 0){
+        lsh_printf("imu0 can not found\r\n");
     }else{
-        imu_should_exit = 0;
-		lsh_printf("app [imu] start...\r\n");
+        lsh_printf("imu0 found\r\n");
     }
     
-    imu_topic = orb_advertise("imu",sizeof(struct imu_data_s));
-    if(imu_topic == NULL){
-        lsh_printf("advertise imu failed\n");
-        imu_should_exit = 1;
-    }
-	
-	while(!imu_should_exit){
-		lt_msleep(1000);
-		lt_dev_read(mpu9250_fd,&rept,sizeof(rept),0);
-        for(i = 0;i < 3;i++){
-            imu.acc[i]  = (float)rept.acc[i]  * 0.00237f;
-            imu.gyro[i] = (float)rept.gyro[i] * 0.00237f;
-            imu.mag[i]  = (float)rept.mag[i]  * 0.00237f;
+    imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
+    
+    while(1){
+        lt_dev_read(_imu_fd,&imu_fifo,sizeof(imu_fifo),0);
+        
+        if(imu_fifo.samples > 0){
+            imu_data.timestamp = 0x00;
+            
+            for(i = 0; i < 3; i++){
+                imu_data.acc[i] = 0;
+            }
+            
+            imu_data.temperature = 0;
+            
+            for(i = 0; i < imu_fifo.samples; i++){
+                for(j = 0; j < 3; j++){
+                    imu_data.acc[j]  += imu_fifo.reports[i].acc.data[j];
+                    imu_data.gyro[j]  += imu_fifo.reports[i].gyro.data[j];
+                }
+                
+                imu_data.temperature += imu_fifo.reports[i].acc.temperature;
+           }
+            
+           for(j = 0; j < 3; j++){
+               imu_data.acc[j]  /= imu_fifo.samples;
+               imu_data.gyro[j] /= imu_fifo.samples;
+           }
+           
+           imu_data.temperature /= imu_fifo.samples;
+           orb_publish(imu_topic,&imu_data,sizeof(imu_data));
         }
-        orb_publish(imu_topic,&imu,sizeof(imu));
-        lsh_printf("imu:published\r\n");
-	}
-    
-    lt_dev_close(mpu9250_fd);
+
+        
+        lsh_printf("imu:%7.3f %7.3f %7.3f\r\n",
+            imu_data.acc[0],imu_data.acc[1],imu_data.acc[2]);
+        lt_msleep(100);
+    }
 }
+
+
+int app_imu_main(int argc,char *argv[])
+{
+    
+    if(strcmp(argv[1],(char *)"start") == 0){
+        lsh_printf("starting imu\r\n");
+        lt_thread_create(app_imu_thread,(char *)"IMU",512,NULL,10);
+    }
+    
+    lsh_printf("\r\nwrong arg\r\n");
+    return 0;
+}
+
+
+    
+    

@@ -31,7 +31,7 @@ struct imu_report_s{
 };
 
 struct imu_fifo_report_s{
-    uint8_t samples;
+    unsigned char samples;
     struct imu_report_s reports[32];
 };
 

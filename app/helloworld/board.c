@@ -106,7 +106,7 @@ int stm32_spi2_init(void);
 int oled_register(void);
 void stm32f4_serial_init(void);
 void icm_40609d_register(void);
-
+void spl06_spi_register(void);
 
 void board_initialize(void)
 {
@@ -116,5 +116,6 @@ void board_initialize(void)
     
     stm32f4xx_spi_register(0,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
     icm_40609d_register();
+    spl06_spi_register();
     
 }
