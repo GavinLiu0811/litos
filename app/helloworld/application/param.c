@@ -30,10 +30,10 @@ int  param_get(char *name,float *val)
 
 int param_save(void)
 {
-
+    return 0;
 }
 
 int param_load(void)
 {
-    
+    return 0;
 }

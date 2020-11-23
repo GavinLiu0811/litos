@@ -409,6 +409,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\mavlink.c</FilePath>
             </File>
+            <File>
+              <FileName>monitor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\monitor.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
