@@ -281,8 +281,8 @@ int icm_40609d_init(struct lt_dev_s *dev)
     //icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_INTF_CONFIG0,0x70);
     
     icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_PWR_MGMT0,0x0F);
-    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_GYRO_CONFIG0,ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_200HZ);
-    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_8G | ICM_GYRO_ODR_200HZ);
+    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_GYRO_CONFIG0,ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_500HZ);
+    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_8G | ICM_GYRO_ODR_500HZ);
     
     /* keep acc and gyro config1 reg val as default value: 
           temperature filter bw is 4kHz

@@ -13,16 +13,79 @@
 
 #if LSH_ENABLE
 
+
+
+
+#include "task.h"
+
+int list_thread(int argc,char *argv[])
+{
+    int i;
+    int task_num;
+    
+    TaskStatus_t *task_status_array;
+    uint32_t      total_run_time;
+    uint32_t      StatusArraySize;
+    
+    char *status_string[eInvalid+1];
+    
+    status_string[eRunning]   = (char *)"Runing";
+    status_string[eReady]     = (char *)"Ready";
+    status_string[eBlocked]   = (char *)"Blocked";
+    status_string[eSuspended] = (char *)"Suspended";
+    status_string[eDeleted]   = (char *)"Deleted";
+    status_string[eInvalid]   = (char *)"Invalid";
+    
+    task_num = uxTaskGetNumberOfTasks();
+    
+    
+    StatusArraySize = task_num * sizeof( TaskStatus_t );
+
+	task_status_array = (TaskStatus_t *)pvPortMalloc( StatusArraySize );
+    
+    if(task_status_array != NULL){
+        task_num = uxTaskGetSystemState(task_status_array,task_num,&total_run_time);
+        lsh_printf("----------------------------------------------------------\r\n");
+        lsh_printf(" id name                priority   state           stack\r\n");
+        lsh_printf("----------------------------------------------------------\r\n");
+        
+        for(i = 0;i < task_num;i++){
+            lsh_printf("%3d %-18s  %4d       %-11s  %8d\r\n",\
+                        task_status_array[i].xTaskNumber,
+                        task_status_array[i].pcTaskName,\
+                        task_status_array[i].uxCurrentPriority,\
+                        status_string[task_status_array[i].eCurrentState],\
+                        task_status_array[i].usStackHighWaterMark);
+        }
+        
+        lsh_printf("----------------------------------------------------------\r\n");
+        
+        vPortFree(task_status_array);
+        
+    }else{
+        lsh_printf("Can not obtain info of tasks\r\n");
+        lsh_printf("ERROR: lack of memory\r\n");
+        task_num = 0;
+    }
+    
+    return 0;
+}
+
+
+
 int lsh_help(int argc,char* argv[]);
 int lsh_hello(int argc,char* argv[]);
 int app_imu_main(int argc,char *argv[]);
 int mavlink_main(int argc,char *argv[]);
+int monitor_main(int argc,char *argv[]);;
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
     {"hello", lsh_hello},
     {"imu",   app_imu_main},
     {"mavlink",mavlink_main},
+    {"monitor",monitor_main},
+    {"ps",list_thread},
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];

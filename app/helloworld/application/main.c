@@ -26,17 +26,27 @@
  */
 
 #include "litos.h"
-#include "stm32f4xx.h"
 #include "lsh.h"
 #include "uorb.h"
 
+
+#include "app_imu.h"
+
+void imu_start(void);
+void mavlink_start(void);
+void monitor_start(void);
 
 void application_initialize(void *param)
 {
     orb_init();
     
-	lt_thread_create( lt_lsh_main, (const char *) "lsh", 2048, 
+	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
             NULL, 1);
+    
+    imu_start();
+    monitor_start();
+    mavlink_start();
+    
 	while(1){
 		lt_sleep(1000);
 	}
@@ -57,7 +67,7 @@ int main( void )
     board_initialize();
 	
     // threads get started here...
-    lt_thread_create( application_initialize, (const char *) "init", 256, 
+    lt_thread_create( application_initialize, (const char *) "init", 1024, 
             NULL, 4);
 
     lt_os_start(); // This should never return.

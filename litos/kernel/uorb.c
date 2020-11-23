@@ -227,6 +227,10 @@ int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout)
 {
     struct orb_subscriber_s *sub = (struct orb_subscriber_s *)id;
     
+    if(sub == NULL){
+        return -1;
+    }
+    
     if(size != sub->size){
         return -1;
     }

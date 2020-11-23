@@ -57,19 +57,23 @@ void app_imu_thread(void *argv)
         }
 
         
-        lsh_printf("imu:%7.3f %7.3f %7.3f\r\n",
-            imu_data.acc[0],imu_data.acc[1],imu_data.acc[2]);
-        lt_msleep(100);
+//        lsh_printf("imu:%7.3f %7.3f %7.3f\r\n",
+//            imu_data.acc[0],imu_data.acc[1],imu_data.acc[2]);
+        lt_msleep(10);
     }
 }
 
+void imu_start(void)
+{
+    lt_thread_create(app_imu_thread,(char *)"IMU",1024,NULL,20);
+}
 
 int app_imu_main(int argc,char *argv[])
 {
     
     if(strcmp(argv[1],(char *)"start") == 0){
         lsh_printf("starting imu\r\n");
-        lt_thread_create(app_imu_thread,(char *)"IMU",512,NULL,10);
+        imu_start();
     }
     
     lsh_printf("\r\nwrong arg\r\n");

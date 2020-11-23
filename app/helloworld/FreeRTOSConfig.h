@@ -112,6 +112,8 @@
 #define configUSE_COUNTING_SEMAPHORES	LT_USE_COUNTING_SEMAPHORES	
 #define configGENERATE_RUN_TIME_STATS	LT_GENERATE_RUN_TIME_STATS	
 
+#define configUSE_TRACE_FACILITY        (1)
+
 /* Co-routine definitions. */
 #define configUSE_CO_ROUTINES 		0
 #define configMAX_CO_ROUTINE_PRIORITIES ( 2 )
