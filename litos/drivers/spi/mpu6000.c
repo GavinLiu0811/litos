@@ -1,23 +1,6 @@
-#include "hal_spi.h"
-#include "hal_sensor.h"
+#include "spi.h"
+#include "hal_typedef.h"
 #include "stm32f4xx.h"
-
-#define SENSOR_NAME "mpu6000"
-
-#define MPU6000_CSM_PORT              GPIOA
-#define MPU6000_CSM_CLK               RCC_AHB1Periph_GPIOA
-#define MPU6000_CSM_PIN               GPIO_Pin_4
-#define Set_MPU6000_CSM  MPU6000_CSM_PORT->BSRRL = MPU6000_CSM_PIN //{GPIO_SetBits(MPU6000_CSM_PORT,MPU6000_CSM_PIN);}
-#define Clr_MPU6000_CSM  MPU6000_CSM_PORT->BSRRH = MPU6000_CSM_PIN //{GPIO_ResetBits(MPU6000_CSM_PORT,MPU6000_CSM_PIN);}  
-//INT主机数据输入
-#define MPU6000_INT_PORT              GPIOA
-#define MPU6000_INT_CLK               RCC_AHB1Periph_GPIOA 
-#define MPU6000_INT_PIN               GPIO_Pin_0
-#define Set_MPU6000_INT  MPU6000_INT_PORT->BSRRL = MPU6000_INT_PIN//{GPIO_SetBits(MPU6000_INT_PORT,MPU6000_INT_PIN);}
-#define Clr_MPU6000_INT  MPU6000_INT_PORT->BSRRH = MPU6000_INT_PIN{GPIO_ResetBits(MPU6000_INT_PORT,MPU6000_INT_PIN);} 
-#define MPU6000_INT  (GPIO_ReadInputDataBit(MPU6000_INT_PORT, MPU6000_INT_PIN))
-
-
 
 // RA = Register Address
 
@@ -113,8 +96,6 @@
 #define MPU6000_WHO_AM_I_VALUE		0x68
 #define MPU6000A_WHO_AM_I_VALUE		0x98
 
-
-
 // Bits
 #define BIT_SLEEP                   0x40
 #define BIT_H_RESET                 0x80
@@ -149,9 +130,9 @@
 #define BIT_TEMP                    1
 
 
-void mpu6000_write_reg(struct hal_dev_s *dev,uint8_t reg,uint8_t dat)
+void mpu6000_write_reg(struct lt_dev_s *dev,uint8_t reg,uint8_t dat)
 {
-	struct hal_spi_msg_s msg;
+	struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
     uint8_t recv_buffer[2];
 	
@@ -164,12 +145,12 @@ void mpu6000_write_reg(struct hal_dev_s *dev,uint8_t reg,uint8_t dat)
     send_buffer[0] =  reg;
     send_buffer[1] = dat;
 	
-	hal_spi_transfer(dev,&msg);
+	spi_transfer(dev,&msg);
 }
 
-void mpu6000_read_reg(struct hal_dev_s *dev,uint8_t reg,uint8_t *dat)
+void mpu6000_read_reg(struct lt_dev_s *dev,uint8_t reg,uint8_t *dat)
 {
-	struct hal_spi_msg_s msg;
+	struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
     uint8_t recv_buffer[2];
 	
@@ -181,44 +162,15 @@ void mpu6000_read_reg(struct hal_dev_s *dev,uint8_t reg,uint8_t *dat)
     
     send_buffer[0] = (0x80 | reg);
     send_buffer[1] = 0x00;//(0x80 | reg);
-	hal_spi_transfer(dev,&msg);
+	spi_transfer(dev,&msg);
     
     *dat = recv_buffer[1];
 }
 
-
-
-static void mpu6000_pin_init(void)
-{
-	GPIO_InitTypeDef GPIO_InitStructure;
-	RCC_AHB1PeriphClockCmd(MPU6000_INT_CLK | MPU6000_CSM_CLK, ENABLE);
-	 
-	GPIO_InitStructure.GPIO_Pin = MPU6000_INT_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IN  ;   
-	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;
-	GPIO_Init(MPU6000_INT_PORT, &GPIO_InitStructure);
-	
-	GPIO_InitStructure.GPIO_Pin = MPU6000_CSM_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT  ;   
-	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;
-	GPIO_Init(MPU6000_CSM_PORT, &GPIO_InitStructure);
-}	
-
-static void mpu6000_cs_take(void)
-{
-	GPIO_ResetBits(MPU6000_CSM_PORT,MPU6000_CSM_PIN);
-}
-
-static void mpu6000_cs_release(void)
-{
-	GPIO_SetBits(MPU6000_CSM_PORT,MPU6000_CSM_PIN);
-}
-
-
-static void mpu6000_read_multi(struct hal_dev_s *dev,uint8_t reg, uint8_t *buff, uint8_t num)
+static void mpu6000_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, uint8_t num)
 {
 	uint8_t cmd = (0x80 | reg);
-	struct hal_spi_msg_s msg;
+	struct lt_spi_msg_s msg;
 	
 	msg.recv_buffer = NULL;
 	msg.send_buffer = &cmd;
@@ -226,7 +178,7 @@ static void mpu6000_read_multi(struct hal_dev_s *dev,uint8_t reg, uint8_t *buff,
 	msg.cs_take     = 1;
 	msg.cs_release  = 0;
     
-	hal_spi_transfer(dev,&msg);
+	spi_transfer(dev,&msg);
     
 	msg.recv_buffer = buff;
 	msg.send_buffer = NULL;
@@ -234,7 +186,7 @@ static void mpu6000_read_multi(struct hal_dev_s *dev,uint8_t reg, uint8_t *buff,
 	msg.cs_take     = 0;
 	msg.cs_release  = 1;
 	
-	hal_spi_transfer(dev,&msg);
+	spi_transfer(dev,&msg);
 }
 
 static void mpu6000_delay_us(uint32_t ms)
@@ -252,15 +204,14 @@ struct mpu6000_config_s{
 	float gyro_scale;
 };
 
-int mpu6000_init(struct hal_dev_s *dev)
+int mpu6000_init(struct lt_dev_s *dev)
 {
 	uint8_t reg_val;
-	struct hal_spi_dev_s *spidev = (struct hal_spi_dev_s *)dev;
+	struct lt_spi_dev_s *spidev = (struct lt_spi_dev_s *)dev;
 	
-	mpu6000_pin_init();
 	
 	spidev->cfg.speed = 1000000;
-    hal_spi_configure(dev,&spidev->cfg);
+    spi_configure(dev,&spidev->cfg);
 	
 	mpu6000_read_reg(dev,MPU_RA_WHO_AM_I,&reg_val);
 	
@@ -291,23 +242,22 @@ int mpu6000_init(struct hal_dev_s *dev)
 	
 
 	spidev->cfg.speed = 10000000;
-    hal_spi_configure(dev,&spidev->cfg);
+    spi_configure(dev,&spidev->cfg);
 
 	return 0;
 }
-int mpu6000_open(struct hal_dev_s *dev, uint16_t oflag)
+int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag)
 {
-	return mpu6000_init(dev);
+	return 0;
 }
 
-int mpu6000_close(struct hal_dev_s *dev)
+int mpu6000_close(struct lt_dev_s *dev)
 {
 	/* we can sleep mpu6000 here for saving power */
-	printf("close mpu6000 ok\n");
 	return 0;
 }
 
-int mpu6000_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
+int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 { 
 	int i = 0;
 	uint8_t buff[14];
@@ -344,37 +294,23 @@ int mpu6000_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
 	return size;
 }
 
-int mpu6000_write(struct hal_dev_s *dev, const void *buffer, int size,int pos)
-{
-	printf("write mpu6000: %d\n",size);
-	return size;
-}
 
-int mpu6000_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
-{
-	printf("ioctl mpu6000 OK\n");
-	return 0;
-}
-
-struct hal_spi_dev_s mpu6000_spi;
+struct lt_spi_dev_s     mpu6000_spi;
 struct mpu6000_config_s mpu6000_config;
 
-int mpu6000_register(void)
+void mpu6000_register(void)
 {
 	mpu6000_spi.port       = 0;
+    mpu6000_spi.cs_id      = 1;
 	mpu6000_spi.cfg.speed  = 10000000;
-	mpu6000_spi.cfg.mode   = HAL_SPI_MODE_3 | HAL_SPI_MSB;
+	mpu6000_spi.cfg.mode   = LT_SPI_MODE_3 | LT_SPI_MSB;
 	mpu6000_spi.cfg.width  = 8;
-	mpu6000_spi.cs_take    = mpu6000_cs_take;
-	mpu6000_spi.cs_release = mpu6000_cs_release;
-	
+
 
 	mpu6000_spi.dev.init  = mpu6000_init;
 	mpu6000_spi.dev.open  = mpu6000_open;
 	mpu6000_spi.dev.close = mpu6000_close;
 	mpu6000_spi.dev.read  = mpu6000_read;
-	mpu6000_spi.dev.write = mpu6000_write;
-	mpu6000_spi.dev.ioctl = mpu6000_ioctl;
 
 	mpu6000_config.acc_range  = 8.0f;     /* G */
 	mpu6000_config.gyro_range = 2000.0f;  /* d/s */
@@ -382,8 +318,7 @@ int mpu6000_register(void)
 	mpu6000_config.gyro_scale = mpu6000_config.gyro_range  / 57.3f / 32767.0f;
 	mpu6000_spi.dev.priv_data = &mpu6000_config;
 
-	hal_spi_device_register(&mpu6000_spi,"mpu6000",HAL_O_RDWR | HAL_DEV_STANDALONE);
-	return 0;
+	spi_device_register(&mpu6000_spi,"imu0",O_RDONLY | LT_DEVICE_FLAG_STANDALONE);
 }
 
 

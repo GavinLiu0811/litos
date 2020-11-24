@@ -41,6 +41,8 @@ extern "C" {
 #define LT_SPI_3WIRE    (1<<6)                             /* SI/SO pin shared */
 #define LT_SPI_READY    (1<<7)                             /* Slave pulls low to pause */
 
+typedef void (*cs_init_t)(void) ;
+typedef void (*cs_handle_t)(int) ;
 
 /**
  * SPI configuration structure
@@ -74,8 +76,9 @@ struct lt_spi_adapter_s{
 	int  (*init)(struct lt_spi_adapter_s *adpt);
 	void (*configure)(struct lt_spi_adapter_s *adpt,struct lt_spi_cfg_s *cfg);
 	int  (*transfer)(struct lt_spi_adapter_s *adpt,struct lt_spi_msg_s *msg);
-	void (*cs_take)(int id);
-	void (*cs_release)(int id);
+    cs_init_t   cs_init;
+	cs_handle_t cs_take;
+	cs_handle_t cs_release;
 	struct lt_spi_dev_s *owner;
 	void *user_data;
 	int   max_speed;
@@ -83,8 +86,9 @@ struct lt_spi_adapter_s{
 };
 
 /*  for spi adapter drivers */
-int spi_init(void);
-int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port);
+int  spi_init(void);
+int  spi_adapter_register(struct lt_spi_adapter_s *adpt,int port);
+void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_handle_t take, cs_handle_t release);
 
 /*  for spi slave address drivers */
 int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags);

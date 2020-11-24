@@ -37,72 +37,9 @@ static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
     GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
     GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
     GPIO_InitStruct.Alternate = dev->mosi->alternate;
-    LL_GPIO_Init(dev->mosi->port, &GPIO_InitStruct);
-	
-	
-	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);
-	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
-	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
-
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1;
-	GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
-	GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
-	GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-	GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
-	LL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-	
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_1 |LL_GPIO_PIN_10;
-	LL_GPIO_Init(GPIOD, &GPIO_InitStruct);
-	
+    LL_GPIO_Init(dev->mosi->port, &GPIO_InitStruct);	
 }
 
-static void stm32f4_spi_cs_take(int id)
-{
-	if(id == 1){
-		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_1);
-	}
-	
-	if(id == 2){
-		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_0);
-	}
-	
-	if(id == 3){
-		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_1);
-	}
-    
-    if(id == 4){
-		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_10);
-	}
-    
-    if(id == 5){
-        LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_10);
-    }
-
-
-}
-
-static void stm32f4_spi_cs_release(int id)
-{
-	if(id == 1){
-		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_1);
-	}
-	
-	if(id == 2){
-		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
-	}
-	
-	if(id == 3){
-		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1);
-	}
-    
-    if(id == 4){
-		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
-	}
-    
-    if(id == 5){
-        LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
-    }
-}	
 
 static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 {
@@ -281,8 +218,6 @@ int stm32f4xx_spi_register(int bus_id,struct lt_spi_adapter_s *adapter,struct st
 	adapter->init 		= stm32f4_spi_init;
 	adapter->configure 	= stm32f4_spi_configure;
 	adapter->transfer  	= stm32f4_spi_transfer;
-	adapter->cs_take    = stm32f4_spi_cs_take;
-	adapter->cs_release = stm32f4_spi_cs_release;
 	adapter->owner      = NULL;
 	adapter->user_data  = adapter_data;
 	adapter->max_speed  = adapter_data->max_speed;

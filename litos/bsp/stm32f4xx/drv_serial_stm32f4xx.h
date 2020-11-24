@@ -36,15 +36,23 @@
 #define STM32F4XX_UART6_TXD_PIN1  {LL_GPIO_PIN_11,GPIOA,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOA}
 #define STM32F4XX_UART6_RXD_PIN1  {LL_GPIO_PIN_12,GPIOA,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOA}
 
+#define STM32F4XX_UART7_TXD_PIN1  {LL_GPIO_PIN_8, GPIOE,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOE}
+#define STM32F4XX_UART7_RXD_PIN1  {LL_GPIO_PIN_7, GPIOE,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOE}
+
+#define STM32F4XX_UART8_TXD_PIN1  {LL_GPIO_PIN_1, GPIOE,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOE}
+#define STM32F4XX_UART8_RXD_PIN1  {LL_GPIO_PIN_0, GPIOE,LL_GPIO_AF_8,LL_AHB1_GRP1_PERIPH_GPIOE}
+
 #define STM32F4XX_UART1_DATA      {USART1, LL_APB2_GRP1_PERIPH_USART1, LL_APB2_GRP1_EnableClock, NULL, NULL, 5,  0, 0x00, USART1_IRQn}
 #define STM32F4XX_UART2_DATA      {USART2, LL_APB1_GRP1_PERIPH_USART2, LL_APB1_GRP1_EnableClock, NULL, NULL, 6,  0, 0x00, USART2_IRQn}
 #define STM32F4XX_UART3_DATA      {USART3, LL_APB1_GRP1_PERIPH_USART3, LL_APB1_GRP1_EnableClock, NULL, NULL, 7,  0, 0x00, USART3_IRQn}
 #define STM32F4XX_UART4_DATA      {UART4,  LL_APB1_GRP1_PERIPH_UART4,  LL_APB1_GRP1_EnableClock, NULL, NULL, 8,  0, 0x00, UART4_IRQn}
 #define STM32F4XX_UART5_DATA      {UART5,  LL_APB1_GRP1_PERIPH_UART5,  LL_APB1_GRP1_EnableClock, NULL, NULL, 9,  0, 0x00, UART5_IRQn}
-#define STM32F4XX_UART6_DATA      {USART6, LL_APB2_GRP1_PERIPH_USART6, LL_APB2_GRP1_EnableClock, NULL, NULL, 10, 0, 0x00, USART6_IRQn}
+#define STM32F4XX_UART6_DATA      {USART6, LL_APB2_GRP1_PERIPH_USART6, LL_APB2_GRP1_EnableClock, NULL, NULL, 9,  0, 0x00, USART6_IRQn}
+#define STM32F4XX_UART7_DATA      {UART7,  LL_APB1_GRP1_PERIPH_UART7,  LL_APB1_GRP1_EnableClock, NULL, NULL, 9,  0, 0x00, UART7_IRQn}
+#define STM32F4XX_UART8_DATA      {UART8,  LL_APB1_GRP1_PERIPH_UART8,  LL_APB1_GRP1_EnableClock, NULL, NULL, 9,  0, 0x00, UART8_IRQn}
 
 
-struct stm32f411x_uart_data{
+struct stm32f4xx_uart_data_s{
     USART_TypeDef               *USARTx;
     uint32_t                     clock;
     void                       (*enable_clock)(uint32_t Periphs);
@@ -56,6 +64,6 @@ struct stm32f411x_uart_data{
     IRQn_Type                   irq;	
 };
 
-void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f411x_uart_data *uart);
+void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f4xx_uart_data_s *uart);
 
 #endif

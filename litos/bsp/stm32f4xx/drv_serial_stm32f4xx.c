@@ -1,8 +1,4 @@
-#include "stm32f4xx_ll_rcc.h"
-#include "stm32f4xx_ll_bus.h"
-#include "stm32f4xx_ll_spi.h"
-#include "stm32f4xx_ll_usart.h"
-#include "stm32f4xx_ll_gpio.h"
+#include "drv_serial_stm32f4xx.h"
 #include "device.h"
 #include "serial.h"
 #include "irq.h"
@@ -193,194 +189,53 @@ void stm32f4_disable_irq(struct lt_serial_s *serial,int irq)
 	}
 }
 
-struct stm32f411x_gpio_s uart1_txd_pin = {
-	.pin 			= LL_GPIO_PIN_9,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
+struct stm32f4xx_uart_data_s  *uart_data[8];
+struct lt_serial_s           *stm32_serial[8];
 
-struct stm32f411x_gpio_s uart1_rxd_pin = {
-	.pin 			= LL_GPIO_PIN_10,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
-
-struct stm32f411x_uart_config uart1 = {
-	.USARTx          = USART1,
-	.txd             = &uart1_txd_pin,
-	.rxd             = &uart1_rxd_pin,
-	.clock           = LL_APB2_GRP1_PERIPH_USART1, 
-	.enable_clock    = LL_APB2_GRP1_EnableClock,
-	.irq_pre_pri     = 14,
-	.irq_sub_pri     = 0,
-	.irq             = USART1_IRQn,
-};
-
-struct lt_serial_s stm32_serial1 = {
-	.putc = stm32f4_putc,
-	.getc = stm32f4_getc,
-	.enable_irq  = stm32f4_enable_irq,
-	.disable_irq = stm32f4_disable_irq, 
-	.init = stm32f4_uart_init,
-	.configure = stm32f411x_uart_config,
-	.priv = &uart1,
-};
-
-
-struct stm32f411x_gpio_s uart2_txd_pin = {
-	.pin 			= LL_GPIO_PIN_5,
-	.port 			= GPIOD,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOD,
-};
-
-struct stm32f411x_gpio_s uart2_rxd_pin = {
-	.pin 			= LL_GPIO_PIN_6,
-	.port 			= GPIOD,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOD,
-};
-
-
-struct stm32f411x_gpio_s uart2_txd_pin2 = {
-	.pin 			= LL_GPIO_PIN_2,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
-
-struct stm32f411x_gpio_s uart2_rxd_pin2 = {
-	.pin 			= LL_GPIO_PIN_3,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
-
-struct stm32f411x_uart_config uart2 = {
-	.USARTx          = USART2,
-	.txd             = &uart2_txd_pin,
-	.rxd             = &uart2_rxd_pin,
-	.clock           = LL_APB1_GRP1_PERIPH_USART2, 
-	.enable_clock    = LL_APB1_GRP1_EnableClock,
-	.irq_pre_pri     = 15,
-	.irq_sub_pri     = 0,
-	.irq             = USART2_IRQn,
-};
-
-struct lt_serial_s stm32_serial2 = {
-	.putc        = stm32f4_putc,
-	.getc        = stm32f4_getc,
-	.enable_irq  = stm32f4_enable_irq,
-	.disable_irq = stm32f4_disable_irq, 
-	.init        = stm32f4_uart_init,
-	.configure   = stm32f411x_uart_config,
-	.priv        = &uart2,
-};
-
-struct stm32f411x_gpio_s uart3_txd_pin = {
-	.pin 			= LL_GPIO_PIN_8,
-	.port 			= GPIOD,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOD,
-};
-
-struct stm32f411x_gpio_s uart3_rxd_pin = {
-	.pin 			= LL_GPIO_PIN_9,
-	.port 			= GPIOD,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOD,
-};
-
-
-struct stm32f411x_gpio_s uart3_txd_pin2 = {
-	.pin 			= LL_GPIO_PIN_10,
-	.port 			= GPIOB,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOB,
-};
-
-struct stm32f411x_gpio_s uart3_rxd_pin2 = {
-	.pin 			= LL_GPIO_PIN_11,
-	.port 			= GPIOB,
-	.alternate      = LL_GPIO_AF_7,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOB,
-};
-
-struct stm32f411x_uart_config uart3 = {
-	.USARTx          = USART3,
-	.txd             = &uart3_txd_pin,
-	.rxd             = &uart3_rxd_pin,
-	.clock           = LL_APB1_GRP1_PERIPH_USART3, 
-	.enable_clock    = LL_APB1_GRP1_EnableClock,
-	.irq_pre_pri     = 12,
-	.irq_sub_pri     = 0,
-	.irq             = USART3_IRQn,
-};
-
-struct lt_serial_s stm32_serial3 = {
-	.putc = stm32f4_putc,
-	.getc = stm32f4_getc,
-	.enable_irq  = stm32f4_enable_irq,
-	.disable_irq = stm32f4_disable_irq, 
-	.init = stm32f4_uart_init,
-	.configure = stm32f411x_uart_config,
-	.priv = &uart3,
-};
-
-
-struct stm32f411x_gpio_s uart4_txd_pin = {
-	.pin 			= LL_GPIO_PIN_0,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_8,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
-
-struct stm32f411x_gpio_s uart4_rxd_pin = {
-	.pin 			= LL_GPIO_PIN_1,
-	.port 			= GPIOA,
-	.alternate      = LL_GPIO_AF_8,
-	.clock          = LL_AHB1_GRP1_PERIPH_GPIOA,
-};
-
-struct stm32f411x_uart_config uart4 = {
-	.USARTx          = UART4,
-	.txd             = &uart4_txd_pin,
-	.rxd             = &uart4_rxd_pin,
-	.clock           = LL_APB1_GRP1_PERIPH_UART4, 
-	.enable_clock    = LL_APB1_GRP1_EnableClock,
-	.irq_pre_pri     = 15,
-	.irq_sub_pri     = 0,
-	.irq             = UART4_IRQn,
-};
-
-struct lt_serial_s stm32_serial4 = {
-	.putc = stm32f4_putc,
-	.getc = stm32f4_getc,
-	.enable_irq  = stm32f4_enable_irq,
-	.disable_irq = stm32f4_disable_irq, 
-	.init = stm32f4_uart_init,
-	.configure = stm32f411x_uart_config,
-	.priv = &uart4,
-};
-
-
-void stm32f4_serial_init(void)
-{
-	stm32_serial1.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial1,"ttyS1",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
-	stm32_serial2.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial2,"ttyS2",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
-	stm32_serial3.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial3,"ttyS3",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
-	stm32_serial4.cfg = serial_default_cfg;
-	serial_device_register(&stm32_serial4,"ttyS4",LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_RDWR);
+void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f4xx_uart_data_s *uart)
+{	
+	
+	serial->putc         = stm32f4_putc;
+	serial->getc         = stm32f4_getc;
+	serial->enable_irq   = stm32f4_enable_irq;
+	serial->disable_irq  = stm32f4_disable_irq; 
+	serial->init         = stm32f4_uart_init;
+	serial->configure    = stm32f411x_uart_config;
+	serial->cfg          = serial_default_cfg;
+	serial->priv         = uart;
+	
+	if(uart->USARTx == USART1){
+		stm32_serial[0] = serial;
+	}
+	
+	if(uart->USARTx == USART2){
+		stm32_serial[1] = serial;
+	}
+	
+	if(uart->USARTx == USART3){
+		stm32_serial[2] = serial;
+	}
+	
+	if(uart->USARTx == UART4){
+		stm32_serial[3] = serial;
+	}
+	
+	if(uart->USARTx == UART5){
+		stm32_serial[4] = serial;
+	}
+	
+	if(uart->USARTx == USART6){
+		stm32_serial[5] = serial;
+	}
+	
+	
+	serial_device_register(serial,name,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
 }
+
 
 void USART1_IRQHandler(void)
 {
-	struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)stm32_serial1.priv;
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[0]->priv;
     
 	/* enter interrupt */
     lt_enter_interrupt();
@@ -388,12 +243,12 @@ void USART1_IRQHandler(void)
     if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
         port->new_data_from_int  = 0x10000000;
 		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
-        serial_isr(&stm32_serial1, SERIAL_INT_RXDONE);
+        serial_isr(stm32_serial[0], SERIAL_INT_RXDONE);
         LL_USART_ClearFlag_RXNE(port->USARTx);
     }
     
     if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
-        serial_isr(&stm32_serial1, SERIAL_INT_TXDONE);
+        serial_isr(stm32_serial[0], SERIAL_INT_TXDONE);
         LL_USART_ClearFlag_TC(port->USARTx);
     }
 
@@ -404,7 +259,7 @@ void USART1_IRQHandler(void)
 
 void USART2_IRQHandler(void)
 {
-	struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)stm32_serial2.priv;
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[1]->priv;
     
 	/* enter interrupt */
     lt_enter_interrupt();
@@ -412,12 +267,12 @@ void USART2_IRQHandler(void)
     if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
         port->new_data_from_int  = 0x10000000;
 		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
-        serial_isr(&stm32_serial2, SERIAL_INT_RXDONE);
+        serial_isr(stm32_serial[1], SERIAL_INT_RXDONE);
         LL_USART_ClearFlag_RXNE(port->USARTx);
     }
     
     if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
-        serial_isr(&stm32_serial2, SERIAL_INT_TXDONE);
+        serial_isr(stm32_serial[1], SERIAL_INT_TXDONE);
         LL_USART_ClearFlag_TC(port->USARTx);
     }
 
@@ -428,7 +283,7 @@ void USART2_IRQHandler(void)
 
 void USART3_IRQHandler(void)
 {
-	struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)stm32_serial3.priv;
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[2]->priv;
     
 	/* enter interrupt */
     lt_enter_interrupt();
@@ -436,12 +291,12 @@ void USART3_IRQHandler(void)
     if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
         port->new_data_from_int  = 0x10000000;
 		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
-        serial_isr(&stm32_serial3, SERIAL_INT_RXDONE);
+        serial_isr(stm32_serial[2], SERIAL_INT_RXDONE);
         LL_USART_ClearFlag_RXNE(port->USARTx);
     }
     
     if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
-        serial_isr(&stm32_serial3, SERIAL_INT_TXDONE);
+        serial_isr(stm32_serial[2], SERIAL_INT_TXDONE);
         LL_USART_ClearFlag_TC(port->USARTx);
     }
 
@@ -451,7 +306,7 @@ void USART3_IRQHandler(void)
 
 void UART4_IRQHandler(void)
 {
-	struct stm32f411x_uart_config *port = (struct stm32f411x_uart_config *)stm32_serial4.priv;
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[3]->priv;
     
 	/* enter interrupt */
     lt_enter_interrupt();
@@ -459,12 +314,104 @@ void UART4_IRQHandler(void)
     if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
         port->new_data_from_int  = 0x10000000;
 		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
-        serial_isr(&stm32_serial4, SERIAL_INT_RXDONE);
+        serial_isr(stm32_serial[3], SERIAL_INT_RXDONE);
         LL_USART_ClearFlag_RXNE(port->USARTx);
     }
     
     if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
-        serial_isr(&stm32_serial4, SERIAL_INT_TXDONE);
+        serial_isr(stm32_serial[3], SERIAL_INT_TXDONE);
+        LL_USART_ClearFlag_TC(port->USARTx);
+    }
+
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+void UART5_IRQHandler(void)
+{
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[4]->priv;
+    
+	/* enter interrupt */
+    lt_enter_interrupt();
+	
+    if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
+        port->new_data_from_int  = 0x10000000;
+		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
+        serial_isr(stm32_serial[4], SERIAL_INT_RXDONE);
+        LL_USART_ClearFlag_RXNE(port->USARTx);
+    }
+    
+    if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
+        serial_isr(stm32_serial[4], SERIAL_INT_TXDONE);
+        LL_USART_ClearFlag_TC(port->USARTx);
+    }
+
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+void USART6_IRQHandler(void)
+{
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[5]->priv;
+    
+	/* enter interrupt */
+    lt_enter_interrupt();
+	
+    if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
+        port->new_data_from_int  = 0x10000000;
+		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
+        serial_isr(stm32_serial[5], SERIAL_INT_RXDONE);
+        LL_USART_ClearFlag_RXNE(port->USARTx);
+    }
+    
+    if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
+        serial_isr(stm32_serial[5], SERIAL_INT_TXDONE);
+        LL_USART_ClearFlag_TC(port->USARTx);
+    }
+
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+void UART7_IRQHandler(void)
+{
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[6]->priv;
+    
+	/* enter interrupt */
+    lt_enter_interrupt();
+	
+    if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
+        port->new_data_from_int  = 0x10000000;
+		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
+        serial_isr(stm32_serial[6], SERIAL_INT_RXDONE);
+        LL_USART_ClearFlag_RXNE(port->USARTx);
+    }
+    
+    if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
+        serial_isr(stm32_serial[6], SERIAL_INT_TXDONE);
+        LL_USART_ClearFlag_TC(port->USARTx);
+    }
+
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+void UART8_IRQHandler(void)
+{
+	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)stm32_serial[7]->priv;
+    
+	/* enter interrupt */
+    lt_enter_interrupt();
+	
+    if(LL_USART_IsActiveFlag_RXNE(port->USARTx) != RESET){
+        port->new_data_from_int  = 0x10000000;
+		port->new_data_from_int |= (LL_USART_ReceiveData8(port->USARTx) & 0x0000ffff);
+        serial_isr(stm32_serial[7], SERIAL_INT_RXDONE);
+        LL_USART_ClearFlag_RXNE(port->USARTx);
+    }
+    
+    if(LL_USART_IsActiveFlag_TC(port->USARTx) != RESET){
+        serial_isr(stm32_serial[7], SERIAL_INT_TXDONE);
         LL_USART_ClearFlag_TC(port->USARTx);
     }
 

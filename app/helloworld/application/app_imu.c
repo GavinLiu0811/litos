@@ -56,10 +56,7 @@ void app_imu_thread(void *argv)
            orb_publish(imu_topic,&imu_data,sizeof(imu_data));
         }
 
-        
-//        lsh_printf("imu:%7.3f %7.3f %7.3f\r\n",
-//            imu_data.acc[0],imu_data.acc[1],imu_data.acc[2]);
-        lt_msleep(10);
+        lt_msleep(5);
     }
 }
 

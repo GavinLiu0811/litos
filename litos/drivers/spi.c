@@ -51,19 +51,30 @@ int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags)
 	return lt_dev_register(&(spi_dev->dev),name,flags);
 }
 
+void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_handle_t take, cs_handle_t release)
+{
+    adpt->cs_init = init;
+    adpt->cs_take = take;
+    adpt->cs_release = release;
+    
+    if(adpt->cs_init != NULL){
+        adpt->cs_init();
+    }
+}
+
 int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 {
 	int transferd = 0;
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
 	struct lt_spi_adapter_s *adpt = NULL;
 	
-  if(spi_dev == NULL){
-		return -1;
-	}
-  
-  if(dev->type != LT_Device_Class_SPIDevice){
+    if(spi_dev == NULL){
+        return -1;
+    }
+
+    if(dev->type != LT_Device_Class_SPIDevice){
      return -1;
-  }
+    }
   
 	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
 		return -1;
@@ -86,12 +97,16 @@ int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 		}
 		
 		if(msg->cs_take == 1){
-			adpt->cs_take(spi_dev->cs_id);
-		}
+            if(adpt->cs_take != NULL){
+                adpt->cs_take(spi_dev->cs_id);
+            }
+        }
 		transferd = adpt->transfer(adpt,msg);
 		if(msg->cs_release == 1){
-			adpt->cs_release(spi_dev->cs_id);
-		}
+            if(adpt->cs_release != NULL){
+                adpt->cs_release(spi_dev->cs_id);
+            }
+        }
 		
 		dev_unlock(adpt->lock);
 		return transferd;
