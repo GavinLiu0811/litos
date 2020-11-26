@@ -189,7 +189,6 @@ void stm32f4_disable_irq(struct lt_serial_s *serial,int irq)
 	}
 }
 
-struct stm32f4xx_uart_data_s  *uart_data[8];
 struct lt_serial_s           *stm32_serial[8];
 
 void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f4xx_uart_data_s *uart)

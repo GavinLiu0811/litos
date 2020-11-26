@@ -146,16 +146,7 @@ void stm32f4_spi1_cs_release(int id)
 	}
 }
 
-struct stm32f4xx_spi_adapter_s stm32f4xx_spi1 = {
-    .SPIx         = SPI1,
-    .clock        = LL_APB2_GRP1_PERIPH_SPI1,
-    .enable_clock = LL_APB2_GRP1_EnableClock,
-    .mosi         = &stm32f4xx_spi1_mosi,
-    .miso         = &stm32f4xx_spi1_miso,
-    .sck          = &stm32f4xx_spi1_sck,
-    .max_speed    = 24000000,
-};
-
+struct stm32f4xx_spi_adapter_s stm32f4xx_spi1 = STM32F4XX_SPI1_DATA;
 struct lt_spi_adapter_s stm32f4xx_spi_bus1;
 
 
@@ -207,6 +198,9 @@ void board_initialize(void)
     stm32f4xx_uart8_data.rxd = &stm32f4xx_uart8_rxd;
     stm32f4_serial_register("ttyS4",&stm32f4xx_serial7,&stm32f4xx_uart8_data);
     
+    stm32f4xx_spi1.mosi         = &stm32f4xx_spi1_mosi,
+    stm32f4xx_spi1.miso         = &stm32f4xx_spi1_miso,
+    stm32f4xx_spi1.sck          = &stm32f4xx_spi1_sck,
     stm32f4xx_spi_register(0,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
     spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
     

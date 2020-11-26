@@ -78,11 +78,13 @@ int lsh_hello(int argc,char* argv[]);
 int app_imu_main(int argc,char *argv[]);
 int mavlink_main(int argc,char *argv[]);
 int monitor_main(int argc,char *argv[]);;
+int baro_main(int argc,char *argv[]);
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
     {"hello", lsh_hello},
     {"imu",   app_imu_main},
+    {"baro",  baro_main},
     {"mavlink",mavlink_main},
     {"monitor",monitor_main},
     {"ps",list_thread},

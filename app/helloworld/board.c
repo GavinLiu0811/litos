@@ -98,7 +98,7 @@ void stm32f4_spi1_cs_init(void)
     
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);
 	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
-	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
+	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOD);
     
     GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1;
 	GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
@@ -112,6 +112,10 @@ void stm32f4_spi1_cs_init(void)
     
     GPIO_InitStruct.Pin = LL_GPIO_PIN_10;
 	LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    
+    LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0 | LL_GPIO_PIN_1);
+    LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1 | LL_GPIO_PIN_10);
+    LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
 }
 
 void stm32f4_spi1_cs_take(int id)
@@ -200,6 +204,7 @@ int  stm32_spi2_init(void);
 int  oled_register(void);
 void stm32f4_serial_init(void);
 void icm_40609d_register(void);
+void spl06_spi_register(void);
 
 void board_initialize(void)
 {
@@ -227,4 +232,5 @@ void board_initialize(void)
     spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
     
     icm_40609d_register();
+    spl06_spi_register();
 }

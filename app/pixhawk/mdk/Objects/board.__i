@@ -1,0 +1,5 @@
+-c --cpu Cortex-M4.fp.sp -g -O0 --apcs=interwork --split_sections -I ..\..\..\litos\bsp\stm32f4xx -I ..\..\..\litos\drivers -I ..\..\..\litos\kernel -I ..\..\..\litos\kernel\freertos\include -I ..\..\..\litos\library -I ..\..\..\litos\shell -I ..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F -I ..\..\..\litos\bsp\stm32f4xx\stlib\inc -I ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include -I ..\application -I ..\libraries --gnu 
+-IC:\Users\insta360\AppData\Local\Arm\Packs\Keil\STM32F4xx_DFP\2.14.0\Drivers\CMSIS\Device\ST\STM32F4xx\Include
+-IC:\Keil_v5\ARM\CMSIS\Include
+-D__UVISION_VERSION="531" -DSTM32F427xx -DUSE_FULL_LL_DRIVER -DSTM32F427xx
+-o .\objects\board.o --omf_browse .\objects\board.crf --depend .\objects\board.d "..\board.c"

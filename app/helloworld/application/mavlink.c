@@ -12,7 +12,7 @@ void mavlink_thread(void *argv)
     mavlink_message_t msg;
     mavlink_status_t  status;
     
-    _uart_fd = lt_dev_open((char *)"ttyS3",O_RDWR);
+    _uart_fd = lt_dev_open((char *)"ttyS1",O_RDWR);
     
     while(1){
         ret = lt_dev_read(_uart_fd,buf,64,0);

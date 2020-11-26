@@ -248,7 +248,7 @@ int spl06_init(struct lt_dev_s *dev)
 	int ret = 0;
 	uint8_t reg = 0, i = 0;
 
-	lt_msleep(100);
+	lt_msleep(20);
 	spl06_register_read(dev,SPL06_ADDR_ID, &reg); 
 	if (reg != 0x10){
 		return -1;

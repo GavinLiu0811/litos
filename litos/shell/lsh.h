@@ -118,7 +118,7 @@ void rt_lsh_set_console(lsh *_shell,char* device);
 #endif
 
 #ifdef LSH_USING_LITOS
-#define LSH_DEVICE  "ttyS1"
+#define LSH_DEVICE  "ttyS3"
 void lt_lsh_main(void *parameter);
 #endif
 

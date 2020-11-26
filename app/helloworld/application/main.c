@@ -31,6 +31,7 @@
 
 
 #include "app_imu.h"
+#include "baro.h"
 
 void imu_start(void);
 void mavlink_start(void);
@@ -40,10 +41,12 @@ void application_initialize(void *param)
 {
     orb_init();
     
-	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
-            NULL, 1);
+	lt_thread_create( lt_lsh_main, (const char *) "lsh", 4096, 
+            NULL, 10);
     
+    lt_sleep(1);
     imu_start();
+    baro_start();
     monitor_start();
     mavlink_start();
     

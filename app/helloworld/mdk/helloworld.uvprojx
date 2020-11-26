@@ -314,7 +314,7 @@
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
-            <Optim>1</Optim>
+            <Optim>2</Optim>
             <oTime>0</oTime>
             <SplitLS>0</SplitLS>
             <OneElfS>1</OneElfS>
@@ -413,6 +413,11 @@
               <FileName>monitor.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\application\monitor.c</FilePath>
+            </File>
+            <File>
+              <FileName>baro.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\baro.c</FilePath>
             </File>
           </Files>
         </Group>
