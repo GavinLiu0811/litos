@@ -226,6 +226,14 @@ void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f
 	if(uart->USARTx == USART6){
 		stm32_serial[5] = serial;
 	}
+    
+    if(uart->USARTx == UART7){
+		stm32_serial[6] = serial;
+	}
+    
+    if(uart->USARTx == UART8){
+		stm32_serial[7] = serial;
+	}
 	
 	
 	serial_device_register(serial,name,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
