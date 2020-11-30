@@ -105,6 +105,11 @@ void stm32f4_spi1_cs_init(void)
 	
 	GPIO_InitStruct.Pin = LL_GPIO_PIN_7;
 	LL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+    
+    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_2);
+    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_13);
+    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_15);
+    LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_7);
 }
 
 void stm32f4_spi1_cs_take(int id)

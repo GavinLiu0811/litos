@@ -3,6 +3,7 @@
 *.scvd
 *.uvguix.*
 *.DS_Store
+*.iex
 
 # Prerequisites
 *.d

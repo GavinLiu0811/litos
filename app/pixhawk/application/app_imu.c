@@ -9,10 +9,10 @@
 
 void app_imu_thread(void *argv)
 {
-    int i,j;
+    int i;
     int _imu_fd;
-    struct imu_fifo_report_s imu_fifo;
-    struct imu_data_s  imu_data;
+    struct imu_report_s imu_report;
+    struct imu_data_s   imu_data;
     
     orb_topic_t imu_topic;
     
@@ -27,45 +27,22 @@ void app_imu_thread(void *argv)
     imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
     
     while(1){
-        lt_dev_read(_imu_fd,&imu_fifo,sizeof(imu_fifo),0);
-        
-        if(imu_fifo.samples > 0){
-            imu_data.timestamp = 0x00;
-            
-            for(i = 0; i < 3; i++){
-                imu_data.acc[i] = 0;
+        if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
+            for(i = 0;i < 3;i++){
+                imu_data.acc[i]  = imu_report.acc.data[i];
+                imu_data.gyro[i] = imu_report.gyro.data[i];
             }
-            
-            imu_data.temperature = 0;
-            
-            for(i = 0; i < imu_fifo.samples; i++){
-                for(j = 0; j < 3; j++){
-                    imu_data.acc[j]  += imu_fifo.reports[i].acc.data[j];
-                    imu_data.gyro[j]  += imu_fifo.reports[i].gyro.data[j];
-                }
-                
-                imu_data.temperature += imu_fifo.reports[i].acc.temperature;
-           }
-            
-           for(j = 0; j < 3; j++){
-               imu_data.acc[j]  /= imu_fifo.samples;
-               imu_data.gyro[j] /= imu_fifo.samples;
-           }
-           
-           imu_data.temperature /= imu_fifo.samples;
-           orb_publish(imu_topic,&imu_data,sizeof(imu_data));
+            imu_data.temperature = imu_report.acc.temperature;
+            orb_publish(imu_topic,&imu_data,sizeof(imu_data));
         }
-
         
-//        lsh_printf("imu:%7.3f %7.3f %7.3f\r\n",
-//            imu_data.acc[0],imu_data.acc[1],imu_data.acc[2]);
-        lt_msleep(10);
+        lt_msleep(2);
     }
 }
 
 void imu_start(void)
 {
-    lt_thread_create(app_imu_thread,(char *)"IMU",1024,NULL,20);
+    lt_thread_create(app_imu_thread,(char *)"IMU",256,NULL,20);
 }
 
 int app_imu_main(int argc,char *argv[])
