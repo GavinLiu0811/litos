@@ -4,7 +4,7 @@
 #include "hal_typedef.h"
 #include "litos.h"
 #include "lsh.h"
-#include "app_imu.h"
+#include "imu.h"
 #include "uorb.h"
 
 void app_imu_thread(void *argv)

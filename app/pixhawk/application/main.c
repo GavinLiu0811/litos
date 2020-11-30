@@ -30,7 +30,7 @@
 #include "uorb.h"
 
 
-#include "app_imu.h"
+#include "imu.h"
 
 void imu_start(void);
 void mavlink_start(void);
