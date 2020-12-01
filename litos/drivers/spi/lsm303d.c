@@ -1,6 +1,5 @@
 #include "spi.h"
 #include "hal_typedef.h"
-#include "stm32f4xx.h"
 
 /* SPI protocol address bits */
 #define DIR_READ			    (1<<7)
@@ -147,14 +146,6 @@ static void lsm303d_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, 
 	spi_transfer(dev,&msg);
 }
 
-static void lsm303d_delay_us(uint32_t ms)
-{
-    volatile int i,j;
-    for(i = ms;i > 0;i--){
-        for(j = 20;j > 0;j--);
-    }
-}
-
 struct lsm303d_config_s{
 	float acc_range;
 	float gyro_range;
@@ -199,8 +190,8 @@ void lsm303d_register(void)
 {
 	lsm303d_spi.port       = 0;
     lsm303d_spi.cs_id      = 3;
-	lsm303d_spi.cfg.speed  = 8000000;
-	lsm303d_spi.cfg.mode   = LT_SPI_MODE_3 | LT_SPI_MSB;
+	lsm303d_spi.cfg.speed  = 2000000;
+	lsm303d_spi.cfg.mode   = LT_SPI_MODE_2 | LT_SPI_MSB;
 	lsm303d_spi.cfg.width  = 8;
 
 
@@ -209,7 +200,7 @@ void lsm303d_register(void)
 	lsm303d_spi.dev.close = lsm303d_close;
 	lsm303d_spi.dev.read  = lsm303d_read;
 
-	spi_device_register(&lsm303d_spi,"imu0",O_RDONLY | LT_DEVICE_FLAG_STANDALONE);
+	spi_device_register(&lsm303d_spi,"lsm303d",O_RDONLY | LT_DEVICE_FLAG_STANDALONE);
 }
 
 

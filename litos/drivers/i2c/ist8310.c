@@ -1,7 +1,7 @@
-#include "hal_i2c.h"
+#include "i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include <hal_sensor.h>
+#include <hal_typedef.h>
 
 #define IST8310_WHO_AM_I           0x00
 #define IST8310_WHO_AM_I_VALUE     0x10
@@ -67,42 +67,42 @@ static void ist8310_delay_us(uint32_t ms)
     }
 }
 
-int ist8310_init(struct hal_dev_s *dev)
+int ist8310_init(struct lt_dev_s *dev)
 {
 	uint8_t reg_val;
-	struct hal_i2c_msg_s msg;
+	struct lt_i2c_msg_s msg;
 	
 	reg_val = IST8310_WHO_AM_I;
 	msg.buff   = &reg_val;
 	msg.length = 1;
-	msg.flags  = HAL_I2C_WR;
-    hal_i2c_transfer(dev,&msg,1);
+	msg.flags  = LT_I2C_WR;
+    i2c_transfer(dev,&msg,1);
     ist8310_delay_us(5000);
 	msg.buff   = &reg_val;
 	msg.length = 1;
-	msg.flags  = HAL_I2C_RD;
-	hal_i2c_transfer(dev,&msg,1);
+	msg.flags  = LT_I2C_RD;
+	i2c_transfer(dev,&msg,1);
 
 	if(reg_val != IST8310_WHO_AM_I_VALUE){
 		return -1;
 	}
 	reg_val = CTRL4_SRPD;
-	hal_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER4, &reg_val,1);  
+	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER4, &reg_val,1);  
 	ist8310_delay_us(2000);
 	reg_val = CTRL1_MODE_SINGLE;
-	hal_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER1, &reg_val,1);  
+	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER1, &reg_val,1);  
 	reg_val = CTRL3_SAMPLEAVG_0;
-	hal_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER3, &reg_val,1);  
+	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER3, &reg_val,1);  
 	
 	return 0;
 }
 
-int ist8310_open(struct hal_dev_s *dev, uint16_t oflag)
+int ist8310_open(struct lt_dev_s *dev, uint16_t oflag)
 {
 	return 0;
 }
 
-int ist8310_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
+int ist8310_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 {
 	struct mag_report_s *data = (struct mag_report_s *)buffer;
 	uint8_t buff[6];
@@ -112,53 +112,53 @@ int ist8310_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
 		return -1;
 	}
 	
-	hal_i2c_read_from_addr(dev,IST8310_STATUS_REGISTER1,buff,1);
+	lt_i2c_read_from_addr(dev,IST8310_STATUS_REGISTER1,buff,1);
 	
 	if(buff[0] != STAT1_DRDY){
 		//return 0;
 	}
 	
-	hal_i2c_read_from_addr(dev, IST8310_OUTPUT_VALUE_X_L,buff,6);
+	lt_i2c_read_from_addr(dev, IST8310_OUTPUT_VALUE_X_L,buff,6);
 	temp = (int16_t)(buff[1]  << 8|buff[0]);
 	data->data[1]  = -(float)temp * 3.0f;
 	temp = (int16_t)(buff[3]  << 8|buff[2]);
 	data->data[0]  = -(float)temp * 3.0f;
 	temp = (int16_t)(buff[5]  << 8|buff[4]);
 	data->data[2]  = (float)temp * 3.0f;
-	hal_i2c_read_from_addr(dev, IST8310_OUTPUT_VALUE_T_L,buff,2);
+	lt_i2c_read_from_addr(dev, IST8310_OUTPUT_VALUE_T_L,buff,2);
 	temp = (int16_t)(buff[1]  << 8|buff[0]);
 	data->temperature  = (float)temp * 0.1f;	
 
 	buff[0] = CTRL1_MODE_SINGLE;
-	hal_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER1,buff,1); 		
+	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER1,buff,1); 		
 
 	return size;
 
 }
 
-int ist8310_write(struct hal_dev_s *dev, const void *buffer, int size,int pos)
+int ist8310_write(struct lt_dev_s *dev, const void *buffer, int size,int pos)
 {
 	return size;
 }
 
-int ist8310_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
+int ist8310_ioctl(struct lt_dev_s *dev, uint8_t cmd, void *args)
 {
 	return 0;
 }
 
-int ist8310_close(struct hal_dev_s *dev)
+int ist8310_close(struct lt_dev_s *dev)
 {
 	/* we can sleep mpu6050 here for saving power */
 	return 0;
 }
 
-struct hal_i2c_dev_s ist8310;
+struct lt_i2c_dev_s ist8310;
 	
 int ist8310_register(void)
 {
 	ist8310.port	  = 0;
 	ist8310.address   = 0x0e;
-	ist8310.cfg.flags = HAL_I2C_WR | HAL_I2C_RD;
+	ist8310.cfg.flags = LT_I2C_WR | LT_I2C_RD;
 	ist8310.cfg.speed = 1200000;
 	ist8310.cfg.width = 8;
 
@@ -169,7 +169,7 @@ int ist8310_register(void)
 	ist8310.dev.write = ist8310_write;
 	ist8310.dev.ioctl = ist8310_ioctl;
 
-	hal_i2c_device_register(&ist8310,"ist8310-0",HAL_O_RDWR | HAL_DEV_STANDALONE);
+	i2c_device_register(&ist8310,"ist8310",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
 	return 0;
 };
 

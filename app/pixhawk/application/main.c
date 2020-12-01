@@ -33,6 +33,7 @@
 #include "imu.h"
 
 void imu_start(void);
+void mag_start(void);
 void mavlink_start(void);
 void monitor_start(void);
 
@@ -42,8 +43,10 @@ void application_initialize(void *param)
     
 	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
             NULL, 1);
+    lt_sleep(1);
     
     imu_start();
+    mag_start();
     monitor_start();
     mavlink_start();
     

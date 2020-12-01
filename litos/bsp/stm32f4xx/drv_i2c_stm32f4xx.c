@@ -3,6 +3,7 @@
 #include "stm32f4xx.h"
 #include "stm32f4xx_ll_gpio.h"
 #include "drv_i2c_stm32f4xx.h"
+#include "litos.h"
 
 static void siic_delay_us(volatile uint32_t us)
 {
@@ -155,7 +156,7 @@ uint8_t IIC_Read_Byte(struct stm32f4xx_i2c_adapter *adpt,unsigned char ack)
 }
 
 
-int stm32f4xx_soft_i2c_adapter_init(struct hal_i2c_adapter_s *hal_adpt)
+int stm32f4xx_soft_i2c_adapter_init(struct lt_i2c_adapter_s *hal_adpt)
 {
 	struct stm32f4xx_i2c_adapter *adpt = (struct stm32f4xx_i2c_adapter *)hal_adpt->user_data;
 	
@@ -178,7 +179,7 @@ int stm32f4xx_soft_i2c_adapter_init(struct hal_i2c_adapter_s *hal_adpt)
     return 0;
 }
 
-int stm32f4xx_soft_i2c_adapter_configure(struct hal_i2c_adapter_s *adpt,struct hal_i2c_cfg_s *cfg)
+int stm32f4xx_soft_i2c_adapter_configure(struct lt_i2c_adapter_s *adpt,struct lt_i2c_cfg_s *cfg)
 {
 	struct stm32f4xx_i2c_adapter  *stm_adpt =(struct stm32f4xx_i2c_adapter *)adpt->user_data;
 	
@@ -193,17 +194,21 @@ int stm32f4xx_soft_i2c_adapter_configure(struct hal_i2c_adapter_s *adpt,struct h
     return 0;
 }
 
-int stm32f4xx_soft_i2c_adapter_transfer(struct hal_i2c_adapter_s *hal_adpt,struct hal_i2c_msg_s *msg,int num)
+int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct lt_i2c_msg_s *msg,int num)
 {
     int i,j;
     struct stm32f4xx_i2c_adapter *adpt = (struct stm32f4xx_i2c_adapter *)hal_adpt->user_data;
 	
+    lt_enter_critical();
+    
     for(i = 0;i < num;i++){
-        if(msg[i].flags & HAL_I2C_RD){
+        if(msg[i].flags & LT_I2C_RD){
             IIC_Start(adpt);
             IIC_Send_Byte(adpt,msg[i].addr << 1 | 0x01);
-            if(IIC_Wait_Ack(adpt))
+            if(IIC_Wait_Ack(adpt)){
+                lt_exit_critical();
 				return -1;
+            }
 
             for(j = 0;j < msg[i].length;j++){
                 if(j == (msg[i].length - 1)){
@@ -215,23 +220,28 @@ int stm32f4xx_soft_i2c_adapter_transfer(struct hal_i2c_adapter_s *hal_adpt,struc
         }else{  
             IIC_Start(adpt);
             IIC_Send_Byte(adpt,msg[i].addr << 1);
-            if(IIC_Wait_Ack(adpt))
+            if(IIC_Wait_Ack(adpt)){
+                lt_exit_critical();
 				return -1;
+            }
             for(j = 0;j < msg[i].length;j++){
                 IIC_Send_Byte(adpt,msg[i].buff[j]);
-                if(IIC_Wait_Ack(adpt))
+                if(IIC_Wait_Ack(adpt)){
+                    lt_exit_critical();
                     return -1;
+                }
             }
         }
         
     }
     IIC_Stop(adpt);
+    lt_exit_critical();
     return num;
 }
 
 
 
-int stm32f4xx_i2c_register(int bus_id,struct hal_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c)
+int stm32f4xx_i2c_register(int bus_id,struct lt_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c)
 {	
 	
 	i2c->delay_num = 1;
@@ -241,7 +251,7 @@ int stm32f4xx_i2c_register(int bus_id,struct hal_i2c_adapter_s *adapter, struct 
 	adapter->transfer  = stm32f4xx_soft_i2c_adapter_transfer;
 	adapter->user_data = &i2c;
 	
-	hal_i2c_adapter_register(adapter,bus_id);
+	i2c_adapter_register(adapter,bus_id);
 	
 	return 0;
 }

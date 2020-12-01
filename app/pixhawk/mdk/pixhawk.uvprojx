@@ -340,7 +340,7 @@
               <MiscControls>--gnu </MiscControls>
               <Define>USE_FULL_LL_DRIVER,STM32F427xx</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\..\litos\bsp\stm32f4xx;..\..\..\litos\drivers;..\..\..\litos\kernel;..\..\..\litos\kernel\freertos\include;..\..\..\litos\library;..\..\..\litos\shell;..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\application;..\libraries</IncludePath>
+              <IncludePath>..\..\..\litos\bsp\stm32f4xx;..\..\..\litos\drivers;..\..\..\litos\kernel;..\..\..\litos\kernel\freertos\include;..\..\..\litos\library;..\..\..\litos\shell;..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\application;..\libraries;..\..\..\litos\bsp\stm32f4xx</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -410,14 +410,19 @@
               <FilePath>..\application\monitor.c</FilePath>
             </File>
             <File>
+              <FileName>imu.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\imu.c</FilePath>
+            </File>
+            <File>
               <FileName>baro.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\application\baro.c</FilePath>
             </File>
             <File>
-              <FileName>imu.c</FileName>
+              <FileName>mag.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\application\imu.c</FilePath>
+              <FilePath>..\application\mag.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -510,6 +515,11 @@
               <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_serial_stm32f4xx.c</FilePath>
             </File>
             <File>
+              <FileName>drv_i2c_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_i2c_stm32f4xx.c</FilePath>
+            </File>
+            <File>
               <FileName>drv_spi_stm32f4xx.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_spi_stm32f4xx.c</FilePath>
@@ -523,6 +533,11 @@
               <FileName>lsm303d.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\drivers\spi\lsm303d.c</FilePath>
+            </File>
+            <File>
+              <FileName>ist8310.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\drivers\i2c\ist8310.c</FilePath>
             </File>
           </Files>
         </Group>

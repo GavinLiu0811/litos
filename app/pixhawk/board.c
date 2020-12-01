@@ -7,6 +7,7 @@
 
 #include "drv_spi_stm32f4xx.h"
 #include "drv_serial_stm32f4xx.h"
+#include "drv_i2c_stm32f4xx.h"
 
 #ifndef NVIC_PRIORITYGROUP_0
 #define NVIC_PRIORITYGROUP_0         ((uint32_t)0x00000007) /*!< 0 bit  for pre-emption priority,
@@ -84,6 +85,19 @@ void cpu_initialize(void)
         while ( 1 );
     }
 }
+
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C1_SCL_PIN1;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C1_SDA_PIN1;
+
+struct stm32f4xx_i2c_adapter  stm32f4xx_i2c1;
+struct lt_i2c_adapter_s       stm32f4xx_i2c_bus1;
+
+struct stm32f4xx_gpio_s       stm32f4xx_i2c2_scl = STM32F4XX_I2C2_SCL_PIN1;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c2_sda = STM32F4XX_I2C2_SDA_PIN1;
+
+struct stm32f4xx_i2c_adapter  stm32f4xx_i2c2;
+struct lt_i2c_adapter_s       stm32f4xx_i2c_bus2;
+    
 
 struct stm32f4xx_gpio_s        stm32f4xx_spi1_miso = STM32F4XX_SPI1_MISO_PIN1;
 struct stm32f4xx_gpio_s        stm32f4xx_spi1_mosi = STM32F4XX_SPI1_MOSI_PIN1;
@@ -182,6 +196,8 @@ int  stm32_spi2_init(void);
 int  oled_register(void);
 void stm32f4_serial_init(void);
 void mpu6000_register(void);
+void lsm303d_register(void);
+int ist8310_register(void);
 
 void board_initialize(void)
 {
@@ -203,11 +219,23 @@ void board_initialize(void)
     stm32f4xx_uart8_data.rxd = &stm32f4xx_uart8_rxd;
     stm32f4_serial_register("ttyS4",&stm32f4xx_serial8,&stm32f4xx_uart8_data);
     
-    stm32f4xx_spi1.mosi         = &stm32f4xx_spi1_mosi, 
-    stm32f4xx_spi1.miso         = &stm32f4xx_spi1_miso,
-    stm32f4xx_spi1.sck          = &stm32f4xx_spi1_sck,
+    stm32f4xx_spi1.mosi       = &stm32f4xx_spi1_mosi, 
+    stm32f4xx_spi1.miso       = &stm32f4xx_spi1_miso,
+    stm32f4xx_spi1.sck        = &stm32f4xx_spi1_sck,
     stm32f4xx_spi_register(0,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
     spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
     
+    stm32f4xx_i2c1.scl        = &stm32f4xx_i2c1_scl;
+    stm32f4xx_i2c1.sda        = &stm32f4xx_i2c1_sda;
+    stm32f4xx_i2c1.delay_num  = 5;
+    stm32f4xx_i2c_register(0,&stm32f4xx_i2c_bus1, &stm32f4xx_i2c1);
+    
+    stm32f4xx_i2c2.scl        = &stm32f4xx_i2c2_scl;
+    stm32f4xx_i2c2.sda        = &stm32f4xx_i2c2_sda;
+    stm32f4xx_i2c2.delay_num  = 5;
+    stm32f4xx_i2c_register(1,&stm32f4xx_i2c_bus2, &stm32f4xx_i2c2);
+    
     mpu6000_register();
+    lsm303d_register();
+    ist8310_register();
 }
