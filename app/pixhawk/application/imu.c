@@ -6,6 +6,7 @@
 #include "lsh.h"
 #include "imu.h"
 #include "uorb.h"
+#include "hrtimer.h"
 
 void imu_thread(void *argv)
 {
@@ -16,6 +17,8 @@ void imu_thread(void *argv)
     
     orb_topic_t imu_topic;
     
+    imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
+    
     _imu_fd = lt_dev_open((char *)"imu0",O_RDONLY);
     
     if(_imu_fd < 0){
@@ -24,8 +27,6 @@ void imu_thread(void *argv)
         lsh_printf("imu0 found\r\n");
     }
     
-    imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
-    
     while(1){
         if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
             for(i = 0;i < 3;i++){
@@ -33,6 +34,7 @@ void imu_thread(void *argv)
                 imu_data.gyro[i] = imu_report.gyro.data[i];
             }
             imu_data.temperature = imu_report.acc.temperature;
+            imu_data.timestamp   = hrtimer_get_us();
             orb_publish(imu_topic,&imu_data,sizeof(imu_data));
         }
         
@@ -47,7 +49,6 @@ void imu_start(void)
 
 int imu_main(int argc,char *argv[])
 {
-    
     if(strcmp(argv[1],(char *)"start") == 0){
         lsh_printf("starting imu\r\n");
         imu_start();

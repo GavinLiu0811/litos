@@ -12,8 +12,9 @@ void att_est_thread(void *argv)
     struct ahrs_estimator_s estimator;
     struct imu_data_s   imu;
     struct mag_data_s   mag;
-    
     struct attitude_s   att;
+    
+    int i;
     
     orb_id_t    imu_orb_id;
     orb_topic_t att_topic;
@@ -33,6 +34,15 @@ void att_est_thread(void *argv)
         }
         
         ahrs_update(&estimator,0.05f);
+        att.roll  = estimator.eulur[0];
+        att.pitch = estimator.eulur[1];
+        att.yaw   = estimator.eulur[2];
+        
+        for(i = 0;i < 3;i++){
+            att.q[i] = estimator.q[i];
+        }
+        
+        
         orb_publish(att_topic,&att,sizeof(att));
         
         lt_msleep(5);

@@ -28,7 +28,7 @@
 #include "litos.h"
 #include "lsh.h"
 #include "uorb.h"
-
+#include "hrtimer.h"
 
 #include "imu.h"
 #include "att_est.h"
@@ -69,6 +69,8 @@ int main( void )
 {
     components_initialize();
     board_initialize();
+    
+    hrtimer_init();
 	
     // threads get started here...
     lt_thread_create( application_initialize, (const char *) "init", 1024, 

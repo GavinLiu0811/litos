@@ -544,6 +544,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\drivers\i2c\ist8310.c</FilePath>
             </File>
+            <File>
+              <FileName>hrtimer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\bsp\stm32f4xx\hrtimer.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

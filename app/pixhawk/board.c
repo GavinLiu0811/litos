@@ -79,11 +79,6 @@ void cpu_initialize(void)
     LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_PWR);
     
     SystemClock_Config();
-	
-	if ( SysTick_Config( SystemCoreClock / 1000 ) ) {
-        /* Capture error */
-        while ( 1 );
-    }
 }
 
 struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C1_SCL_PIN1;
