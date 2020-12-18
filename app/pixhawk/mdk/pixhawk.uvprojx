@@ -424,6 +424,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\mag.c</FilePath>
             </File>
+            <File>
+              <FileName>att_est.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\att_est.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -588,6 +593,13 @@
         </Group>
         <Group>
           <GroupName>algorithm</GroupName>
+          <Files>
+            <File>
+              <FileName>ahrs.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\library\ahrs.c</FilePath>
+            </File>
+          </Files>
         </Group>
         <Group>
           <GroupName>bsp</GroupName>

@@ -31,8 +31,8 @@
 
 
 #include "imu.h"
+#include "att_est.h"
 
-void imu_start(void);
 void mag_start(void);
 void mavlink_start(void);
 void monitor_start(void);
@@ -47,6 +47,7 @@ void application_initialize(void *param)
     
     imu_start();
     mag_start();
+    att_est_start();
     monitor_start();
     mavlink_start();
     

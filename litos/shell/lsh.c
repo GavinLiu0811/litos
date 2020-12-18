@@ -127,13 +127,18 @@ mutex_t lsh_mutex;
 void lt_lsh_set_console(lsh *_shell,char* device)
 {
     int new_device = -1;
+    
+    struct lt_serial_cfg_s cfg = serial_default_cfg;
 
-    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
     if(new_device > -1){
         if(_shell->console_fd > -1){
             lt_dev_close(_shell->console_fd);
         }
         _shell->console_fd = new_device;
+        
+        cfg.buad_rate = 115200;
+        lt_dev_ioctl(_shell->console_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
     }else{
 		/* console device not not found */
 	}
@@ -553,9 +558,6 @@ int lsh_history_move_forward(lsh *_shell)
     _shell->line_curpos = strlen(_shell->line);
     return 0;
 }
-
-
-
 
 void lsh_printf(const char *fmt, ...)
 {

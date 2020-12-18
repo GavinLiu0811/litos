@@ -125,7 +125,12 @@ static int serial_open( struct lt_dev_s *dev, uint16_t oflag)
         if(!(dev->flag & LT_DEVICE_FLAG_DMA_TX)){
             ret = -1;
         }else{
-            serial->enable_irq(serial,SERIAL_INT_DMATXDONE);
+            if(serial->dma_tx_init != NULL){
+                serial->dma_tx_init(serial);
+                serial->enable_irq(serial,SERIAL_INT_DMATXDONE);
+                serial->enable_irq(serial,SERIAL_INT_TXDONE);
+            }
+            
         }
     }
 
@@ -133,8 +138,11 @@ static int serial_open( struct lt_dev_s *dev, uint16_t oflag)
         if(!(dev->flag & LT_DEVICE_FLAG_DMA_RX)){
             ret = -1;
         }else{
-            serial->enable_irq(serial,SERIAL_INT_DMARXDONE);
-            serial->enable_irq(serial,SERIAL_INT_IDLE);
+            if(serial->dma_rx_init != NULL){
+                serial->dma_rx_init(serial);
+                serial->enable_irq(serial,SERIAL_INT_DMARXDONE);
+                serial->enable_irq(serial,SERIAL_INT_IDLE);
+            }
         }
     }
 
@@ -189,16 +197,19 @@ static int serial_write(struct lt_dev_s *dev, const void *buffer, int buflen,int
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
 	unsigned char ch;
+    int dma_size;
+    
 	
 	if(serial == NULL)
 		return -1;
 	
     if(serial->dev.open_flag & LT_DEVICE_FLAG_DMA_TX){
-        if(serial->dma_send != NULL){
-            serial->enable_irq(serial,SERIAL_INT_DMATXDONE);
-            ret = serial->dma_send(serial,(uint8_t *)buffer,buflen);
+        if(serial->dma_tx_start != NULL){
             lt_semaphore_wait(serial->tx_done_sem,0xffffffff);
-            serial->disable_irq(serial,SERIAL_INT_DMATXDONE);
+            serial_buffer_put(&serial->send_buffer,chbuf,buflen);
+            dma_size = buflen > SERIAL_DMA_TX_BUFFER_LENGTH ? SERIAL_DMA_TX_BUFFER_LENGTH : buflen;
+            serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,dma_size);
+            serial->dma_tx_start(serial,dma_size);
         }
     }else if(serial->dev.open_flag & LT_DEVICE_FLAG_INT_TX){
         serial_buffer_put(&serial->send_buffer,chbuf,buflen);
@@ -274,23 +285,29 @@ void serial_isr(struct lt_serial_s *serial,int event)
 			serial_buffer_put(&serial->recv_buffer,&ch,1);
 			break;
 		case SERIAL_INT_DMATXDONE:
-			lt_semaphore_release(serial->tx_done_sem);  
+            len = serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,SERIAL_DMA_TX_BUFFER_LENGTH);
+            if(len > 0){
+                serial->dma_tx_start(serial,len);
+            }else{
+                lt_semaphore_release(serial->tx_done_sem);  
+            }
+			
 			break;
         case SERIAL_INT_DMARXDONE:
 			/*copy data from DMA rx buffer to rx ringbuffer */
 			serial_buffer_put(&serial->recv_buffer, serial->dma_rx_buffer,SERIAL_DMA_RX_BUFFER_LENGTH);
         case SERIAL_INT_IDLE:
 			/*copy data from DMA rx buffer to rx ringbuffer */
-            if(serial->dma_recv_disable != NULL){
-                serial->dma_recv_disable(serial);
+            if(serial->dma_rx_disable != NULL){
+                serial->dma_rx_disable(serial);
             }
-            if(serial->dma_get_data_length != NULL){
-                len = serial->dma_get_data_length(serial);
+            if(serial->dma_rx_get_data_length != NULL){
+                len = serial->dma_rx_get_data_length(serial);
+                serial_buffer_put(&serial->recv_buffer,serial->dma_rx_buffer,len);
             }
-			serial_buffer_put(&serial->recv_buffer,serial->dma_rx_buffer,len);
-            
-            if(serial->dma_recv_enable != NULL){
-                serial->dma_recv_enable(serial);
+
+            if(serial->dma_rx_enable != NULL){
+                serial->dma_rx_enable(serial);
             }
 			break;
 		default:

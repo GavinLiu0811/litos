@@ -1,0 +1,58 @@
+#include "litos.h"
+#include "lsh.h"
+#include "uorb.h"
+#include "imu.h"
+#include "ahrs.h"
+#include "mag.h"
+#include "att_est.h"
+#include <string.h>
+
+void att_est_thread(void *argv)
+{
+    struct ahrs_estimator_s estimator;
+    struct imu_data_s   imu;
+    struct mag_data_s   mag;
+    
+    struct attitude_s   att;
+    
+    orb_id_t    imu_orb_id;
+    orb_topic_t att_topic;
+    
+    
+    att_topic = orb_advertise("att",sizeof(att));
+    
+    lt_msleep(100);
+    imu_orb_id = orb_subscribe("imu");
+    
+    ahrs_init(&estimator,imu.acc,imu.gyro,mag.data);
+    
+    while(1){
+        if(orb_copy(imu_orb_id,&imu,sizeof(imu),0) > 0){
+            ahrs_apply_acc(&estimator,imu.acc);
+            ahrs_apply_gyro(&estimator,imu.gyro);
+        }
+        
+        ahrs_update(&estimator,0.05f);
+        orb_publish(att_topic,&att,sizeof(att));
+        
+        lt_msleep(5);
+    }
+}
+
+void att_est_start(void)
+{
+    lt_thread_create(att_est_thread,(char *)"ATT EST",1024,NULL,19);
+}
+
+int att_est_main(int argc,char *argv[])
+{
+    
+    if(strcmp(argv[1],(char *)"start") == 0){
+        lsh_printf("starting att est\r\n");
+        att_est_start();
+    }
+    
+    lsh_printf("\r\nwrong arg\r\n");
+    return 0;
+}
+

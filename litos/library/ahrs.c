@@ -1,21 +1,10 @@
 #include "ahrs.h"
 #include <math.h>
-#include <stdio.h>
+#include "stdio.h"
 
 #ifndef M_PI_F
-#define M_PI_F  3.141592653f
+#define M_PI_F 3.1415926f
 #endif
-
-static float ahrs_invSqrt(float x)
-{
-	float halfx = 0.5f * x;
-	float y = x;
-    long i = *(long*)&y;
-    i = 0x5f3759df - (i >> 1);
-    y = *(float*)&i;
-    y = y * (1.5f - (halfx * y * y));
-    return y;
-}
 
 static float ahrs_wrap_pi(float angle)
 {
@@ -28,15 +17,49 @@ static float ahrs_wrap_pi(float angle)
     return angle;
 }
 
-void ahrs_init(ahrs_estimator *est,float *acc,float *gyro,float *mag)
+static float degrees(float rad)
+{
+    return rad * 57.29f;
+}
+
+static float invSqrt(float x)
+{
+    float halfx = 0.5f * x;
+	float y = x;
+	long i = *(long*)&y;
+	i = 0x5f3759df - (i>>1);
+	y = *(float*)&i;
+	y = y * (1.5f - (halfx * y * y));
+	return y;
+}
+
+static float sq(float x)
+{
+    return x*x;
+}
+
+void ahrs_calc_att_by_am(float *eulur,float *acc,float *mag)
+{
+    float xh,yh;
+    if(fabs(acc[2]) > 0.0f){
+		eulur[0] = -atan2f(acc[1],-acc[2]);
+		eulur[1] =  asinf(-acc[0]/(-9.8f));
+	}
+	xh = mag[0]*cosf(eulur[1]) + mag[1]*sinf(eulur[0])*sinf(eulur[1]) + mag[2]*cosf(eulur[0])*sinf(eulur[1]);
+	yh = mag[2]*sinf(eulur[0]) - mag[1]*cosf(eulur[0]);
+
+	if((xh == 0.0f) && (yh == 0.0f)){		
+		eulur[2] = 0.0f;
+	}else{
+		eulur[2] = atan2f(yh,xh);
+	}
+	eulur[2] = ahrs_wrap_pi(eulur[2]);
+}
+
+void ahrs_init(struct ahrs_estimator_s *est,float *acc,float *gyro,float *mag)
 { 
 	int i;
-	float roll = 0.0f;
-	float pitch = 0.0f;
-	float yaw   = 0.0f;
-	float xh   = 0.0f;
-	float yh   = 0.0f;
-
+	float eulur[3];
 
 	est->param_rp_kp = PARAM_RP_KP_DEFUALT;
 	est->param_rp_ki = PARAM_RP_KI_DEFUALT;
@@ -47,27 +70,14 @@ void ahrs_init(ahrs_estimator *est,float *acc,float *gyro,float *mag)
 		est->gyro_err_int[i] = 0.0f;
 		est->mag_err_int[i] = 0.0f;
 	}
-	if(fabs(acc[2]) > 0.0f){
-		roll = atanf(acc[1]/acc[2]);
-		pitch = asinf(-acc[0]/(-9.8f));
-	}
-	xh = mag[0]*cosf(pitch) + mag[1]*sinf(roll)*sinf(pitch) + mag[2]*cosf(roll)*sinf(pitch);
-	yh = mag[2]*sinf(roll) - mag[1]*cosf(roll);
 
-	if((xh == 0.0f) && (yh == 0.0f)){		
-		yaw = 0.0f;
-	}else{
-		yaw = atan2f(yh,xh);
-	}
+	ahrs_calc_att_by_am(eulur,acc,mag);
 
-	printf("Init Attitude from Acc and Mag:%+3.3f,%+3.3f,%+3.3f",roll * 57.3f,pitch * 57.3f,yaw * 57.3f);
-	yaw = ahrs_wrap_pi(yaw);
 	
-	ahrs_init_from_eular(est,roll,pitch,yaw);
+	ahrs_init_from_eular(est,eulur[0],eulur[1],eulur[2]);
 	est->inited = true;
 }
-
-void ahrs_apply_acc(ahrs_estimator *est,float acc[3])
+void ahrs_apply_acc(struct ahrs_estimator_s *est,float acc[3])
 {
 	est->acc_raw[0] = acc[0];
 	est->acc_raw[1] = acc[1];
@@ -76,8 +86,7 @@ void ahrs_apply_acc(ahrs_estimator *est,float acc[3])
 	est->acc_updated = true;
 	
 }
-
-void ahrs_apply_gyro(ahrs_estimator *est,float gyro[3])
+void ahrs_apply_gyro(struct ahrs_estimator_s *est,float gyro[3])
 {
 	est->gyro_raw[0] = gyro[0];
 	est->gyro_raw[1] = gyro[1];
@@ -85,7 +94,7 @@ void ahrs_apply_gyro(ahrs_estimator *est,float gyro[3])
 
 	est->gyro_updated = true;
 }
-void ahrs_apply_mag(ahrs_estimator *est,float mag[3])
+void ahrs_apply_mag(struct ahrs_estimator_s *est,float mag[3])
 {
 	est->mag_raw[0] = mag[0];
 	est->mag_raw[1] = mag[1];
@@ -95,7 +104,7 @@ void ahrs_apply_mag(ahrs_estimator *est,float mag[3])
 }
 
 
-void ahrs_update(ahrs_estimator *est,float dt)
+void ahrs_update(struct ahrs_estimator_s *est,float dt)
 {
 	int i;
 	float recipNorm;
@@ -130,7 +139,7 @@ void ahrs_update(ahrs_estimator *est,float dt)
 	    if(!((acc[0] == 0.0f) && (acc[1] == 0.0f) && (acc[2] == 0.0f)))
 	    {
 		    // Normalise accelerometer measurement
-		    recipNorm = ahrs_invSqrt(acc[0] * acc[0] + acc[1] * acc[1] + acc[2] * acc[2]);
+		    recipNorm = invSqrt(sq(acc[0]) + sq(acc[1]) + sq(acc[2]));
 		    acc[0] *= recipNorm;
 		    acc[1] *= recipNorm;
 		    acc[2] *= recipNorm;
@@ -144,6 +153,10 @@ void ahrs_update(ahrs_estimator *est,float dt)
 		    halfex = -(acc[1] * halfvz - acc[2] * halfvy);
 		    halfey = -(acc[2] * halfvx - acc[0] * halfvz);
 		    halfez = -(acc[0] * halfvy - acc[1] * halfvx);
+
+		    est->halferr[0] = halfex;
+		    est->halferr[1] = halfey;
+		    est->halferr[2] = halfez;
 
 		    // Compute and apply integral feedback if enabled
 		    if(est->param_rp_ki> 0.0f)
@@ -180,7 +193,7 @@ void ahrs_update(ahrs_estimator *est,float dt)
 		if(!((mag[0] == 0.0f) && (mag[1] == 0.0f) && (mag[2] == 0.0f)))
 	    {
 		    // Normalise accelerometer measurement
-		    recipNorm = ahrs_invSqrt(mag[0] * mag[0] + mag[1] * mag[1] + mag[2] * mag[2]);
+		    recipNorm = invSqrt(mag[0] * mag[0] + mag[1] * mag[1] + mag[2] * mag[2]);
 		    mag[0] *= recipNorm;
 		    mag[1] *= recipNorm;
 		    mag[2] *= recipNorm;
@@ -260,7 +273,7 @@ void ahrs_update(ahrs_estimator *est,float dt)
     est->q[3] += ( qa * gyro[2] + qb * gyro[1] - qc * gyro[0]);
   
     // Normalise quaternion
-    recipNorm = ahrs_invSqrt(est->q[0] * est->q[0] + est->q[1] * est->q[1] + est->q[2] * est->q[2] + est->q[3] * est->q[3]);
+    recipNorm = invSqrt(est->q[0] * est->q[0] + est->q[1] * est->q[1] + est->q[2] * est->q[2] + est->q[3] * est->q[3]);
     est->q[0] *= recipNorm;
     est->q[1] *= recipNorm;
     est->q[2] *= recipNorm;
@@ -364,7 +377,7 @@ void ahrs_dcm2qua(float d[3][3],float *q)
 	}
 }
 
-void ahrs_init_from_eular(ahrs_estimator *est,float roll,float pitch,float yaw)
+void ahrs_init_from_eular(struct ahrs_estimator_s *est,float roll,float pitch,float yaw)
 {
 	est->eulur[0] = roll;
 	est->eulur[1] = pitch;
@@ -374,7 +387,7 @@ void ahrs_init_from_eular(ahrs_estimator *est,float roll,float pitch,float yaw)
 	ahrs_qua2dcm(est->q,est->dcm);
 
 }
-void ahrs_init_from_dcm(ahrs_estimator *est,float d[3][3])
+void ahrs_init_from_dcm(struct ahrs_estimator_s *est,float d[3][3])
 {
 	int i,j;
 	for(i = 0;i < 3;i++)
@@ -385,7 +398,7 @@ void ahrs_init_from_dcm(ahrs_estimator *est,float d[3][3])
 	ahrs_qua2eulur(est->q,&(est->eulur[0]),&(est->eulur[1]),&(est->eulur[2]));
 }
 
-void ahrs_init_from_qua(ahrs_estimator *est,float *q)
+void ahrs_init_from_qua(struct ahrs_estimator_s *est,float *q)
 {
 	int i;
 	for(i = 0;i < 4;i++)

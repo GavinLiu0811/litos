@@ -7,7 +7,7 @@
 #include "imu.h"
 #include "uorb.h"
 
-void app_imu_thread(void *argv)
+void imu_thread(void *argv)
 {
     int i;
     int _imu_fd;
@@ -42,10 +42,10 @@ void app_imu_thread(void *argv)
 
 void imu_start(void)
 {
-    lt_thread_create(app_imu_thread,(char *)"IMU",256,NULL,20);
+    lt_thread_create(imu_thread,(char *)"IMU",256,NULL,20);
 }
 
-int app_imu_main(int argc,char *argv[])
+int imu_main(int argc,char *argv[])
 {
     
     if(strcmp(argv[1],(char *)"start") == 0){

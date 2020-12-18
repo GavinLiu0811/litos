@@ -7,9 +7,10 @@
 extern "C" {
 #endif
 
-#define SERIAL_BUFFER_LENGTH            128
-#define SERIAL_DMA_RX_BUFFER_LENGTH     16
-    
+#define SERIAL_BUFFER_LENGTH            192
+#define SERIAL_DMA_RX_BUFFER_LENGTH     64
+#define SERIAL_DMA_TX_BUFFER_LENGTH     64
+
 #define DATA_BITS_5                     5
 #define DATA_BITS_6                     6
 #define DATA_BITS_7                     7
@@ -75,6 +76,8 @@ struct lt_serial_s
 	struct serial_buffer_s send_buffer;
     
     uint8_t  dma_rx_buffer[SERIAL_DMA_RX_BUFFER_LENGTH];
+    uint8_t  dma_tx_buffer[SERIAL_DMA_TX_BUFFER_LENGTH];
+
 	
 	int (*init)(struct lt_serial_s *serial);
     int (*configure)(struct lt_serial_s *serial,struct lt_serial_cfg_s *cfg);
@@ -84,10 +87,17 @@ struct lt_serial_s
     int (*getc)(struct lt_serial_s *serial, unsigned char *ch);
 
 	/* for dma */
-    int  (*dma_send)(struct lt_serial_s *serial, uint8_t *data, int size);
-    int  (*dma_get_data_length)(struct lt_serial_s *serial);
-	void (*dma_recv_enable)(struct lt_serial_s *serial);
-    void (*dma_recv_disable)(struct lt_serial_s *serial);
+    int  (*dma_tx_start)(struct lt_serial_s *serial, int size);
+    
+    void (*dma_tx_init)(struct lt_serial_s *serial);
+    void (*dma_tx_disable)(struct lt_serial_s *serial);
+    
+    
+    int  (*dma_rx_get_data_length)(struct lt_serial_s *serial);
+    
+    void (*dma_rx_init)(struct lt_serial_s *serial);
+	void (*dma_rx_enable)(struct lt_serial_s *serial);
+    void (*dma_rx_disable)(struct lt_serial_s *serial);
 	
 	struct lt_serial_cfg_s cfg;
 	

@@ -221,7 +221,7 @@ int32_t  orb_publish(orb_topic_t topic,void *buffer,int size)
   * @param      *id      : the pointer to connection id between subscribed topic and self.
   *              buffer  : the pointer to data need to be published.
   *              timeout : maximum waiting time when topic is not updated,0 means no waiting.
-  * @retval the operation status, RT_EOK on OK, -RT_ERROR on error
+  * @retval the operation status, size of data when updated, 0 when unupdated, -1 when error. 
   */
 int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout)
 {

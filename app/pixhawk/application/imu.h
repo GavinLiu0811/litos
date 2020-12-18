@@ -10,8 +10,8 @@ struct imu_data_s{
     uint64_t timestamp;
 };
 
-void app_imu_thread_main(void *param);
-
-int app_imu_main(int argc,char *argv[]);
+void imu_thread(void *param);
+void imu_start(void);
+int  imu_main(int argc,char *argv[]);
 
 #endif

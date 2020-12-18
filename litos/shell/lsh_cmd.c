@@ -14,8 +14,6 @@
 #if LSH_ENABLE
 
 
-
-
 #include "task.h"
 
 int list_thread(int argc,char *argv[])
@@ -75,7 +73,10 @@ int list_thread(int argc,char *argv[])
 
 int lsh_help(int argc,char* argv[]);
 int lsh_hello(int argc,char* argv[]);
-int app_imu_main(int argc,char *argv[]);
+
+#include "imu.h"
+#include "att_est.h"
+
 int mavlink_main(int argc,char *argv[]);
 int monitor_main(int argc,char *argv[]);;
 int baro_main(int argc,char *argv[]);
@@ -83,11 +84,12 @@ int baro_main(int argc,char *argv[]);
 syscall default_cmd_list[]={
     {"help" , lsh_help},
     {"hello", lsh_hello},
-    {"imu",   app_imu_main},
+    {"imu",   imu_main},
     {"baro",  baro_main},
     {"mavlink",mavlink_main},
     {"monitor",monitor_main},
     {"ps",list_thread},
+    {"att_est",att_est_main},
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];
