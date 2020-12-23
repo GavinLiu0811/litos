@@ -21,6 +21,8 @@ int list_thread(int argc,char *argv[])
     int i;
     int task_num;
     
+    int memory_lost;
+    
     TaskStatus_t *task_status_array;
     uint32_t      total_run_time;
     uint32_t      StatusArraySize;
@@ -43,20 +45,33 @@ int list_thread(int argc,char *argv[])
     
     if(task_status_array != NULL){
         task_num = uxTaskGetSystemState(task_status_array,task_num,&total_run_time);
-        lsh_printf("----------------------------------------------------------\r\n");
-        lsh_printf(" id name                priority   state           stack\r\n");
-        lsh_printf("----------------------------------------------------------\r\n");
+        memory_lost = xPortGetFreeHeapSize();
+        
+        lsh_printf("--------------------------------------------------------------------------\r\n");
+        lsh_printf("system info: boot time: %5ds memory: %6d byte used, %6d bytes free\r\n",total_run_time / 100000,\
+                        configTOTAL_HEAP_SIZE - memory_lost,memory_lost);
+        lsh_printf("--------------------------------------------------------------------------\r\n");
+        lsh_printf(" id name                priority   state        stack remain    cpu usage \r\n");
+        lsh_printf("--------------------------------------------------------------------------\r\n");
+        
+        
+        total_run_time /= 1000;
+        if(total_run_time < 1){
+            total_run_time = 1;
+        }
         
         for(i = 0;i < task_num;i++){
-            lsh_printf("%3d %-18s  %4d       %-11s  %8d\r\n",\
+            lsh_printf("%3d %-18s  %4d       %-11s  %8d         %3d.%1d%%\r\n",\
                         task_status_array[i].xTaskNumber,
                         task_status_array[i].pcTaskName,\
                         task_status_array[i].uxCurrentPriority,\
                         status_string[task_status_array[i].eCurrentState],\
-                        task_status_array[i].usStackHighWaterMark);
+                        task_status_array[i].usStackHighWaterMark,\
+                        (task_status_array[i].ulRunTimeCounter / total_run_time) / 10,
+                        (task_status_array[i].ulRunTimeCounter / total_run_time) % 10);
         }
         
-        lsh_printf("----------------------------------------------------------\r\n");
+        lsh_printf("--------------------------------------------------------------------------\r\n");
         
         vPortFree(task_status_array);
         

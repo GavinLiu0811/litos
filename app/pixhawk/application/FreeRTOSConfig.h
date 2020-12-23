@@ -170,5 +170,15 @@ standard names. */
 #define xPortPendSVHandler PendSV_Handler
 #define xPortSysTickHandler SysTick_Handler
 
+#ifdef configGENERATE_RUN_TIME_STATS
+
+unsigned long getRunTimeCounterValue(void);
+void configureTimerForRunTimeStats(void);
+
+#define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS   configureTimerForRunTimeStats
+#define portGET_RUN_TIME_COUNTER_VALUE           getRunTimeCounterValue
+
+#endif
+
 #endif /* FREERTOS_CONFIG_H */
 

@@ -26,7 +26,7 @@ extern uint32_t SystemCoreClock;
 #define LT_USE_MALLOC_FAILED_HOOK		0
 #define LT_USE_APPLICATION_TASK_TAG		0
 #define LT_USE_COUNTING_SEMAPHORES		1
-#define LT_GENERATE_RUN_TIME_STATS		0
+#define LT_GENERATE_RUN_TIME_STATS		1
 
 
 /*********device**********/
