@@ -29,15 +29,14 @@ int list_thread(int argc,char *argv[])
     
     char *status_string[eInvalid+1];
     
-    status_string[eRunning]   = (char *)"Runing";
-    status_string[eReady]     = (char *)"Ready";
-    status_string[eBlocked]   = (char *)"Blocked";
-    status_string[eSuspended] = (char *)"Suspended";
-    status_string[eDeleted]   = (char *)"Deleted";
-    status_string[eInvalid]   = (char *)"Invalid";
+    status_string[eRunning]   = "Runing";
+    status_string[eReady]     = "Ready";
+    status_string[eBlocked]   = "Blocked";
+    status_string[eSuspended] = "Suspended";
+    status_string[eDeleted]   = "Deleted";
+    status_string[eInvalid]   = "Invalid";
     
     task_num = uxTaskGetNumberOfTasks();
-    
     
     StatusArraySize = task_num * sizeof( TaskStatus_t );
 
@@ -48,7 +47,7 @@ int list_thread(int argc,char *argv[])
         memory_lost = xPortGetFreeHeapSize();
         
         lsh_printf("--------------------------------------------------------------------------\r\n");
-        lsh_printf("system info: boot time: %5ds memory: %6d byte used, %6d bytes free\r\n",total_run_time / 100000,\
+        lsh_printf("system info: boot time: %5ds memory: %6d byte used, %6d bytes free\r\n",total_run_time / 1000000,\
                         configTOTAL_HEAP_SIZE - memory_lost,memory_lost);
         lsh_printf("--------------------------------------------------------------------------\r\n");
         lsh_printf(" id name                priority   state        stack remain    cpu usage \r\n");

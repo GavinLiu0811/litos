@@ -14,15 +14,16 @@ void att_est_thread(void *argv)
     struct mag_data_s   mag;
     struct attitude_s   att;
     
+    uint64_t  imu_timestamp_last;
+    float dt;
+    
     int i;
     
     orb_id_t    imu_orb_id;
     orb_topic_t att_topic;
     
-    
     att_topic = orb_advertise("att",sizeof(att));
-    
-    lt_msleep(100);
+
     imu_orb_id = orb_subscribe("imu");
     
     ahrs_init(&estimator,imu.acc,imu.gyro,mag.data);
@@ -31,9 +32,13 @@ void att_est_thread(void *argv)
         if(orb_copy(imu_orb_id,&imu,sizeof(imu),0) > 0){
             ahrs_apply_acc(&estimator,imu.acc);
             ahrs_apply_gyro(&estimator,imu.gyro);
+            
+            dt = 1e-6f * (float)(imu.timestamp - imu_timestamp_last); 
+            imu_timestamp_last = imu.timestamp; 
         }
         
-        ahrs_update(&estimator,0.05f);
+        ahrs_update(&estimator,dt);
+        
         att.roll  = estimator.eulur[0];
         att.pitch = estimator.eulur[1];
         att.yaw   = estimator.eulur[2];
@@ -41,11 +46,10 @@ void att_est_thread(void *argv)
         for(i = 0;i < 3;i++){
             att.q[i] = estimator.q[i];
         }
-        
-        
+
         orb_publish(att_topic,&att,sizeof(att));
         
-        lt_msleep(5);
+        lt_msleep(2);
     }
 }
 
@@ -56,7 +60,6 @@ void att_est_start(void)
 
 int att_est_main(int argc,char *argv[])
 {
-    
     if(strcmp(argv[1],(char *)"start") == 0){
         lsh_printf("starting att est\r\n");
         att_est_start();

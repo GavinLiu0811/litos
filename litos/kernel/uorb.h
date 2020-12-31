@@ -16,6 +16,7 @@
 #define _UORB_H_
 
 #include "litos.h"
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,7 +25,7 @@ extern "C" {
 struct orb_subscriber_s
 {
     sem_t     sem;              
-	tid_t     subscriber;
+	tid_t     thread;
     uint32_t  size;
     void     *data;
     struct orb_subscriber_s *next;
@@ -43,8 +44,14 @@ struct orb_topic_s
 	struct    orb_topic_s *next;
 };
 
+struct orb_id_s{
+    struct orb_subscriber_s subscriber;
+    char  *topic_name;
+    bool   published;
+};
+
 typedef struct orb_topic_s*       orb_topic_t;
-typedef struct orb_subscriber_s*  orb_id_t;
+typedef struct orb_id_s*          orb_id_t;
 
 /**
   * @name   orb_init

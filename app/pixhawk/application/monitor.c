@@ -15,13 +15,18 @@ void monitor_thread(void *argv)
     orb_id_t imu_id;
     orb_id_t att_id;
     
-    lt_msleep(500);
     imu_id = orb_subscribe("imu");
     att_id = orb_subscribe("att");
     
+    
     while(1){
-        orb_copy(imu_id,&mnt_imu,sizeof(mnt_imu),0);
-        orb_copy(att_id,&mnt_att,sizeof(mnt_att),0);
+        if(orb_copy(imu_id,&mnt_imu,sizeof(mnt_imu),0) > 0){
+            //lsh_printf("imu update\r\n"); 
+        }
+        
+        if(orb_copy(att_id,&mnt_att,sizeof(mnt_att),0) > 0){
+            //lsh_printf("att update\r\n"); 
+        }
         
         lt_msleep(100);
     }
@@ -45,6 +50,7 @@ int monitor_main(int argc,char *argv[])
         if(strcmp(argv[1],"show") == 0){
             if(strcmp(argv[2],"imu") == 0){
                 lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc[0],mnt_imu.acc[1],mnt_imu.acc[2]);
+                lsh_printf("timestamp:%llu   tempareture:%6.2fC\r\n",mnt_imu.timestamp,mnt_imu.temperature);
             }
             
             if(strcmp(argv[2],"att") == 0){

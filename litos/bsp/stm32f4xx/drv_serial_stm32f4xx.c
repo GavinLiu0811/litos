@@ -249,14 +249,6 @@ int stm32f4_dma_send_start(struct lt_serial_s *serial,int size)
 {
     struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)serial->priv;
     
-//    if(port->dma_tx->stream == LL_DMA_STREAM_1){
-//        LL_DMA_ClearFlag_TC1(port->dma_tx->dma);
-//    }
-//    
-//    if(port->dma_tx->stream == LL_DMA_STREAM_3){
-//        LL_DMA_ClearFlag_TC3(port->dma_tx->dma);
-//    }
-    
     serial_dma_clear_flag_TC(port->dma_tx->dma, port->dma_tx->stream);
     serial_dma_clear_flag_HT(port->dma_tx->dma, port->dma_tx->stream);
     

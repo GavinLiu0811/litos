@@ -101,6 +101,74 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
 	return (orb_topic_t)new_topic;
 }
 
+struct orb_topic_s *orb_topic_find(char *name)
+{
+    struct orb_topic_s *topic_ptr = NULL;
+    struct orb_topic_s *matched = NULL;
+    
+    int32_t  name_len = strlen((const char *)name);
+	name_len = name_len > LT_MAX_OBJ_NAME_LEN ? LT_MAX_OBJ_NAME_LEN : name_len;
+    
+    if(lt_mutex_take(orb_nodes_lock,1000) == LT_OK){
+        topic_ptr = &orb_nodes;
+        while(topic_ptr != NULL){
+            if(strlen((const char *)topic_ptr->name) == name_len){
+                if(strncmp((const char *)topic_ptr->name,(const char *)name,name_len) == 0){
+                    matched      = topic_ptr;
+                    break;
+                }
+            }
+            topic_ptr = topic_ptr->next;
+        }
+        lt_mutex_release(orb_nodes_lock);
+    }
+    return matched;
+}
+
+int orb_subscriber_init(struct orb_subscriber_s *subscriber,void *data_addr,uint32_t  size)
+{
+	memset(subscriber,0x00,sizeof(struct orb_subscriber_s));
+	
+	subscriber->sem = lt_semaphore_create(1);
+    if(subscriber->sem == NULL){
+        return -1;
+    }
+    subscriber->thread = lt_thread_self();
+	subscriber->next = NULL;
+    subscriber->size = size;
+    subscriber->data = data_addr;
+    return 1;
+}
+
+int orb_topic_add_subcriber(struct orb_topic_s *topic, struct orb_subscriber_s *subscriber)
+{
+    int ret = -1;
+    
+    struct orb_subscriber_s *sub_ptr;
+    
+    if(lt_mutex_take(topic->lock,1000) == LT_OK){
+        if(topic->subscribers == NULL){
+            topic->subscribers = subscriber;
+            ret = 1;
+        }else{
+            sub_ptr = topic->subscribers;
+            while(sub_ptr->next != NULL){
+                /* we should check if current thread has subscribed already in here*/
+                sub_ptr = sub_ptr->next;
+            }
+            sub_ptr->next = subscriber;
+            ret = 1;
+        }
+        lt_mutex_release(topic->lock);
+    }
+    
+    if(ret == 1){
+        return orb_subscriber_init(subscriber,topic->data,topic->size);
+    }
+    
+    return ret;
+}
+
 /**
   * @name   orb_subscribe
   * @brief  subscribe a orb topic
@@ -111,68 +179,26 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
 
 orb_id_t  orb_subscribe(char *name)
 {
-	struct orb_topic_s *topic_ptr = NULL;
-	struct orb_topic_s *matched ;
-	struct orb_subscriber_s *sub_ptr;
-	struct orb_subscriber_s *new_sub;
+    orb_id_t new_id;
+    struct orb_topic_s *topic;
     
-    uint32_t matched_size;
-    void    *matched_data;
-	int32_t  name_len = strlen((const char *)name);
-
-	name_len = name_len > LT_MAX_OBJ_NAME_LEN ? LT_MAX_OBJ_NAME_LEN : name_len;
-	
-	matched = NULL;
-    if(lt_mutex_take(orb_nodes_lock,1000) == LT_OK){
-        topic_ptr = &orb_nodes;
-        while(topic_ptr != NULL){
-            if(strncmp((const char *)topic_ptr->name,(const char *)name,name_len) == 0){
-                matched      = topic_ptr;
-                matched_size = topic_ptr->size;
-                matched_data = topic_ptr->data;
-            }
-            topic_ptr = topic_ptr->next;
-        }
-        if(matched == NULL){
-            /* the topic specified by name is not exist */
-            lt_mutex_release(orb_nodes_lock);
-            return NULL;
-        }
-        lt_mutex_release(orb_nodes_lock);
-    }
-	
-	new_sub = (struct orb_subscriber_s *)lt_malloc(sizeof(struct orb_subscriber_s));
-	if(new_sub == NULL){
-		/* out of memory */
-		return NULL;
-	}
-	
-	memset(new_sub,0x00,sizeof(struct orb_subscriber_s));
-	
-	new_sub->sem = lt_semaphore_create(1);
-    if(new_sub->sem == NULL){
-        lt_free(new_sub);
+    
+    new_id = lt_malloc(sizeof(struct orb_id_s));
+	if(new_id == NULL){
         return NULL;
     }
-    new_sub->subscriber = lt_thread_self();
-	new_sub->next = NULL;
-    new_sub->size = matched_size;
-    new_sub->data = matched_data;
-	
-	if(lt_mutex_take(matched->lock,1000) == LT_OK){
-        if(matched->subscribers == NULL){
-            matched->subscribers = new_sub;
-        }else{
-            sub_ptr = matched->subscribers;
-            while(sub_ptr->next != NULL){
-                /* we should check if current thread has subscribed already in here*/
-                sub_ptr = sub_ptr->next;
-            }
-            sub_ptr->next = new_sub;
+    
+    new_id->published  = false;
+    new_id->topic_name = name;
+    
+	topic = orb_topic_find(name);
+    if(topic != NULL){
+        if(orb_topic_add_subcriber(topic,&new_id->subscriber) > 0){
+            new_id->published = true;
         }
-        lt_mutex_release(matched->lock);
     }
-	return new_sub;
+	
+	return new_id;
 }
 
 /**
@@ -225,19 +251,31 @@ int32_t  orb_publish(orb_topic_t topic,void *buffer,int size)
   */
 int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout)
 {
-    struct orb_subscriber_s *sub = (struct orb_subscriber_s *)id;
+    struct orb_topic_s *topic;
     
-    if(sub == NULL){
+    if(id == NULL){
         return -1;
     }
     
-    if(size != sub->size){
+    if(id->published != true){
+        topic = orb_topic_find(id->topic_name);
+        if(topic != NULL){
+            if(orb_topic_add_subcriber(topic,&id->subscriber) > 0){
+                if(topic->updated_num > 0){
+                    lt_semaphore_release(id->subscriber.sem);
+                }
+                id->published = true;
+            }
+        }
+    }
+    
+    if(size != id->subscriber.size){
         return -1;
     }
     
-    if(lt_semaphore_wait(sub->sem,timeout) == LT_OK){
+    if(lt_semaphore_wait(id->subscriber.sem,timeout) == LT_OK){
         lt_enter_critical();
-        memcpy(buffer,sub->data,size);
+        memcpy(buffer,id->subscriber.data,size);
         lt_exit_critical();
     }else{
         return 0;
