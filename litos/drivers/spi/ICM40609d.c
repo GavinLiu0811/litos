@@ -354,7 +354,7 @@ int icm_40609d_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 struct lt_spi_dev_s  icm40609d_spi_dev;
 struct imu_config_s  icm40609d_config;
 
-void icm_40609d_register(void)
+void icm40609d_register(void)
 {
     icm40609d_spi_dev.port      = 0;
     icm40609d_spi_dev.cs_id     = 1;
@@ -373,6 +373,6 @@ void icm_40609d_register(void)
 
     icm40609d_spi_dev.dev.priv_data = &icm40609d_config;
 
-    spi_device_register(&icm40609d_spi_dev,"imu0",O_RDONLY);
+    spi_device_register(&icm40609d_spi_dev,"icm40609d",O_RDONLY);
 }
 
