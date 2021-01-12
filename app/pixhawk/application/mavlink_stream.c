@@ -1,5 +1,6 @@
 #include "mavlink_stream.h"
 #include "litos.h"
+#include "hrtimer.h"
 
 
 int mavlink_stream_send_msg(int fd,mavlink_message_t *msg)
@@ -22,9 +23,12 @@ void mavlink_stream_heartbeat(struct mavlink_channel_s *channle,struct mavlink_s
 
 void mavlink_stream_ping(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
 {
+    struct mavlink_ping_stream_s *ping_stream = (struct mavlink_ping_stream_s *)stream;
     mavlink_message_t msg;
         
-    mavlink_msg_ping_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us(),mavlink_sequence,0,0);
+    ping_stream->sequence++;
+    
+    mavlink_msg_ping_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us(),ping_stream->sequence,0,0);
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 
@@ -33,6 +37,8 @@ void mavlink_stream_ping(struct mavlink_channel_s *channle,struct mavlink_stream
 
 void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
 {
+    struct mavlink_highres_imu_stream_s *heartbeat_stream = (struct mavlink_highres_imu_stream_s *)stream;
+    
     mavlink_message_t msg;
     struct imu_data_s imu;
     struct mag_data_s mag;
@@ -42,28 +48,28 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
 
     fields_updated = 0;
 
-    if(stream->orb_id[0] == NULL){
-        stream->orb_id[0] = orb_subscribe("imu");
+    if(heartbeat_stream->imu_id == NULL){
+        heartbeat_stream->imu_id = orb_subscribe("imu");
     }else{
-        if(orb_copy(stream->orb_id[0],&imu,sizeof(imu),0) > 0){
+        if(orb_copy(heartbeat_stream->imu_id,&imu,sizeof(imu),0) > 0){
             fields_updated |= 0x003F;   
         }else{
             memset(&imu,0x00,sizeof(imu));
         }
     }
 
-    if(stream->orb_id[1] == NULL){
-        stream->orb_id[1] = orb_subscribe("mag");
+    if(heartbeat_stream->mag_id == NULL){
+        heartbeat_stream->mag_id = orb_subscribe("mag");
     }else{
-        if(orb_copy(stream->orb_id[1],&mag,sizeof(mag),0) > 0){
+        if(orb_copy(heartbeat_stream->mag_id,&mag,sizeof(mag),0) > 0){
             fields_updated |= 0x01C0; 
         }else{
-            memset(&imu,0x00,sizeof(imu));
+            memset(&mag,0x00,sizeof(mag));
         }
     }
 
     mavlink_msg_highres_imu_pack(SYSTEM_ID,COMPONENT_ID,\
-                    &msg,hrtimer_get_us(),\
+                    &msg,imu.timestamp,\
                     imu.acc[0],imu.acc[1],imu.acc[2],\
                     imu.gyro[0],imu.gyro[1],imu.gyro[2],\
                     mag.data[0],mag.data[1],mag.data[2],\
@@ -72,8 +78,13 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 
-struct mavlink_stream_s global_mavlink_streams[] = {
-    {"HEARTBEAT",mavlink_stream_heartbeat,1000},
-    {"PING",mavlink_stream_ping,5000},
-    {"HIGHRES_IMU"mavlink_stream_highres_imu,20},
+struct mavlink_highres_imu_stream_s highres_imu_stream = {{"HIGHRES IMU",mavlink_stream_highres_imu,40,0},NULL,NULL};
+struct mavlink_heartbeat_stream_s   heartbeat_stream = {{"HEARTBEAT",mavlink_stream_heartbeat,1000,0}};
+struct mavlink_ping_stream_s        ping_stream = {{"PING",mavlink_stream_ping,5000,0},0};
+
+struct mavlink_stream_s *global_mavlink_streams[] = {
+    &heartbeat_stream.stream,
+    &highres_imu_stream.stream,
+    &ping_stream.stream,
+    NULL
 };

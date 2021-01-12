@@ -1,16 +1,61 @@
 #include "litos.h"
 #include "lsh.h"
 #include "mavlink2/common/mavlink.h"
-#include "mavlink2/minimal/mavlink_msg_heartbeat.h"
-#include "mavlink2/common/mavlink_msg_ping.h"
-#include "mavlink2/common/mavlink_msg_highres_imu.h"
+#include "mavlink_stream.h"
 #include "hrtimer.h"
+#include "string.h"
 
 
-#define SYSTEM_ID    1
-#define COMPONENT_ID 1
+struct mavlink_instance_s{
+    struct mavlink_channel_s channel;
+    struct mavlink_stream_s  *streams[MAVLINK_STREAMS_MAX];
+};
 
-uint32_t mavlink_sequence = 0;
+void mavlink_instance_init(struct mavlink_instance_s *instance,char *port)
+{
+    memset(instance,0x00,sizeof(struct mavlink_instance_s));
+    instance->channel.fd = lt_dev_open(port,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    
+    if(instance->channel.fd < 0){
+        lsh_printf("[mavlink]Can't open port %s \r\n",port);
+    }else{
+        lsh_printf("[mavlink]Start mavlink on port %s \r\n",port);
+    }
+    
+}
+
+void mavlink_instance_add_stream(struct mavlink_instance_s *instance, char *name)
+{
+    int i;
+    struct mavlink_stream_s  *stream;
+    
+    if(instance == NULL){
+        return;
+    }
+    
+    stream = NULL;
+    for(i = 0; i < MAVLINK_STREAMS_MAX; i++){
+        if(global_mavlink_streams[i] != NULL){
+            if(strcmp(name,global_mavlink_streams[i]->name) == 0){
+                stream = (struct mavlink_stream_s *)global_mavlink_streams[i];
+                break;
+            }
+        }else{
+            break;
+        }
+    }
+    
+    if(stream != NULL){
+        for(i = 0; i < MAVLINK_STREAMS_MAX; i++){
+            if(instance->streams[i] == NULL){
+                instance->streams[i] = stream;
+                break;
+            }
+        }
+    }
+}
+
+
 
 void mavlink_receiver_handle_ping(int fd, mavlink_message_t *msg)
 {
@@ -32,7 +77,7 @@ void mavlink_receiver_handle_ping(int fd, mavlink_message_t *msg)
     }
 }
 
-void mavlink_receive(int fd)
+void mavlink_receive(struct mavlink_instance_s *instance)
 {
     int ret;
     int i;
@@ -41,7 +86,7 @@ void mavlink_receive(int fd)
     mavlink_message_t msg;
     mavlink_status_t  status;
     
-    ret = lt_dev_read(fd,buf,128,0);
+    ret = lt_dev_read(instance->channel.fd,buf,128,0);
     if(ret > 0){
         for(i = 0;i < ret;i++){
             if (mavlink_parse_char(MAVLINK_COMM_0, buf[i], &msg, &status)){
@@ -49,7 +94,26 @@ void mavlink_receive(int fd)
                 
                 if(msg.msgid == MAVLINK_MSG_ID_PING){
                     lsh_printf("ping\r\n");
-                    mavlink_receiver_handle_ping(fd,&msg);
+                    mavlink_receiver_handle_ping(instance->channel.fd,&msg);
+                }
+            }
+        }
+    }
+}
+
+void mavlink_transmit(struct mavlink_instance_s *instance)
+{
+    int i;
+    volatile uint64_t now = hrtimer_get_us();
+    volatile uint64_t eslaped;
+    
+    for(i = 0;i < MAVLINK_STREAMS_MAX;i++){
+        if(instance->streams[i] != NULL){
+            if((instance->streams[i]->send != NULL) && (instance->streams[i]->interval_ms > 0)){
+                eslaped = now - instance->streams[i]->timestamp_last;
+                if(eslaped > instance->streams[i]->interval_ms * 1000){
+                    instance->streams[i]->send(&instance->channel,instance->streams[i]);
+                    instance->streams[i]->timestamp_last = now;
                 }
             }
         }
@@ -57,34 +121,19 @@ void mavlink_receive(int fd)
 }
 
 
-
-
-void mavlink_transmit(int fd)
-{
-    int i;
-    volatile uint64_t now = hrtimer_get_us();
-    volatile uint64_t eslaped;
-    
-    for(i = 0;i < (sizeof(mavlink_stream_list) / sizeof(mavlink_stream_list[0]));i++){
-        if((mavlink_stream_list[i].stream_tx != NULL) && (mavlink_stream_list[i].interval_ms > 0)){
-            eslaped = now - mavlink_stream_list[i].timestamp_last;
-            if(eslaped > mavlink_stream_list[i].interval_ms * 1000){
-                mavlink_stream_list[i].stream_tx(fd);
-                mavlink_stream_list[i].timestamp_last = now;
-            }
-        }
-    }
-}
+struct mavlink_instance_s mavlink_instance1;
 
 void mavlink_thread(void *argv)
 {
-    int _uart_fd;
+    mavlink_instance_init(&mavlink_instance1,"ttyS4");
     
-    _uart_fd = lt_dev_open((char *)"ttyS4",O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    mavlink_instance_add_stream(&mavlink_instance1,"HEARTBEAT");
+    mavlink_instance_add_stream(&mavlink_instance1,"HIGHRES IMU");
+    mavlink_instance_add_stream(&mavlink_instance1,"PING");
     
     while(1){
-        mavlink_receive(_uart_fd);
-        mavlink_transmit(_uart_fd);
+        mavlink_receive(&mavlink_instance1);
+        mavlink_transmit(&mavlink_instance1);
         lt_msleep(5);
     }
 }

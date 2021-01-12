@@ -429,6 +429,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\att_est.c</FilePath>
             </File>
+            <File>
+              <FileName>mavlink_stream.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\mavlink_stream.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
