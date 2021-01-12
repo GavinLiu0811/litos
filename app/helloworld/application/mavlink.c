@@ -2,6 +2,8 @@
 #include "lsh.h"
 #include "mavlink2/common/mavlink.h"
 
+struct 
+
 void mavlink_thread(void *argv)
 {
     int ret;

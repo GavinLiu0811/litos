@@ -25,7 +25,7 @@ extern "C" {
 struct orb_subscriber_s
 {
     sem_t     sem;              
-	tid_t     thread;
+    tid_t     thread;
     uint32_t  size;
     void     *data;
     struct orb_subscriber_s *next;
@@ -33,15 +33,15 @@ struct orb_subscriber_s
 
 struct orb_topic_s
 {
-	int8_t    name[LT_MAX_OBJ_NAME_LEN];
-	uint32_t  size;
-	uint32_t  updated_num;
-	uint32_t  subscriber_num;
-	tid_t     advertiser;
-	void     *data;
-	struct    orb_subscriber_s *subscribers;
-    mutex_t   lock;
-	struct    orb_topic_s *next;
+    int8_t    name[LT_MAX_OBJ_NAME_LEN];
+    uint32_t  size;
+    uint32_t  updated_num;
+    uint32_t  subscriber_num;
+    tid_t     advertiser;
+    void     *data;
+    struct    orb_subscriber_s *subscribers;
+      mutex_t   lock;
+    struct    orb_topic_s *next;
 };
 
 struct orb_id_s{
