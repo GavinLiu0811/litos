@@ -42,8 +42,11 @@ void att_est_thread(void *argv)
         att.roll  = estimator.eulur[0];
         att.pitch = estimator.eulur[1];
         att.yaw   = estimator.eulur[2];
+        att.rollspeed  = estimator.gyro[0];
+        att.pitchspeed = estimator.gyro[1];
+        att.yawspeed   = estimator.gyro[2];
         
-        for(i = 0;i < 3;i++){
+        for(i = 0;i < 4;i++){
             att.q[i] = estimator.q[i];
         }
 

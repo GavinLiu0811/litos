@@ -1,11 +1,13 @@
-#include "hal_device.h"
-#include "hal_sensor.h"
+#include "device.h"
+#include "hal_typedef.h"
 #include "stm32f4xx.h"
 #include "stm32f4xx_ll_tim.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 
-static int stm32f4xx_pwm_init(struct hal_dev_s *dev)
+#define PWM_PERIOD_NUM   2500
+
+static int stm32f4xx_pwm_init(struct lt_dev_s *dev)
 {
 	LL_TIM_InitTypeDef TIM_InitStruct = {0};
 	LL_TIM_OC_InitTypeDef TIM_OC_InitStruct = {0};
@@ -18,7 +20,7 @@ static int stm32f4xx_pwm_init(struct hal_dev_s *dev)
 
 	TIM_InitStruct.Prescaler = 167;
 	TIM_InitStruct.CounterMode = LL_TIM_COUNTERMODE_UP;
-	TIM_InitStruct.Autoreload = 2500;
+	TIM_InitStruct.Autoreload = PWM_PERIOD_NUM;
 	TIM_InitStruct.ClockDivision = LL_TIM_CLOCKDIVISION_DIV1;
 	TIM_InitStruct.RepetitionCounter = 0;
 	LL_TIM_Init(TIM1, &TIM_InitStruct);
@@ -79,7 +81,7 @@ static int stm32f4xx_pwm_init(struct hal_dev_s *dev)
 	return 0;
 }
 
-static int stm32f4xx_pwm_open(struct hal_dev_s *dev,uint16_t flag)
+static int stm32f4xx_pwm_open(struct lt_dev_s *dev,uint16_t flag)
 {
 	LL_TIM_EnableCounter(TIM1);
 	LL_TIM_CC_EnableChannel(TIM1,LL_TIM_CHANNEL_CH1);
@@ -90,24 +92,18 @@ static int stm32f4xx_pwm_open(struct hal_dev_s *dev,uint16_t flag)
 	return 0;
 }
 
-static int stm32f4xx_pwm_write(struct hal_dev_s *dev, const void *buffer, int buflen,int pos)
+static int stm32f4xx_pwm_write(struct lt_dev_s *dev, const void *buffer, int buflen,int pos)
 {
 	int i;
 	uint32_t dutycycle[4];
-	struct motor_data_s *motor = (struct motor_data_s *)buffer;
+	struct pwm_data_s *motor = (struct pwm_data_s *)buffer;
 	
-	if(buflen != sizeof(struct motor_data_s)){
+	if(buflen != sizeof(struct pwm_data_s)){
 		return -1;
 	}
 	
 	for(i = 0;i < 4;i++){
-		if(motor->channel[i] < 0.01f){
-			dutycycle[i] = 1000;
-		}else if(motor->channel[i] > 1.f ){
-			dutycycle[i] = 2000;
-		}else{
-			dutycycle[i] = (uint32_t)(motor->channel[i] * 1000.f) + 1000;
-		}
+		dutycycle[i] = (uint32_t)(motor->duty_cycle[i] * (float)PWM_PERIOD_NUM + 0.5f) ;
 	}
 	
 	LL_TIM_OC_SetCompareCH1(TIM1,dutycycle[0]);
@@ -119,14 +115,14 @@ static int stm32f4xx_pwm_write(struct hal_dev_s *dev, const void *buffer, int bu
 }
 
 
-struct hal_dev_s stm32f4xx_pwm_quadcopter_dev;
+struct lt_dev_s stm32f4xx_pwm_dev;
 
-int stm32f4xx_quadcopter_pwm_register(void)
+int stm32f4xx_pwm_register(void)
 {
-	stm32f4xx_pwm_quadcopter_dev.init  = stm32f4xx_pwm_init;
-	stm32f4xx_pwm_quadcopter_dev.open  = stm32f4xx_pwm_open;
-	stm32f4xx_pwm_quadcopter_dev.write = stm32f4xx_pwm_write;
+	stm32f4xx_pwm_dev.init  = stm32f4xx_pwm_init;
+	stm32f4xx_pwm_dev.open  = stm32f4xx_pwm_open;
+	stm32f4xx_pwm_dev.write = stm32f4xx_pwm_write;
 	
-	hal_dev_register(&stm32f4xx_pwm_quadcopter_dev,"pwm",HAL_O_WRONLY);
+	lt_dev_register(&stm32f4xx_pwm_dev,"pwm",O_WRONLY);
 	return 0;
 }

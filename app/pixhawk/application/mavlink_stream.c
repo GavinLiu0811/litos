@@ -78,13 +78,38 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 
-struct mavlink_highres_imu_stream_s highres_imu_stream = {{"HIGHRES IMU",mavlink_stream_highres_imu,40,0},NULL,NULL};
+#include "att_est.h"
+
+void mavlink_stream_attitude(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
+{
+    struct mavlink_attitude_stream_s *att_stream = (struct mavlink_attitude_stream_s *)stream;
+    struct attitude_s att;
+    mavlink_message_t msg;
+        
+    if(att_stream->att_id == NULL){
+        att_stream->att_id = orb_subscribe("att");
+    }else{
+        if(orb_copy(att_stream->att_id,&att,sizeof(att),0) > 0){
+        }else{
+            memset(&att,0x00,sizeof(att));
+        }
+    }
+       
+    
+    mavlink_msg_attitude_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
+                        att.roll,att.pitch,att.yaw,att.rollspeed,att.pitchspeed,att.yawspeed);
+    mavlink_stream_send_msg(channle->fd,&msg);
+}
+
+struct mavlink_highres_imu_stream_s highres_imu_stream = {{"HIGHRES IMU",mavlink_stream_highres_imu,20,0},NULL,NULL};
 struct mavlink_heartbeat_stream_s   heartbeat_stream = {{"HEARTBEAT",mavlink_stream_heartbeat,1000,0}};
 struct mavlink_ping_stream_s        ping_stream = {{"PING",mavlink_stream_ping,5000,0},0};
+struct mavlink_ping_stream_s        attitude_stream = {{"ATTITUDE",mavlink_stream_attitude,20,0},NULL};
 
 struct mavlink_stream_s *global_mavlink_streams[] = {
     &heartbeat_stream.stream,
     &highres_imu_stream.stream,
     &ping_stream.stream,
-    NULL
+    &attitude_stream.stream,
+    NULL   // last stream must be NULL, otherwise the ptr will overflow 
 };

@@ -35,6 +35,15 @@ struct imu_fifo_report_s{
     struct imu_report_s reports[32];
 };
 
+
+#define PWM_CHANNEL_MAX    16
+
+struct pwm_data_s{
+    float frequency;
+    float duty_cycle[PWM_CHANNEL_MAX];
+    unsigned char valid_channels;
+};
+
 struct lcd_string_s{
     int x;
     int y;

@@ -14,6 +14,7 @@
 struct mavlink_channel_s{
     char *port;
     int   fd;
+    int   chan;
 };
 
 struct mavlink_stream_s{
@@ -40,6 +41,13 @@ struct mavlink_highres_imu_stream_s
     orb_id_t imu_id;
     orb_id_t mag_id;
 };
+
+struct mavlink_attitude_stream_s
+{
+    struct mavlink_stream_s stream;
+    orb_id_t att_id;
+};
+
 
 int mavlink_stream_send_msg(int fd,mavlink_message_t *msg);
 

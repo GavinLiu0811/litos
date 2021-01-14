@@ -11,8 +11,17 @@ struct mavlink_instance_s{
     struct mavlink_stream_s  *streams[MAVLINK_STREAMS_MAX];
 };
 
-void mavlink_instance_init(struct mavlink_instance_s *instance,char *port)
+void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int chan)
 {
+    
+    if(instance == NULL){
+        return;
+    }
+    
+    if(chan < MAVLINK_COMM_0 || chan > MAVLINK_COMM_3){
+        return;
+    }
+    
     memset(instance,0x00,sizeof(struct mavlink_instance_s));
     instance->channel.fd = lt_dev_open(port,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
     
@@ -20,6 +29,7 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port)
         lsh_printf("[mavlink]Can't open port %s \r\n",port);
     }else{
         lsh_printf("[mavlink]Start mavlink on port %s \r\n",port);
+        instance->channel.chan = chan;
     }
     
 }
@@ -36,6 +46,8 @@ void mavlink_instance_add_stream(struct mavlink_instance_s *instance, char *name
     stream = NULL;
     for(i = 0; i < MAVLINK_STREAMS_MAX; i++){
         if(global_mavlink_streams[i] != NULL){
+            
+            /* need consider overflow */
             if(strcmp(name,global_mavlink_streams[i]->name) == 0){
                 stream = (struct mavlink_stream_s *)global_mavlink_streams[i];
                 break;
@@ -89,9 +101,7 @@ void mavlink_receive(struct mavlink_instance_s *instance)
     ret = lt_dev_read(instance->channel.fd,buf,128,0);
     if(ret > 0){
         for(i = 0;i < ret;i++){
-            if (mavlink_parse_char(MAVLINK_COMM_0, buf[i], &msg, &status)){
-                lsh_printf("mavlink message received. %d\r\n",msg.msgid);
-                
+            if (mavlink_parse_char(instance->channel.chan, buf[i], &msg, &status)){
                 if(msg.msgid == MAVLINK_MSG_ID_PING){
                     lsh_printf("ping\r\n");
                     mavlink_receiver_handle_ping(instance->channel.fd,&msg);
@@ -125,11 +135,12 @@ struct mavlink_instance_s mavlink_instance1;
 
 void mavlink_thread(void *argv)
 {
-    mavlink_instance_init(&mavlink_instance1,"ttyS4");
+    mavlink_instance_init(&mavlink_instance1,"ttyS4",MAVLINK_COMM_0);
     
     mavlink_instance_add_stream(&mavlink_instance1,"HEARTBEAT");
     mavlink_instance_add_stream(&mavlink_instance1,"HIGHRES IMU");
     mavlink_instance_add_stream(&mavlink_instance1,"PING");
+    mavlink_instance_add_stream(&mavlink_instance1,"ATTITUDE");
     
     while(1){
         mavlink_receive(&mavlink_instance1);

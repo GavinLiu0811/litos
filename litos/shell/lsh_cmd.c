@@ -94,6 +94,7 @@ int lsh_hello(int argc,char* argv[]);
 int mavlink_main(int argc,char *argv[]);
 int monitor_main(int argc,char *argv[]);;
 int baro_main(int argc,char *argv[]);
+int actuator_main(int argc,char *argv[]);
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
@@ -104,6 +105,7 @@ syscall default_cmd_list[]={
     {"monitor",monitor_main},
     {"ps",list_thread},
     {"att_est",att_est_main},
+    {"actuator",actuator_main}
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];

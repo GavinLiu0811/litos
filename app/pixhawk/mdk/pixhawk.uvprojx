@@ -434,6 +434,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\mavlink_stream.c</FilePath>
             </File>
+            <File>
+              <FileName>actuator.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\actuator.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -533,6 +538,11 @@
               <FileName>drv_spi_stm32f4xx.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_spi_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_pwm_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_pwm_stm32f4xx.c</FilePath>
             </File>
             <File>
               <FileName>mpu6000.c</FileName>

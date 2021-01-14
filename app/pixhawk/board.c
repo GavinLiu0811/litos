@@ -236,6 +236,7 @@ void stm32f4_serial_init(void);
 void mpu6000_register(void);
 void lsm303d_register(void);
 int ist8310_register(void);
+int stm32f4xx_pwm_register(void);
 
 void board_initialize(void)
 {
@@ -280,4 +281,5 @@ void board_initialize(void)
     mpu6000_register();
     lsm303d_register();
     ist8310_register();
+    stm32f4xx_pwm_register();
 }
