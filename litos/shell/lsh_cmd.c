@@ -83,6 +83,16 @@ int list_thread(int argc,char *argv[])
     return 0;
 }
 
+#include "stm32f4xx.h"
+
+int reboot(int argc,char *argv[])
+{
+    lsh_printf("System will reboot in 3 seconds\r\n");
+    lt_msleep(3000);
+    NVIC_SystemReset();
+    return 0;
+}
+
 
 
 int lsh_help(int argc,char* argv[]);
@@ -105,7 +115,8 @@ syscall default_cmd_list[]={
     {"monitor",monitor_main},
     {"ps",list_thread},
     {"att_est",att_est_main},
-    {"actuator",actuator_main}
+    {"actuator",actuator_main},
+    {"reboot",reboot}
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];
