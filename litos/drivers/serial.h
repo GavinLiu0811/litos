@@ -9,7 +9,7 @@ extern "C" {
 
 #define SERIAL_BUFFER_LENGTH            256
 #define SERIAL_DMA_RX_BUFFER_LENGTH     64
-#define SERIAL_DMA_TX_BUFFER_LENGTH     64
+#define SERIAL_DMA_TX_BUFFER_LENGTH     128
 
 #define DATA_BITS_5                     5
 #define DATA_BITS_6                     6
@@ -93,11 +93,10 @@ struct lt_serial_s
     void (*dma_tx_disable)(struct lt_serial_s *serial);
     
     
+    int    dma_read_ptr;
     int  (*dma_rx_get_data_length)(struct lt_serial_s *serial);
-    
     void (*dma_rx_init)(struct lt_serial_s *serial);
-	void (*dma_rx_enable)(struct lt_serial_s *serial);
-    void (*dma_rx_disable)(struct lt_serial_s *serial);
+    
 	
 	struct lt_serial_cfg_s cfg;
 	

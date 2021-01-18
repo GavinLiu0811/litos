@@ -99,7 +99,7 @@ void manual_thread(void *argv)
     
     uint16_t decoded[16];
     
-    sbus_fd = lt_dev_open("ttyS3",O_RDONLY | LT_DEVICE_FLAG_INT_RX);
+    sbus_fd = lt_dev_open("ttyS2",O_RDONLY | LT_DEVICE_FLAG_INT_RX);
     
     if(sbus_fd > -1){
         lsh_printf("sbus start\r\n");
@@ -129,19 +129,19 @@ void manual_thread(void *argv)
                     for(j = 0; j < 16; j++){ 
                         if(decoded[j] > SBUS_CHANNEL_VALUE_MAX){
                             decoded[j] = SBUS_CHANNEL_VALUE_MAX;
-                        }else if(decoded[j] > SBUS_CHANNEL_VALUE_MIN){
+                        }else if(decoded[j] < SBUS_CHANNEL_VALUE_MIN){
                             decoded[j] = SBUS_CHANNEL_VALUE_MIN;
                         }
                         
                         value = (float)(decoded[j] - SBUS_CHANNEL_VALUE_MIN);
                         
-                        manual.channel[i] = value / (float)(SBUS_CHANNEL_VALUE_MAX - SBUS_CHANNEL_VALUE_MIN);
-                        
-                        manual.timestamp = hrtimer_get_us();
-                        manual.valid_channles = 8;
-                        
-                        orb_publish(manual_topic,&manual,sizeof(manual));
+                        manual.channel[j] = value / (float)((SBUS_CHANNEL_VALUE_MAX - SBUS_CHANNEL_VALUE_MIN) / 2);
+                        manual.channel[j] -= 1.0f;
                     }
+                    
+                    orb_publish(manual_topic,&manual,sizeof(manual));
+                    manual.timestamp = hrtimer_get_us();
+                    manual.valid_channles = 8;
                 }
             }
         }

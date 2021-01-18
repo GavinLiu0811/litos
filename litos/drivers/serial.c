@@ -143,7 +143,6 @@ static int serial_open( struct lt_dev_s *dev, uint16_t oflag)
             if(serial->dma_rx_init != NULL){
                 serial->dma_rx_init(serial);
                 serial->enable_irq(serial,SERIAL_INT_DMARXDONE);
-                serial->enable_irq(serial,SERIAL_INT_IDLE);
             }
         }
     }
@@ -170,6 +169,9 @@ static int serial_close(struct lt_dev_s *dev)
 static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
 {   
 	int ret = -1;
+    int i,j;
+    int length;
+    int dma_write_ptr;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
 	
@@ -177,7 +179,33 @@ static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
 		return -1;
 
     if(serial->dev.open_flag & LT_DEVICE_FLAG_DMA_RX){
-        ret = serial_buffer_get(&serial->recv_buffer,chbuf,buflen);
+        dma_write_ptr = serial->dma_rx_get_data_length(serial);
+        length = dma_write_ptr - serial->dma_read_ptr;
+        
+        if(length < 0){
+            length += SERIAL_DMA_RX_BUFFER_LENGTH;
+        }
+        
+        if(length < 0){
+            length = 0;
+            serial->dma_read_ptr = dma_write_ptr;
+        }
+        
+        length = length > buflen ? buflen : length;
+        
+        for(i = 0, j = serial->dma_read_ptr;i < length; i++,j++){
+            if(j >= SERIAL_DMA_RX_BUFFER_LENGTH){
+                j = 0;
+            }
+            chbuf[i] = serial->dma_rx_buffer[j];
+        }
+        
+        serial->dma_read_ptr += length;
+        
+        if(serial->dma_read_ptr >= SERIAL_DMA_RX_BUFFER_LENGTH){
+            serial->dma_read_ptr -= SERIAL_DMA_RX_BUFFER_LENGTH;
+        }
+        ret = length;
     }else if(serial->dev.open_flag & LT_DEVICE_FLAG_INT_RX){
         ret = serial_buffer_get(&serial->recv_buffer,chbuf,buflen);
     }
@@ -287,21 +315,7 @@ void serial_isr(struct lt_serial_s *serial,int event)
 			
 			break;
         case SERIAL_INT_DMARXDONE:
-			/*copy data from DMA rx buffer to rx ringbuffer */
-			serial_buffer_put(&serial->recv_buffer, serial->dma_rx_buffer,SERIAL_DMA_RX_BUFFER_LENGTH);
-        case SERIAL_INT_IDLE:
-			/*copy data from DMA rx buffer to rx ringbuffer */
-            if(serial->dma_rx_disable != NULL){
-                serial->dma_rx_disable(serial);
-            }
-            if(serial->dma_rx_get_data_length != NULL){
-                len = serial->dma_rx_get_data_length(serial);
-                serial_buffer_put(&serial->recv_buffer,serial->dma_rx_buffer,len);
-            }
-
-            if(serial->dma_rx_enable != NULL){
-                serial->dma_rx_enable(serial);
-            }
+			/* nothing need to do */
 			break;
 		default:
 			break;

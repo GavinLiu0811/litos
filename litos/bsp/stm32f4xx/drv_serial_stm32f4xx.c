@@ -328,7 +328,7 @@ void stm32f4_dma_rx_init(struct lt_serial_s *serial)
         LL_DMA_SetChannelSelection(port->dma_rx->dma, port->dma_rx->stream, port->dma_rx->channel);
         LL_DMA_SetDataTransferDirection(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_DIRECTION_PERIPH_TO_MEMORY);
         LL_DMA_SetStreamPriorityLevel(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_PRIORITY_LOW);
-        LL_DMA_SetMode(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_MODE_NORMAL);
+        LL_DMA_SetMode(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_MODE_CIRCULAR);
         LL_DMA_SetPeriphIncMode(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_PERIPH_NOINCREMENT);
         LL_DMA_SetMemoryIncMode(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_MEMORY_INCREMENT);
         LL_DMA_SetPeriphSize(port->dma_rx->dma, port->dma_rx->stream, LL_DMA_PDATAALIGN_BYTE);
@@ -339,53 +339,23 @@ void stm32f4_dma_rx_init(struct lt_serial_s *serial)
         LL_DMA_SetPeriphAddress(port->dma_rx->dma, port->dma_rx->stream, (uint32_t)&(port->USARTx->DR));
         LL_DMA_SetDataLength(port->dma_rx->dma, port->dma_rx->stream, SERIAL_DMA_RX_BUFFER_LENGTH);
         
-        NVIC_SetPriority(port->dma_rx->irq, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),port->dma_rx->irq_pre_pri, port->dma_rx->irq_sub_pri));
-        NVIC_EnableIRQ(port->dma_rx->irq);
+//        NVIC_SetPriority(port->dma_rx->irq, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),port->dma_rx->irq_pre_pri, port->dma_rx->irq_sub_pri));
+//        NVIC_EnableIRQ(port->dma_rx->irq);
         
         LL_USART_EnableDMAReq_RX(port->USARTx);
+        LL_DMA_EnableStream(port->dma_rx->dma, port->dma_rx->stream);
     }
 }
 
-void stm32f4_dma_rx_enable(struct lt_serial_s *serial)
-{
-    struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)serial->priv;
-    
-    LL_DMA_EnableStream(port->dma_rx->dma, port->dma_rx->stream);
-    LL_DMA_EnableIT_TC(port->dma_rx->dma, port->dma_rx->stream);
-}
-
-
-
-void stm32f4_dma_rx_disable(struct lt_serial_s *serial)
-{
-    int i;
-    struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)serial->priv;
-    
-    LL_DMA_DisableIT_TC(port->dma_rx->dma, port->dma_rx->stream);
-    LL_DMA_DisableIT_TE(port->dma_rx->dma, port->dma_rx->stream);
-    LL_DMA_DisableIT_DME(port->dma_rx->dma, port->dma_rx->stream);
-    LL_DMA_DisableIT_FE(port->dma_rx->dma, port->dma_rx->stream);
-    LL_DMA_DisableIT_HT(port->dma_rx->dma, port->dma_rx->stream);
-    
-    LL_DMA_DisableStream(port->dma_rx->dma, port->dma_rx->stream);
-    
-    /* Check if the DMA Stream is effectively disabled */
-    while(LL_DMA_IsEnabledStream(port->dma_rx->dma, port->dma_rx->stream) != RESET){
-        i++;
-        if(i > 200000){
-            break;
-        }
-    }
-    serial_dma_clear_flag_TC(port->dma_rx->dma,port->dma_rx->stream);
-    serial_dma_clear_flag_TE(port->dma_rx->dma,port->dma_rx->stream);
-    serial_dma_clear_flag_FE(port->dma_rx->dma,port->dma_rx->stream);
-    serial_dma_clear_flag_DME(port->dma_rx->dma,port->dma_rx->stream);
-    serial_dma_clear_flag_HT(port->dma_rx->dma,port->dma_rx->stream);
-}
 
 int stm32f4_dma_rx_get_data_length(struct lt_serial_s *serial)
 {
     struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)serial->priv;
+    
+    if(port == NULL){
+        return 0;
+    }
+    
     return SERIAL_DMA_RX_BUFFER_LENGTH - LL_DMA_GetDataLength(port->dma_rx->dma, port->dma_rx->stream);
 }
 
@@ -407,8 +377,6 @@ void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f
     serial->dma_tx_start   = stm32f4_dma_send_start;
     
     serial->dma_rx_init    = stm32f4_dma_rx_init;
-    serial->dma_rx_enable  = stm32f4_dma_rx_enable;
-    serial->dma_rx_disable = stm32f4_dma_rx_disable;
     serial->dma_rx_get_data_length = stm32f4_dma_rx_get_data_length;
 	
 	if(uart->USARTx == USART1){
@@ -766,8 +734,8 @@ void DMA2_Stream2_IRQHandler(void)
     lt_enter_interrupt();
     
     if(LL_DMA_IsActiveFlag_TC2(DMA2) != RESET){
-        serial_isr(stm32_serial[0],SERIAL_INT_DMARXDONE);
-        LL_DMA_ClearFlag_TC2(DMA2);
+        //serial_isr(stm32_serial[0],SERIAL_INT_DMARXDONE);
+        //LL_DMA_ClearFlag_TC2(DMA2);
     }
     
     if(LL_DMA_IsActiveFlag_HT2(DMA2) != RESET){
