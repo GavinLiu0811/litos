@@ -30,7 +30,7 @@ void stm32f411x_uart_gpio_init(struct stm32f4xx_uart_data_s *port)
     LL_GPIO_Init(port->rxd->port, &GPIO_InitStruct);
 }	
 	
-int stm32f4xx_uart_data_s(struct lt_serial_s *serial,struct lt_serial_cfg_s *cfg)
+int stm32f4xx_uart_config(struct lt_serial_s *serial,struct lt_serial_cfg_s *cfg)
 {
 	struct stm32f4xx_uart_data_s *port = (struct stm32f4xx_uart_data_s *)serial->priv;
     LL_USART_InitTypeDef  USART_InitStruct = {0};
@@ -143,7 +143,7 @@ int stm32f4_uart_init(struct lt_serial_s *serial)
 	LL_USART_InitTypeDef  USART_InitStruct = {0};
 	
 	stm32f411x_uart_gpio_init(port);
-	stm32f4xx_uart_data_s(serial,&serial->cfg);
+	stm32f4xx_uart_config(serial,&serial->cfg);
 	
 	if(port->enable_clock != NULL){
 		port->enable_clock(port->clock);
@@ -398,7 +398,7 @@ void stm32f4_serial_register(char *name,struct lt_serial_s *serial,struct stm32f
 	serial->enable_irq   = stm32f4_enable_irq;
 	serial->disable_irq  = stm32f4_disable_irq; 
 	serial->init         = stm32f4_uart_init;
-	serial->configure    = stm32f4xx_uart_data_s;
+	serial->configure    = stm32f4xx_uart_config;
 	serial->cfg          = serial_default_cfg;
 	serial->priv         = uart;
     
@@ -759,6 +759,58 @@ void DMA1_Stream6_IRQHandler(void)
     /* exit interrupt */
     lt_exit_interrupt();
 }
+
+void DMA2_Stream2_IRQHandler(void)
+{
+    /* enter interrupt */
+    lt_enter_interrupt();
+    
+    if(LL_DMA_IsActiveFlag_TC2(DMA2) != RESET){
+        serial_isr(stm32_serial[0],SERIAL_INT_DMARXDONE);
+        LL_DMA_ClearFlag_TC2(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_HT2(DMA2) != RESET){
+        LL_DMA_ClearFlag_HT2(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_TE2(DMA2) != RESET){
+        LL_DMA_ClearFlag_TE2(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_DME2(DMA2) != RESET){
+        LL_DMA_ClearFlag_DME2(DMA2);
+    }
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+ 
+
+void DMA2_Stream7_IRQHandler(void)
+{
+    /* enter interrupt */
+    lt_enter_interrupt();
+    
+    if(LL_DMA_IsActiveFlag_TC7(DMA2) != RESET){
+        serial_isr(stm32_serial[0],SERIAL_INT_DMATXDONE);
+        LL_DMA_ClearFlag_TC7(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_HT7(DMA2) != RESET){
+        LL_DMA_ClearFlag_HT7(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_TE7(DMA2) != RESET){
+        LL_DMA_ClearFlag_TE7(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_DME7(DMA2) != RESET){
+        LL_DMA_ClearFlag_DME7(DMA2);
+    }
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
 
 
 

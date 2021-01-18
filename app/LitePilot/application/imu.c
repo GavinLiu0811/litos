@@ -19,7 +19,7 @@ void imu_thread(void *argv)
     
     imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
     
-    _imu_fd = lt_dev_open((char *)"icm40609d",O_RDONLY);
+    _imu_fd = lt_dev_open((char *)"imu0",O_RDONLY);
     
     if(_imu_fd < 0){
         lsh_printf("imu0 can not found\r\n");

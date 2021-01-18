@@ -8,6 +8,10 @@ struct attitude_s{
     float pitch;
     float yaw;
     
+    float rollspeed;
+    float pitchspeed;
+    float yawspeed;
+    
     float q[4];
     float dcm[3][3];
     uint64_t timestamp; 

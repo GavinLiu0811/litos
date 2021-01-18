@@ -142,13 +142,13 @@ lt_status lt_mutex_delete (mutex_t lock)
 sem_t lt_semaphore_create (int32_t count)
 { 
 	sem_t sem;
-	if (count == 1) {
-		sem  = xQueueGenericCreate( ( UBaseType_t ) 1, semSEMAPHORE_QUEUE_ITEM_LENGTH, queueQUEUE_TYPE_BINARY_SEMAPHORE );	
-		if( sem  != NULL ){																																
-			xSemaphoreGive(sem);																					
-		}
-		return sem;
-	}
+//	if (count == 1) {
+//		sem  = xQueueGenericCreate( ( UBaseType_t ) 1, semSEMAPHORE_QUEUE_ITEM_LENGTH, queueQUEUE_TYPE_BINARY_SEMAPHORE );	
+//		if( sem  != NULL ){																																
+//			xSemaphoreGive(sem);																					
+//		}
+//		return sem;
+//	}
 
 #if (configUSE_COUNTING_SEMAPHORES == 1 )	
 	sem = xSemaphoreCreateCounting(count, 0);

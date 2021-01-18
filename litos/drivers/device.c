@@ -115,10 +115,9 @@ int32_t lt_dev_open(char *name,uint16_t oflag)
         return -1;
     }
     
-    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
-        dev = device_address_list[fd];
-        lt_mutex_release(device_address_list_mutex);
-    }
+    lt_enter_critical();
+    dev = device_address_list[fd];
+    lt_exit_critical();
     
     if(lt_mutex_take(dev->mutex,100000) == LT_OK){
         if(!(dev->flag & LT_DEVICE_FLAG_ACTIVATED)){
@@ -172,9 +171,10 @@ int32_t lt_dev_close(int32_t fd)
     if(fd >= LT_MAX_OBJ_NAME_LEN || fd < 0){
       return -1;
     }
-    lt_mutex_take(device_address_list_mutex,100000);
+    
+    lt_enter_critical();
     dev = device_address_list[fd];
-    lt_mutex_release(device_address_list_mutex);
+    lt_exit_critical();
     
     if(dev == NULL ){
         return -1;
@@ -208,14 +208,16 @@ int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
     if(fd >= LT_DEV_NUM_MAX || fd < 0){
       return -1;
     }
-    lt_mutex_take(device_address_list_mutex,100000);
+    
+    lt_enter_critical();
     dev = device_address_list[fd];
-    lt_mutex_release(device_address_list_mutex);
+    lt_exit_critical();
+    
     if(dev == NULL){
       return -1;
     }
     
-    if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    //if(lt_mutex_take(dev->mutex,100000) == LT_OK){
         if(dev->ref_count > 0){
             if(dev->read != NULL){
                 ret = dev->read(dev,buffer,size,pos);
@@ -223,10 +225,10 @@ int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
         }else{
             ret = -1;
         }
-        lt_mutex_release(dev->mutex);
-    }else{
-        ret = LT_ERR_TIMEOUT;
-    }
+//        lt_mutex_release(dev->mutex);
+//    }else{
+//        ret = LT_ERR_TIMEOUT;
+//    }
     return ret;
 }
 
@@ -238,9 +240,10 @@ int32_t lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos)
     if(fd >= LT_DEV_NUM_MAX || fd < 0){
       return -1;
     }
-    lt_mutex_take(device_address_list_mutex,100000);
+    
+    lt_enter_critical();
     dev = device_address_list[fd];
-    lt_mutex_release(device_address_list_mutex);
+    lt_exit_critical();
       
     if(dev == NULL){
       return -1;
@@ -269,9 +272,10 @@ int32_t lt_dev_ioctl(int32_t fd, uint8_t cmd, void *args)
     if(fd >= LT_DEV_NUM_MAX || fd < 0){
       return -1;
     }
-    lt_mutex_take(device_address_list_mutex,100000);
+    
+    lt_enter_critical();
     dev = device_address_list[fd];
-    lt_mutex_release(device_address_list_mutex);
+    lt_exit_critical();
       
     if(dev == NULL){
       return -1;

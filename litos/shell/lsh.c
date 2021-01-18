@@ -23,7 +23,7 @@
 #include "stdio.h"
 #include "string.h"
 #include "stdarg.h"
-
+#include "board.h"
 
 
 #if LSH_ENABLE
@@ -130,7 +130,7 @@ void lt_lsh_set_console(lsh *_shell,char* device)
     
     struct lt_serial_cfg_s cfg = serial_default_cfg;
 
-    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
     if(new_device > -1){
         if(_shell->console_fd > -1){
             lt_dev_close(_shell->console_fd);
@@ -151,7 +151,7 @@ void lt_lsh_main(void *parameter)
 	int i;
 	
 	lsh_init(&default_shell);
-	lt_lsh_set_console(&default_shell,"ttyS5");
+	lt_lsh_set_console(&default_shell,SHELL_DEVICE);
 	if(default_shell.console_fd < 0){
         /* console device not not found */
     }else{
@@ -563,7 +563,7 @@ void lsh_printf(const char *fmt, ...)
 {
     va_list args;
     unsigned int length;
-    static char buff[128];
+    char buff[128];
 
     va_start(args, fmt);
     

@@ -207,6 +207,11 @@ struct stm32f4xx_gpio_s      stm32f4xx_uart2_rxd  = STM32F4XX_UART2_RXD_PIN1;
 struct stm32f4xx_uart_data_s stm32f4xx_uart2_data = STM32F4XX_UART2_DATA;
 struct lt_serial_s           stm32f4xx_serial2;
 
+struct stm32f4xx_gpio_s      stm32f4xx_uart3_txd  = STM32F4XX_UART3_TXD_PIN2;
+struct stm32f4xx_gpio_s      stm32f4xx_uart3_rxd  = STM32F4XX_UART3_RXD_PIN2;
+struct stm32f4xx_uart_data_s stm32f4xx_uart3_data = STM32F4XX_UART3_DATA;
+struct lt_serial_s           stm32f4xx_serial3;
+
 struct stm32f4xx_gpio_s      stm32f4xx_uart4_txd  = STM32F4XX_UART4_TXD_PIN1;
 struct stm32f4xx_gpio_s      stm32f4xx_uart4_rxd  = STM32F4XX_UART4_RXD_PIN1;
 struct stm32f4xx_uart_data_s stm32f4xx_uart4_data = STM32F4XX_UART4_DATA;
@@ -249,6 +254,11 @@ void board_initialize(void)
     stm32f4xx_uart4_data.txd = &stm32f4xx_uart4_txd;
     stm32f4xx_uart4_data.rxd = &stm32f4xx_uart4_rxd;
     stm32f4_serial_register("ttyS2",&stm32f4xx_serial4,&stm32f4xx_uart4_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+    
+    stm32f4xx_uart3_data.txd = &stm32f4xx_uart3_txd;
+    stm32f4xx_uart3_data.rxd = &stm32f4xx_uart3_rxd;
+    stm32f4_serial_register("ttyS3",&stm32f4xx_serial3,&stm32f4xx_uart3_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+    
     
     stm32f4xx_uart8_data.txd = &stm32f4xx_uart8_txd;
     stm32f4xx_uart8_data.rxd = &stm32f4xx_uart8_rxd;

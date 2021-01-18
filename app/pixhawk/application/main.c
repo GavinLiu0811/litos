@@ -37,6 +37,7 @@ void mag_start(void);
 void mavlink_start(void);
 void monitor_start(void);
 void actuator_start(void);
+void manual_start(void);
 
 void application_initialize(void *param)
 {
@@ -52,6 +53,7 @@ void application_initialize(void *param)
     monitor_start();
     mavlink_start();
     actuator_start();
+    manual_start();
     
 	while(1){
 		lt_sleep(1000);

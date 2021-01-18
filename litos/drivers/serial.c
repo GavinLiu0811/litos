@@ -84,10 +84,12 @@ static int serial_init( struct lt_dev_s *dev)
 			serial->configure(serial,&serial_default_cfg);
 		}
 		serial->tx_done_sem = lt_semaphore_create(1);
-
+        
 		if(serial->tx_done_sem == NULL){
 			return -1;
-		}
+		}else{
+            lt_semaphore_release(serial->tx_done_sem);
+        }
 	}
 	return ret;
 }
@@ -167,7 +169,6 @@ static int serial_close(struct lt_dev_s *dev)
 
 static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
 {   
-	int i;
 	int ret = -1;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
@@ -179,20 +180,13 @@ static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
         ret = serial_buffer_get(&serial->recv_buffer,chbuf,buflen);
     }else if(serial->dev.open_flag & LT_DEVICE_FLAG_INT_RX){
         ret = serial_buffer_get(&serial->recv_buffer,chbuf,buflen);
-    }else if(serial->dev.open_flag & LT_DEVICE_FLAG_POLL){
-        if(serial->getc != NULL){
-            ret = 0;
-            for(i = 0;i < buflen;i++){
-                ret += serial->getc(serial,&chbuf[i]);
-            }
-        }
     }
+    
 	return ret;
 }
 
 static int serial_write(struct lt_dev_s *dev, const void *buffer, int buflen,int pos)
 {   
-	int i;
 	int ret = -1;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
@@ -205,31 +199,28 @@ static int serial_write(struct lt_dev_s *dev, const void *buffer, int buflen,int
 	
     if(serial->dev.open_flag & LT_DEVICE_FLAG_DMA_TX){
         if(serial->dma_tx_start != NULL){
-            lt_semaphore_wait(serial->tx_done_sem,0xffffffff);
-            serial_buffer_put(&serial->send_buffer,chbuf,buflen);
-            dma_size = buflen > SERIAL_DMA_TX_BUFFER_LENGTH ? SERIAL_DMA_TX_BUFFER_LENGTH : buflen;
-            serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,dma_size);
-            serial->dma_tx_start(serial,dma_size);
+            if(lt_semaphore_wait(serial->tx_done_sem,2000) == LT_OK){
+                serial_buffer_put(&serial->send_buffer,chbuf,buflen);
+                dma_size = buflen > SERIAL_DMA_TX_BUFFER_LENGTH ? SERIAL_DMA_TX_BUFFER_LENGTH : buflen;
+                serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,dma_size);
+                serial->dma_tx_start(serial,dma_size);
+                ret = buflen;
+            }else{
+                ret = -1;
+            }
         }
     }else if(serial->dev.open_flag & LT_DEVICE_FLAG_INT_TX){
-        serial_buffer_put(&serial->send_buffer,chbuf,buflen);
-        serial->enable_irq(serial,SERIAL_INT_TXDONE);
-        serial_buffer_get(&serial->send_buffer,&ch,1);
-        ret = serial->putc(serial,ch);
-        lt_semaphore_wait(serial->tx_done_sem,0xffffffff);
-        serial->disable_irq(serial,SERIAL_INT_TXDONE);
-    }else if(serial->dev.open_flag & LT_DEVICE_FLAG_POLL){
-        if(serial->putc != NULL){
-            serial->disable_irq(serial,SERIAL_INT_TXDONE);
-            ret = 0;
-            for(i = 0;i < buflen;i++){
-                ret += serial->putc(serial,chbuf[i]);
-            }
+        if(lt_semaphore_wait(serial->tx_done_sem,2000) == LT_OK){
+            serial_buffer_put(&serial->send_buffer,chbuf,buflen);
             serial->enable_irq(serial,SERIAL_INT_TXDONE);
+            serial_buffer_get(&serial->send_buffer,&ch,1);
+            ret = serial->putc(serial,ch);
+        }else{
+            ret = -1;
         }
     }
 
-	return -1;
+	return ret;
 }
 
 static int serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
@@ -238,8 +229,9 @@ static int serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
 	struct lt_serial_cfg_s *cfg;
 	int ret = -1;
 	
-	if(serial == NULL)
+	if(serial == NULL){
 		return ret;
+    }
 	
 	switch(cmd){
 		case LT_DEVICE_CTRL_CONFIG:
@@ -277,6 +269,7 @@ void serial_isr(struct lt_serial_s *serial,int event)
 				serial->putc(serial,ch);
 			}else{
 				/* all bytes in buffer are send by TC interrupt */
+                serial->disable_irq(serial,SERIAL_INT_TXDONE);
 				lt_semaphore_release(serial->tx_done_sem);
 			}
 			break;

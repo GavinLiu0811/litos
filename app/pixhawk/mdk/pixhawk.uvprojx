@@ -439,6 +439,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\actuator.c</FilePath>
             </File>
+            <File>
+              <FileName>manual.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\manual.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

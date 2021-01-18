@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#define SERIAL_BUFFER_LENGTH            192
+#define SERIAL_BUFFER_LENGTH            256
 #define SERIAL_DMA_RX_BUFFER_LENGTH     64
 #define SERIAL_DMA_TX_BUFFER_LENGTH     64
 
