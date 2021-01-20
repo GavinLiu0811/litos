@@ -281,7 +281,7 @@ int icm_40609d_init(struct lt_dev_s *dev)
     
     icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_PWR_MGMT0,0x0F);
     icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_GYRO_CONFIG0,ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_500HZ);
-    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_8G | ICM_GYRO_ODR_500HZ);
+    icm_40609D_register_write(dev,ICM_BANK0_REG_DEVICE_ACCEL_CONFIG0,ICM_ACC_FS_32G | ICM_GYRO_ODR_500HZ);
     
     /* keep acc and gyro config1 reg val as default value: 
           temperature filter bw is 4kHz
@@ -380,7 +380,7 @@ void icm40609d_register(void)
     icm40609d_spi_dev.dev.open  = icm_40609d_open;
     icm40609d_spi_dev.dev.read  = icm_40609d_read;
     
-    icm40609d_config.acc_range  = 8.0f;     /* G */
+    icm40609d_config.acc_range  = 32.0f;     /* G */
     icm40609d_config.gyro_range = 2000.0f;  /* d/s */
     icm40609d_config.acc_scale  = icm40609d_config.acc_range *  9.8f / 32767.0f;
     icm40609d_config.gyro_scale = icm40609d_config.gyro_range  / 57.3f / 32767.0f;

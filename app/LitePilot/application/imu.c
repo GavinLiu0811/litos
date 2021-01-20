@@ -22,12 +22,13 @@ void imu_thread(void *argv)
     int _imu_fd = -1;
     struct imu_report_s imu_report;
     struct imu_data_s   imu_data;
+    enum Rotation imu_rotation;
     
     struct imu_device_s imu_list[] = {
         {"icm40607",ROTATION_NONE},
         {"mpu6000",ROTATION_NONE},
         {"mpu9250",ROTATION_NONE},
-        {"icm40609d",ROTATION_NONE},
+        {"icm40609d",ROTATION_ROLL_180_YAW_90},
     };
     
     
@@ -39,6 +40,7 @@ void imu_thread(void *argv)
         _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
         if(_imu_fd > -1){
             lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
+            imu_rotation = imu_list[i].rotation;
             break;
         }
     }
@@ -55,6 +57,10 @@ void imu_thread(void *argv)
                     imu_data.acc[i]  = imu_report.acc.data[i];
                     imu_data.gyro[i] = imu_report.gyro.data[i];
                 }
+                
+                rotate3(imu_data.acc,imu_rotation);
+                rotate3(imu_data.gyro,imu_rotation);
+                
                 imu_data.temperature = imu_report.acc.temperature;
                 imu_data.timestamp   = hrtimer_get_us();
                 orb_publish(imu_topic,&imu_data,sizeof(imu_data));

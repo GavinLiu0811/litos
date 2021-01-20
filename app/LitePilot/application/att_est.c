@@ -26,33 +26,39 @@ void att_est_thread(void *argv)
 
     imu_orb_id = orb_subscribe("imu");
     
+    memset(&imu,0x00,sizeof(imu));
+    imu.acc[2] = -9.8f;
+    
     ahrs_init(&estimator,imu.acc,imu.gyro,mag.data);
     
     while(1){
-        if(orb_copy(imu_orb_id,&imu,sizeof(imu),0) > 0){
+        if(orb_copy(imu_orb_id,&imu,sizeof(imu),5000) > 0){
             ahrs_apply_acc(&estimator,imu.acc);
             ahrs_apply_gyro(&estimator,imu.gyro);
             
             dt = 1e-6f * (float)(imu.timestamp - imu_timestamp_last); 
             imu_timestamp_last = imu.timestamp; 
-        }
-        
-        ahrs_update(&estimator,dt);
-        
-        att.roll  = estimator.eulur[0];
-        att.pitch = estimator.eulur[1];
-        att.yaw   = estimator.eulur[2];
-        att.rollspeed  = estimator.gyro[0];
-        att.pitchspeed = estimator.gyro[1];
-        att.yawspeed   = estimator.gyro[2];
-        
-        for(i = 0;i < 4;i++){
-            att.q[i] = estimator.q[i];
-        }
+            
+            /* only run attitude estimating in 50Hz to 2000Hz  */
+            if(dt > 0.0005f && dt < 0.02f){
+                ahrs_update(&estimator,dt);
+            }
+            
+            att.roll  = estimator.eulur[0];
+            att.pitch = estimator.eulur[1];
+            att.yaw   = estimator.eulur[2];
+            att.rollspeed  = estimator.gyro[0];
+            att.pitchspeed = estimator.gyro[1];
+            att.yawspeed   = estimator.gyro[2];
+            
+            for(i = 0;i < 4;i++){
+                att.q[i] = estimator.q[i];
+            }
 
-        orb_publish(att_topic,&att,sizeof(att));
-        
-        lt_msleep(2);
+            orb_publish(att_topic,&att,sizeof(att));
+        }else{
+            lsh_printf("[ATT EST]imu data lost\r\n");
+        }
     }
 }
 
