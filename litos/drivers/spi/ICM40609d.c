@@ -1,6 +1,7 @@
 #include "spi.h"
 #include "hal_typedef.h"
 #include "litos.h"
+#include "string.h"
 
 #define ICM_40609D_WHOAMI_VALUE                   0x3B
 
@@ -239,8 +240,6 @@ int icm_40609D_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, 
     if(transferd_size > ICM_FIFO_SIZE){
         transferd_size = ICM_FIFO_SIZE;
     }
-
-    
    
 	if (buffer->int_status & ICM_INT_STATUS_BIT_FIFO_FULL_INT) {
 		icm_40609D_FIFO_reset(dev);
@@ -309,9 +308,15 @@ int icm_40609d_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
     int transferd_size;
     int samples,valided_samples;
     struct imu_config_s *config = (struct imu_config_s *)dev->priv_data;
-	struct imu_fifo_report_s *fifo = (struct imu_fifo_report_s *)buffer;
+	struct imu_report_s *report = (struct imu_report_s *)buffer;
     struct icm_fifo_buffer_s icm_fifo;
     int16_t temp;
+    
+    
+    if(size < sizeof(struct imu_report_s)){
+        return -1;
+    }
+    memset(buffer,0x00,size);
     
     transferd_size = icm_40609D_FIFO_read_count(dev);
     samples = transferd_size / sizeof(struct icm_fifo_packet_s);
@@ -326,28 +331,37 @@ int icm_40609d_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
     for(i = 0;i < samples;i++){
         if((icm_fifo.packets[i].FIFO_Header & 0x68) == 0x68){
             valided_samples++;
+            
+            temp = icm_fifo.packets[i].ACCEL_DATA_X1 << 8 | icm_fifo.packets[i].ACCEL_DATA_X0;
+            report->acc.data[0] += config->acc_scale * (float)(temp);
+            temp = icm_fifo.packets[i].ACCEL_DATA_Y1 << 8 | icm_fifo.packets[i].ACCEL_DATA_Y0;
+            report->acc.data[1] += config->acc_scale * (float)(temp);
+            temp = icm_fifo.packets[i].ACCEL_DATA_Z1 << 8 | icm_fifo.packets[i].ACCEL_DATA_Z0;
+            report->acc.data[2] += config->acc_scale * (float)(temp);
+            temp = icm_fifo.packets[i].GYRO_DATA_X1 << 8 | icm_fifo.packets[i].GYRO_DATA_X0;
+            report->gyro.data[0] += config->acc_scale * (float)(temp);
+            temp = icm_fifo.packets[i].GYRO_DATA_Y1 << 8 | icm_fifo.packets[i].GYRO_DATA_Y0;
+            report->gyro.data[1] += config->acc_scale * (float)(temp);
+            temp = icm_fifo.packets[i].GYRO_DATA_Z1 << 8 | icm_fifo.packets[i].GYRO_DATA_Z0;
+            report->gyro.data[2] += config->acc_scale * (float)(temp);   
+
+            report->acc.temperature += (float)((int8_t)(icm_fifo.packets[i].temperature)) * 0.5f + 25.f;
+        }else{
+            break;
         }
-        
-        temp = icm_fifo.packets[i].ACCEL_DATA_X1 << 8 | icm_fifo.packets[i].ACCEL_DATA_X0;
-        fifo->reports[i].acc.data[0]  = config->acc_scale * (float)(temp);
-        temp = icm_fifo.packets[i].ACCEL_DATA_Y1 << 8 | icm_fifo.packets[i].ACCEL_DATA_Y0;
-        fifo->reports[i].acc.data[1]  = config->acc_scale * (float)(temp);
-        temp = icm_fifo.packets[i].ACCEL_DATA_Z1 << 8 | icm_fifo.packets[i].ACCEL_DATA_Z0;
-        fifo->reports[i].acc.data[2]  = config->acc_scale * (float)(temp);
-        temp = icm_fifo.packets[i].GYRO_DATA_X1 << 8 | icm_fifo.packets[i].GYRO_DATA_X0;
-        fifo->reports[i].gyro.data[0]  = config->acc_scale * (float)(temp);
-        temp = icm_fifo.packets[i].GYRO_DATA_Y1 << 8 | icm_fifo.packets[i].GYRO_DATA_Y0;
-        fifo->reports[i].gyro.data[1]  = config->acc_scale * (float)(temp);
-        temp = icm_fifo.packets[i].GYRO_DATA_Z1 << 8 | icm_fifo.packets[i].GYRO_DATA_Z0;
-        fifo->reports[i].gyro.data[2]  = config->acc_scale * (float)(temp);
-        
-        fifo->reports[i].acc.temperature  = (float)(icm_fifo.packets[i].temperature) * 0.5f + 25.f;
-        fifo->reports[i].gyro.temperature = fifo->reports[i].acc.temperature;
     }
     
-    fifo->samples = valided_samples;
-    
-    return samples * sizeof(struct icm_fifo_packet_s);
+    if(valided_samples > 0){
+        for(i = 0;i < 3; i++){
+            report->acc.data[i]  /= valided_samples;
+            report->gyro.data[i] /= valided_samples;
+        }
+        report->acc.temperature  /= valided_samples;
+        report->gyro.temperature /= valided_samples;
+        return sizeof(struct imu_report_s);
+    }
+
+    return 0;
     
 }
 
@@ -356,7 +370,7 @@ struct imu_config_s  icm40609d_config;
 
 void icm40609d_register(void)
 {
-    icm40609d_spi_dev.port      = 0;
+    icm40609d_spi_dev.port      = 1;
     icm40609d_spi_dev.cs_id     = 1;
     icm40609d_spi_dev.cfg.mode  = LT_SPI_MODE_3 | LT_SPI_MSB;
     icm40609d_spi_dev.cfg.speed = 20000000;

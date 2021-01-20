@@ -629,6 +629,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\param_manager.c</FilePath>
             </File>
+            <File>
+              <FileName>rotation.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\rotation.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

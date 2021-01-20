@@ -7,7 +7,7 @@
 
   <Targets>
     <Target>
-      <TargetName>LitePilot</TargetName>
+      <TargetName>pixhawk</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
       <pArmCC>5060750::V5.06 update 6 (build 750)::.\ARMCC</pArmCC>
@@ -50,7 +50,7 @@
             <InvalidFlash>1</InvalidFlash>
           </TargetStatus>
           <OutputDirectory>.\Objects\</OutputDirectory>
-          <OutputName>LitePilot</OutputName>
+          <OutputName>Pixhawk</OutputName>
           <CreateExecutable>1</CreateExecutable>
           <CreateLib>0</CreateLib>
           <CreateHexFile>0</CreateHexFile>
@@ -337,10 +337,10 @@
             <v6WtE>0</v6WtE>
             <v6Rtti>0</v6Rtti>
             <VariousControls>
-              <MiscControls>--gnu </MiscControls>
+              <MiscControls>--gnu</MiscControls>
               <Define>USE_FULL_LL_DRIVER,STM32F427xx</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\..\litos\bsp\stm32f4xx;..\..\..\litos\drivers;..\..\..\litos\kernel;..\..\..\litos\kernel\freertos\include;..\..\..\litos\library;..\..\..\litos\shell;..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\application;..\libraries;..\..\..\litos\bsp\stm32f4xx</IncludePath>
+              <IncludePath>..\..\..\..\..\litos\kernel;..\..\..\..\..\litos\kernel\freertos\include;..\..\..\..\..\litos\drivers;..\..\..\..\..\litos\shell;..\..\..\..\..\litos\library;..\..\..\..\..\litos\bsp\stm32f4xx;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\application;..\..\..\libraries;..\..\InsBoard2</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -385,49 +385,64 @@
           <GroupName>app</GroupName>
           <Files>
             <File>
-              <FileName>main.c</FileName>
+              <FileName>actuator.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\application\main.c</FilePath>
-            </File>
-            <File>
-              <FileName>param.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\param.c</FilePath>
-            </File>
-            <File>
-              <FileName>mavlink.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\mavlink.c</FilePath>
-            </File>
-            <File>
-              <FileName>monitor.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\monitor.c</FilePath>
-            </File>
-            <File>
-              <FileName>imu.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\imu.c</FilePath>
-            </File>
-            <File>
-              <FileName>baro.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\baro.c</FilePath>
-            </File>
-            <File>
-              <FileName>mag.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\application\mag.c</FilePath>
+              <FilePath>..\..\..\application\actuator.c</FilePath>
             </File>
             <File>
               <FileName>att_est.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\application\att_est.c</FilePath>
+              <FilePath>..\..\..\application\att_est.c</FilePath>
+            </File>
+            <File>
+              <FileName>baro.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\baro.c</FilePath>
+            </File>
+            <File>
+              <FileName>imu.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\imu.c</FilePath>
+            </File>
+            <File>
+              <FileName>mag.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\mag.c</FilePath>
+            </File>
+            <File>
+              <FileName>main.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\main.c</FilePath>
+            </File>
+            <File>
+              <FileName>manual.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\manual.c</FilePath>
+            </File>
+            <File>
+              <FileName>mavlink.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\mavlink.c</FilePath>
+            </File>
+            <File>
+              <FileName>mavlink_stream.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\mavlink_stream.c</FilePath>
+            </File>
+            <File>
+              <FileName>monitor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\monitor.c</FilePath>
+            </File>
+            <File>
+              <FileName>param.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\param.c</FilePath>
             </File>
             <File>
               <FileName>board.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Boards\InsBoard2\board.c</FilePath>
+              <FilePath>..\board.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -437,32 +452,32 @@
             <File>
               <FileName>ipc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\ipc.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\ipc.c</FilePath>
             </File>
             <File>
               <FileName>irq.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\irq.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\irq.c</FilePath>
             </File>
             <File>
               <FileName>litos.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\litos.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\litos.c</FilePath>
             </File>
             <File>
               <FileName>mm.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\mm.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\mm.c</FilePath>
             </File>
             <File>
               <FileName>thread.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\thread.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\thread.c</FilePath>
             </File>
             <File>
               <FileName>uorb.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\uorb.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\uorb.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -472,42 +487,47 @@
             <File>
               <FileName>croutine.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\croutine.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\croutine.c</FilePath>
             </File>
             <File>
               <FileName>event_groups.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\event_groups.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\event_groups.c</FilePath>
             </File>
             <File>
               <FileName>list.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\list.c</FilePath>
-            </File>
-            <File>
-              <FileName>tasks.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\tasks.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\list.c</FilePath>
             </File>
             <File>
               <FileName>queue.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\queue.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\queue.c</FilePath>
+            </File>
+            <File>
+              <FileName>stream_buffer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\stream_buffer.c</FilePath>
+            </File>
+            <File>
+              <FileName>tasks.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\tasks.c</FilePath>
             </File>
             <File>
               <FileName>timers.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\timers.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\timers.c</FilePath>
             </File>
             <File>
               <FileName>port.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F\port.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F\port.c</FilePath>
             </File>
             <File>
               <FileName>heap_4.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\kernel\freertos\portable\MemMang\heap_4.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\kernel\freertos\portable\MemMang\heap_4.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -515,74 +535,69 @@
           <GroupName>drivers</GroupName>
           <Files>
             <File>
-              <FileName>drv_serial_stm32f4xx.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_serial_stm32f4xx.c</FilePath>
-            </File>
-            <File>
-              <FileName>drv_i2c_stm32f4xx.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_i2c_stm32f4xx.c</FilePath>
-            </File>
-            <File>
-              <FileName>drv_spi_stm32f4xx.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\drv_spi_stm32f4xx.c</FilePath>
-            </File>
-            <File>
-              <FileName>lsm303d.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\spi\lsm303d.c</FilePath>
-            </File>
-            <File>
-              <FileName>ist8310.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\i2c\ist8310.c</FilePath>
-            </File>
-            <File>
-              <FileName>hrtimer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\hrtimer.c</FilePath>
-            </File>
-            <File>
-              <FileName>ICM40609d.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\spi\ICM40609d.c</FilePath>
-            </File>
-            <File>
-              <FileName>spl06.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\spi\spl06.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>hal</GroupName>
-          <Files>
-            <File>
-              <FileName>ringbuffer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\ringbuffer.c</FilePath>
-            </File>
-            <File>
               <FileName>device.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\device.c</FilePath>
-            </File>
-            <File>
-              <FileName>serial.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\serial.c</FilePath>
-            </File>
-            <File>
-              <FileName>spi.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\spi.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\drivers\device.c</FilePath>
             </File>
             <File>
               <FileName>i2c.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\drivers\i2c.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\drivers\i2c.c</FilePath>
+            </File>
+            <File>
+              <FileName>serial.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\serial.c</FilePath>
+            </File>
+            <File>
+              <FileName>spi.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\spi.c</FilePath>
+            </File>
+            <File>
+              <FileName>ringbuffer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\ringbuffer.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_i2c_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\drv_i2c_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_pwm_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\drv_pwm_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_serial_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\drv_serial_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_spi_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\drv_spi_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>hrtimer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\hrtimer.c</FilePath>
+            </File>
+            <File>
+              <FileName>mpu6000.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\spi\mpu6000.c</FilePath>
+            </File>
+            <File>
+              <FileName>lsm303d.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\spi\lsm303d.c</FilePath>
+            </File>
+            <File>
+              <FileName>ist8310.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\i2c\ist8310.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -592,12 +607,12 @@
             <File>
               <FileName>lsh.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\shell\lsh.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\shell\lsh.c</FilePath>
             </File>
             <File>
               <FileName>lsh_cmd.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\shell\lsh_cmd.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\shell\lsh_cmd.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -607,7 +622,12 @@
             <File>
               <FileName>ahrs.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\library\ahrs.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\library\ahrs.c</FilePath>
+            </File>
+            <File>
+              <FileName>param_manager.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\param_manager.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -615,109 +635,104 @@
           <GroupName>bsp</GroupName>
           <Files>
             <File>
+              <FileName>system_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\system_stm32f4xx.c</FilePath>
+            </File>
+            <File>
               <FileName>stm32f4xx_ll_adc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_adc.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_adc.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_crc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_crc.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_crc.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_dac.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dac.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dac.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_dma.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dma.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dma.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_dma2d.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dma2d.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_dma2d.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_exti.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_exti.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_exti.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_ll_fmpi2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_fmpi2c.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_gpio.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_gpio.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_gpio.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_i2c.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_i2c.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_i2c.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_lptim.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_lptim.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_lptim.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_pwr.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_pwr.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_pwr.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_rcc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rcc.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rcc.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_rng.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rng.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rng.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_rtc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rtc.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_rtc.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_spi.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_spi.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_spi.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_tim.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_tim.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_tim.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_usart.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_usart.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_usart.c</FilePath>
             </File>
             <File>
               <FileName>stm32f4xx_ll_utils.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_utils.c</FilePath>
-            </File>
-            <File>
-              <FileName>system_stm32f4xx.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\system_stm32f4xx.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\src\stm32f4xx_ll_utils.c</FilePath>
             </File>
             <File>
               <FileName>startup_stm32f427xx.s</FileName>
               <FileType>2</FileType>
-              <FilePath>..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>app/lib</GroupName>
-          <Files>
-            <File>
-              <FileName>param_manager.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\libraries\param_manager.c</FilePath>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s</FilePath>
             </File>
           </Files>
         </Group>

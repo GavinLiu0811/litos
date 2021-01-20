@@ -250,7 +250,7 @@ void board_initialize(void)
     stm32f4xx_spi1.mosi       = &stm32f4xx_spi1_mosi, 
     stm32f4xx_spi1.miso       = &stm32f4xx_spi1_miso,
     stm32f4xx_spi1.sck        = &stm32f4xx_spi1_sck, 
-    stm32f4xx_spi_register(0,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
+    stm32f4xx_spi_register(1,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
     spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
     
     stm32f4xx_i2c1.scl        = &stm32f4xx_i2c1_scl;

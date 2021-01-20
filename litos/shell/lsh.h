@@ -77,8 +77,8 @@ typedef struct {
 
 typedef struct {
     char line[LSH_STRING_MAX];
-    unsigned char line_length;
-    unsigned char line_curpos;
+    unsigned int line_length;
+    unsigned int line_curpos;
     lsh_input_state state;
     syscall  *lsh_cmd_list_begin;
     syscall  *lsh_cmd_list_end;
@@ -87,8 +87,9 @@ typedef struct {
 	void (*kprintf)(const char *fmt, ...);
 #if LSH_HISTORY_ENABLE
     char history[LSH_HISTORY_DEPTH][LSH_STRING_MAX];
-    unsigned int history_cursor;
-    unsigned int history_count;
+    unsigned int history_curpos;
+    unsigned int history_wpos;
+    unsigned int history_rpos;
 #endif
     
 #ifdef LSH_USING_RT_THREAD

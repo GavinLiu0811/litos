@@ -145,6 +145,7 @@ void manual_thread(void *argv)
                 }
             }
         }
+        lt_msleep(10);
     }
 }
 

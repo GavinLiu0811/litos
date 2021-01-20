@@ -22,6 +22,7 @@
 #include "lsh_cmd.h"
 #include "stdio.h"
 #include "string.h"
+#include "stdbool.h"
 #include "stdarg.h"
 #include "board.h"
 
@@ -137,7 +138,7 @@ void lt_lsh_set_console(lsh *_shell,char* device)
         }
         _shell->console_fd = new_device;
         
-        cfg.buad_rate = 115200;
+        cfg.buad_rate = 460800;
         lt_dev_ioctl(_shell->console_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
     }else{
 		/* console device not not found */
@@ -187,7 +188,8 @@ void lsh_init(lsh *_shell)
     for(i = 0;i < LSH_HISTORY_DEPTH;i++)
         for(j = 0;j < LSH_STRING_MAX;j++)
             _shell->history[i][j] = '\0';
-    _shell->history_cursor = 0;
+    _shell->history_wpos = 0;
+    _shell->history_rpos = 0;
 #endif    
     
 #ifdef LSH_USING_RT_THREAD
@@ -272,11 +274,10 @@ int lsh_parse_char(lsh *_shell,char ch)
                     }
                     
                 }
-            }else if(ch == '\t')   /* handle tab key */
-            {
+            }else if(ch == '\t'){   /* handle tab key */
                 lsh_auto_complete(_shell,_shell->line);
             }else{      /* normal ch */
-                if(_shell->line_length > _shell->line_curpos)
+                if((_shell->line_length > _shell->line_curpos) && (_shell->line_length < LSH_STRING_MAX - 3))
                 {
                     for(i=_shell->line_length;i>_shell->line_curpos;i--)
                         _shell->line[i] = _shell->line[i-1];
@@ -287,10 +288,12 @@ int lsh_parse_char(lsh *_shell,char ch)
                     _shell->line_length++;
                     _shell->line_curpos++;
                 }else{
-                    _shell->line[_shell->line_curpos] = ch;
-                    _shell->kprintf("%c",ch);
-                    _shell->line_curpos++;
-                    _shell->line_length++;
+                    if((_shell->line_length < LSH_STRING_MAX - 2) && (_shell->line_curpos < LSH_STRING_MAX - 2)){
+                        _shell->line[_shell->line_curpos] = ch;
+                        _shell->kprintf("%c",ch);
+                        _shell->line_curpos++;
+                        _shell->line_length++;
+                    }
                 } 
             }
             break;
@@ -520,42 +523,62 @@ int lsh_exec(lsh *_shell,char* cmd,unsigned char len)
 
 int lsh_push_history(lsh *_shell)
 {
-    strcpy(_shell->history[_shell->history_count % LSH_HISTORY_DEPTH],_shell->line);
-    _shell->history_count++;
-    _shell->history_cursor =  _shell->history_count;
+    strncpy(_shell->history[_shell->history_wpos % LSH_HISTORY_DEPTH],_shell->line,LSH_STRING_MAX);
+    _shell->history_wpos++;
+    
+    if(_shell->history_wpos > LSH_HISTORY_DEPTH * 1000){
+       _shell->history_wpos -= LSH_HISTORY_DEPTH * 1000;
+    }
+    _shell->history_curpos = _shell->history_wpos;
     return 0;
 }
 
 int lsh_history_move_back(lsh *_shell)
 {
-    if(_shell->history_count > LSH_HISTORY_DEPTH){
-        if(_shell->history_cursor > (_shell->history_count - LSH_HISTORY_DEPTH )){
-            _shell->history_cursor--;
+    bool line_changed = false;
+    if(_shell->history_wpos > LSH_HISTORY_DEPTH){
+        if(_shell->history_curpos > (_shell->history_wpos - LSH_HISTORY_DEPTH )){
+            _shell->history_curpos--;
+            line_changed = true;
         }
     }else{
-        if(_shell->history_cursor > 0){
-            _shell->history_cursor--;
+        if(_shell->history_curpos > 0){
+            _shell->history_curpos--;
+            line_changed = true;
         }
     }
-    strcpy(_shell->line,_shell->history[_shell->history_cursor % LSH_HISTORY_DEPTH]);
-    _shell->kprintf("\033[2K\r");
-    _shell->kprintf("%s%s",LSH_PROMPT,_shell->line);
-    _shell->line_length = strlen(_shell->line);
-    _shell->line_curpos = strlen(_shell->line);
+    
+    if(line_changed){
+        strncpy(_shell->line,_shell->history[_shell->history_curpos % LSH_HISTORY_DEPTH],LSH_STRING_MAX);
+        _shell->kprintf("\033[2K\r");
+        _shell->kprintf("%s%s",LSH_PROMPT,_shell->line);
+        _shell->line_length = strlen(_shell->line);
+        if(_shell->line_length > LSH_STRING_MAX - 2){
+            _shell->line_length = LSH_STRING_MAX - 2;
+        }
+        _shell->line_curpos = _shell->line_length;
+    }
     return 0;
 }
 
 int lsh_history_move_forward(lsh *_shell)
 {
-    _shell->history_cursor++;
-    if(_shell->history_cursor > _shell->history_count){
-        _shell->history_cursor = _shell->history_count;
+    bool line_changed = false;
+    if(_shell->history_curpos < _shell->history_wpos){
+        _shell->history_curpos++;
+        line_changed = true;
     }  
-    strcpy(_shell->line,_shell->history[(_shell->history_cursor) % LSH_HISTORY_DEPTH]);
-    _shell->kprintf("\033[2K\r");
-    _shell->kprintf("%s%s",LSH_PROMPT,_shell->line);
-    _shell->line_length = strlen(_shell->line);
-    _shell->line_curpos = strlen(_shell->line);
+    
+    if(line_changed){
+        strncpy(_shell->line,_shell->history[_shell->history_curpos % LSH_HISTORY_DEPTH],LSH_STRING_MAX);
+        _shell->kprintf("\033[2K\r");
+        _shell->kprintf("%s%s",LSH_PROMPT,_shell->line);
+        _shell->line_length = strlen(_shell->line);
+        if(_shell->line_length > LSH_STRING_MAX - 2){
+            _shell->line_length = LSH_STRING_MAX - 2;
+        }
+        _shell->line_curpos = _shell->line_length;
+    }
     return 0;
 }
 
@@ -563,13 +586,13 @@ void lsh_printf(const char *fmt, ...)
 {
     va_list args;
     unsigned int length;
-    char buff[128];
+    char buff[256];
 
     va_start(args, fmt);
     
     length = vsprintf(buff, fmt, args);
-    if (length > 127)
-        length = 127;
+    if (length > 255)
+        length = 255;
     lsh_put_string_to_console(&default_shell,buff,length);
 
     va_end(args);

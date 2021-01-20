@@ -7,44 +7,77 @@
 #include "imu.h"
 #include "uorb.h"
 #include "hrtimer.h"
+#include "rotation.h"
+
+struct imu_device_s{
+    char *name;
+    enum Rotation rotation;
+};
+
+
 
 void imu_thread(void *argv)
 {
     int i;
-    int _imu_fd;
+    int _imu_fd = -1;
     struct imu_report_s imu_report;
     struct imu_data_s   imu_data;
+    
+    struct imu_device_s imu_list[] = {
+        {"icm40607",ROTATION_NONE},
+        {"mpu6000",ROTATION_NONE},
+        {"mpu9250",ROTATION_NONE},
+        {"icm40609d",ROTATION_NONE},
+    };
+    
     
     orb_topic_t imu_topic;
     
     imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
     
-    _imu_fd = lt_dev_open((char *)"imu0",O_RDONLY);
+    for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
+        _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
+        if(_imu_fd > -1){
+            lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
+            break;
+        }
+    }
     
+
     if(_imu_fd < 0){
-        lsh_printf("imu0 can not found\r\n");
-    }else{
-        lsh_printf("imu0 found\r\n");
+        lsh_printf("[IMU]Can't found any imu device\r\n");
     }
     
     while(1){
-        if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
-            for(i = 0;i < 3;i++){
-                imu_data.acc[i]  = imu_report.acc.data[i];
-                imu_data.gyro[i] = imu_report.gyro.data[i];
+        if(_imu_fd > -1){
+            if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
+                for(i = 0;i < 3;i++){
+                    imu_data.acc[i]  = imu_report.acc.data[i];
+                    imu_data.gyro[i] = imu_report.gyro.data[i];
+                }
+                imu_data.temperature = imu_report.acc.temperature;
+                imu_data.timestamp   = hrtimer_get_us();
+                orb_publish(imu_topic,&imu_data,sizeof(imu_data));
             }
-            imu_data.temperature = imu_report.acc.temperature;
-            imu_data.timestamp   = hrtimer_get_us();
-            orb_publish(imu_topic,&imu_data,sizeof(imu_data));
+            
+            lt_msleep(2);
+        }else{
+            for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
+                _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
+                if(_imu_fd > -1){
+                    lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
+                    break;
+                }
+                lt_msleep(100);
+            }
+            lt_sleep(5);
         }
-        
-        lt_msleep(2);
     }
 }
 
 void imu_start(void)
 {
-    lt_thread_create(imu_thread,(char *)"IMU",256,NULL,20);
+    lt_thread_create(imu_thread,(char *)"IMU",1024,NULL,20);
 }
 
 int imu_main(int argc,char *argv[])

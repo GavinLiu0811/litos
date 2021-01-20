@@ -44,7 +44,7 @@ void application_initialize(void *param)
     orb_init();
     
 	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
-            NULL, 1);
+            NULL, 20);
     lt_sleep(1);
     
     imu_start();

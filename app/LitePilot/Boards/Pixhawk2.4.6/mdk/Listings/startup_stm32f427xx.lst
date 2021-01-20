@@ -46,22 +46,22 @@ ARM Macro Assembler    Page 1
    28 00000000         ;   <o> Stack Size (in Bytes) <0x0-0xFFFFFFFF:8>
    29 00000000         ; </h>
    30 00000000         
-   31 00000000 00000400 
+   31 00000000 00001000 
                        Stack_Size
-                               EQU              0x00000400
+                               EQU              0x00001000
    32 00000000         
    33 00000000                 AREA             STACK, NOINIT, READWRITE, ALIGN
 =3
    34 00000000         Stack_Mem
                                SPACE            Stack_Size
-   35 00000400         __initial_sp
-   36 00000400         
-   37 00000400         
-   38 00000400         ; <h> Heap Configuration
-   39 00000400         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
-   40 00000400         ; </h>
-   41 00000400         
-   42 00000400 00000200 
+   35 00001000         __initial_sp
+   36 00001000         
+   37 00001000         
+   38 00001000         ; <h> Heap Configuration
+   39 00001000         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
+   40 00001000         ; </h>
+   41 00001000         
+   42 00001000 00001000 
                        Heap_Size
 
 
@@ -69,21 +69,21 @@ ARM Macro Assembler    Page 1
 ARM Macro Assembler    Page 2 
 
 
-                               EQU              0x00000200
-   43 00000400         
-   44 00000400                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
+                               EQU              0x00001000
+   43 00001000         
+   44 00001000                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
 3
    45 00000000         __heap_base
    46 00000000         Heap_Mem
                                SPACE            Heap_Size
-   47 00000200         __heap_limit
-   48 00000200         
-   49 00000200                 PRESERVE8
-   50 00000200                 THUMB
-   51 00000200         
-   52 00000200         
-   53 00000200         ; Vector Table Mapped to Address 0 at Reset
-   54 00000200                 AREA             RESET, DATA, READONLY
+   47 00001000         __heap_limit
+   48 00001000         
+   49 00001000                 PRESERVE8
+   50 00001000                 THUMB
+   51 00001000         
+   52 00001000         
+   53 00001000         ; Vector Table Mapped to Address 0 at Reset
+   54 00001000                 AREA             RESET, DATA, READONLY
    55 00000000                 EXPORT           __Vectors
    56 00000000                 EXPORT           __Vectors_End
    57 00000000                 EXPORT           __Vectors_Size
@@ -872,16 +872,16 @@ ARM Macro Assembler    Page 14
               00000000 
               00000000 
               00000000 
-              00000400 
-              00000200 
+              00001000 
+              00001000 
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp.sp --apcs=
 interwork --depend=.\objects\startup_stm32f427xx.d -o.\objects\startup_stm32f42
 7xx.o -IC:\Users\insta360\AppData\Local\Arm\Packs\Keil\STM32F4xx_DFP\2.14.0\Dri
 vers\CMSIS\Device\ST\STM32F4xx\Include -IC:\Keil_v5\ARM\CMSIS\Include --predefi
 ne="__UVISION_VERSION SETA 531" --predefine="STM32F427xx SETA 1" --list=.\listi
-ngs\startup_stm32f427xx.lst ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\
-STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+ngs\startup_stm32f427xx.lst ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Devi
+ce\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -892,8 +892,8 @@ STACK 00000000
 
 Symbol: STACK
    Definitions
-      At line 33 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 33 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: STACK unused
@@ -901,23 +901,23 @@ Stack_Mem 00000000
 
 Symbol: Stack_Mem
    Definitions
-      At line 34 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 34 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 433 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 435 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 433 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 435 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
-__initial_sp 00000400
+__initial_sp 00001000
 
 Symbol: __initial_sp
    Definitions
-      At line 35 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 35 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 59 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 59 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 Comment: __initial_sp used once
 3 symbols
 
@@ -930,8 +930,8 @@ HEAP 00000000
 
 Symbol: HEAP
    Definitions
-      At line 44 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 44 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: HEAP unused
@@ -939,29 +939,29 @@ Heap_Mem 00000000
 
 Symbol: Heap_Mem
    Definitions
-      At line 46 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 46 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 432 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 434 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 432 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 434 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 __heap_base 00000000
 
 Symbol: __heap_base
    Definitions
-      At line 45 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 45 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: __heap_base unused
-__heap_limit 00000200
+__heap_limit 00001000
 
 Symbol: __heap_limit
    Definitions
-      At line 47 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 47 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: __heap_limit unused
@@ -976,8 +976,8 @@ RESET 00000000
 
 Symbol: RESET
    Definitions
-      At line 54 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 54 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: RESET unused
@@ -985,25 +985,25 @@ __Vectors 00000000
 
 Symbol: __Vectors
    Definitions
-      At line 59 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 59 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 55 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 171 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 55 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 171 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 __Vectors_End 000001AC
 
 Symbol: __Vectors_End
    Definitions
-      At line 169 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 169 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 56 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 171 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 56 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 171 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 3 symbols
 
@@ -1016,8 +1016,8 @@ Relocatable symbols
 
 Symbol: .text
    Definitions
-      At line 173 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 173 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: .text unused
@@ -1025,49 +1025,49 @@ ADC_IRQHandler 0000001A
 
 Symbol: ADC_IRQHandler
    Definitions
-      At line 340 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 340 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 95 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 251 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 95 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 251 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 BusFault_Handler 0000000E
 
 Symbol: BusFault_Handler
    Definitions
-      At line 204 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 204 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 64 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 205 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 64 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 205 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN1_RX0_IRQHandler 0000001A
 
 Symbol: CAN1_RX0_IRQHandler
    Definitions
-      At line 342 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 342 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 97 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 253 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 97 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 253 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN1_RX1_IRQHandler 0000001A
 
 Symbol: CAN1_RX1_IRQHandler
    Definitions
-      At line 343 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 343 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 98 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 254 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 98 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 254 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN1_SCE_IRQHandler 0000001A
 
@@ -1079,61 +1079,61 @@ Relocatable symbols
 
 Symbol: CAN1_SCE_IRQHandler
    Definitions
-      At line 344 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 344 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 99 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 255 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 99 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 255 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN1_TX_IRQHandler 0000001A
 
 Symbol: CAN1_TX_IRQHandler
    Definitions
-      At line 341 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 341 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 96 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 252 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 96 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 252 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN2_RX0_IRQHandler 0000001A
 
 Symbol: CAN2_RX0_IRQHandler
    Definitions
-      At line 386 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 386 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 141 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 297 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 141 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 297 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN2_RX1_IRQHandler 0000001A
 
 Symbol: CAN2_RX1_IRQHandler
    Definitions
-      At line 387 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 387 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 142 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 298 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 142 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 298 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN2_SCE_IRQHandler 0000001A
 
 Symbol: CAN2_SCE_IRQHandler
    Definitions
-      At line 388 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 388 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 143 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 299 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 143 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 299 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 CAN2_TX_IRQHandler 0000001A
 
@@ -1145,61 +1145,61 @@ Relocatable symbols
 
 Symbol: CAN2_TX_IRQHandler
    Definitions
-      At line 385 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 385 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 140 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 296 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 140 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 296 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DCMI_IRQHandler 0000001A
 
 Symbol: DCMI_IRQHandler
    Definitions
-      At line 400 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 400 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 155 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 311 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 155 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 311 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream0_IRQHandler 0000001A
 
 Symbol: DMA1_Stream0_IRQHandler
    Definitions
-      At line 333 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 333 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 88 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 244 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 88 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 244 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream1_IRQHandler 0000001A
 
 Symbol: DMA1_Stream1_IRQHandler
    Definitions
-      At line 334 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 334 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 89 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 245 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 89 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 245 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream2_IRQHandler 0000001A
 
 Symbol: DMA1_Stream2_IRQHandler
    Definitions
-      At line 335 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 335 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 90 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 246 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 90 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 246 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -1211,61 +1211,61 @@ DMA1_Stream3_IRQHandler 0000001A
 
 Symbol: DMA1_Stream3_IRQHandler
    Definitions
-      At line 336 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 336 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 91 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 247 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 91 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 247 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream4_IRQHandler 0000001A
 
 Symbol: DMA1_Stream4_IRQHandler
    Definitions
-      At line 337 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 337 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 92 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 248 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 92 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 248 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream5_IRQHandler 0000001A
 
 Symbol: DMA1_Stream5_IRQHandler
    Definitions
-      At line 338 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 338 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 93 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 249 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 93 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 249 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream6_IRQHandler 0000001A
 
 Symbol: DMA1_Stream6_IRQHandler
    Definitions
-      At line 339 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 339 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 94 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 250 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 94 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 250 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA1_Stream7_IRQHandler 0000001A
 
 Symbol: DMA1_Stream7_IRQHandler
    Definitions
-      At line 369 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 369 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 124 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 280 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 124 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 280 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -1277,140 +1277,140 @@ DMA2D_IRQHandler 0000001A
 
 Symbol: DMA2D_IRQHandler
    Definitions
-      At line 409 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 409 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 167 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 320 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 167 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 320 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream0_IRQHandler 0000001A
 
 Symbol: DMA2_Stream0_IRQHandler
    Definitions
-      At line 378 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 378 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 133 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 289 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 133 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 289 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream1_IRQHandler 0000001A
 
 Symbol: DMA2_Stream1_IRQHandler
    Definitions
-      At line 379 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 379 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 134 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 290 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 134 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 290 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream2_IRQHandler 0000001A
 
 Symbol: DMA2_Stream2_IRQHandler
    Definitions
-      At line 380 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 380 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 135 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 291 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 135 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 291 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream3_IRQHandler 0000001A
 
 Symbol: DMA2_Stream3_IRQHandler
    Definitions
-      At line 381 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 381 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 136 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 292 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
+      At line 136 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 292 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
 
 
 
 ARM Macro Assembler    Page 6 Alphabetic symbol ordering
 Relocatable symbols
 
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream4_IRQHandler 0000001A
 
 Symbol: DMA2_Stream4_IRQHandler
    Definitions
-      At line 382 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 382 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 137 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 293 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 137 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 293 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream5_IRQHandler 0000001A
 
 Symbol: DMA2_Stream5_IRQHandler
    Definitions
-      At line 390 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 390 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 145 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 301 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 145 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 301 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream6_IRQHandler 0000001A
 
 Symbol: DMA2_Stream6_IRQHandler
    Definitions
-      At line 391 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 391 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 146 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 302 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 146 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 302 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DMA2_Stream7_IRQHandler 0000001A
 
 Symbol: DMA2_Stream7_IRQHandler
    Definitions
-      At line 392 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 392 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 147 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 303 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 147 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 303 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 DebugMon_Handler 00000014
 
 Symbol: DebugMon_Handler
    Definitions
-      At line 218 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 218 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 71 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 71 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
 ARM Macro Assembler    Page 7 Alphabetic symbol ordering
 Relocatable symbols
 
-      At line 219 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 219 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 Default_Handler 0000001A
 
 Symbol: Default_Handler
    Definitions
-      At line 231 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 231 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: Default_Handler unused
@@ -1418,49 +1418,49 @@ ETH_IRQHandler 0000001A
 
 Symbol: ETH_IRQHandler
    Definitions
-      At line 383 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 383 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 138 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 294 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 138 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 294 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 ETH_WKUP_IRQHandler 0000001A
 
 Symbol: ETH_WKUP_IRQHandler
    Definitions
-      At line 384 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 384 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 139 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 295 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 139 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 295 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI0_IRQHandler 0000001A
 
 Symbol: EXTI0_IRQHandler
    Definitions
-      At line 328 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 328 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 83 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 239 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 83 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 239 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI15_10_IRQHandler 0000001A
 
 Symbol: EXTI15_10_IRQHandler
    Definitions
-      At line 362 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 362 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 117 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 273 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 117 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 273 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -1472,254 +1472,254 @@ EXTI1_IRQHandler 0000001A
 
 Symbol: EXTI1_IRQHandler
    Definitions
-      At line 329 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 329 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 84 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 240 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 84 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 240 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI2_IRQHandler 0000001A
 
 Symbol: EXTI2_IRQHandler
    Definitions
-      At line 330 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 330 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 85 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 241 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 85 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 241 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI3_IRQHandler 0000001A
 
 Symbol: EXTI3_IRQHandler
    Definitions
-      At line 331 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 331 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 86 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 242 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 86 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 242 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI4_IRQHandler 0000001A
 
 Symbol: EXTI4_IRQHandler
    Definitions
-      At line 332 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 332 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 87 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 243 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 87 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 243 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 EXTI9_5_IRQHandler 0000001A
 
 Symbol: EXTI9_5_IRQHandler
    Definitions
-      At line 345 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 345 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 100 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 256 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
+      At line 100 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 256 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
 
 
 
 ARM Macro Assembler    Page 9 Alphabetic symbol ordering
 Relocatable symbols
 
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 FLASH_IRQHandler 0000001A
 
 Symbol: FLASH_IRQHandler
    Definitions
-      At line 326 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 326 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 81 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 237 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 81 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 237 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 FMC_IRQHandler 0000001A
 
 Symbol: FMC_IRQHandler
    Definitions
-      At line 370 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 370 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 125 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 281 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 125 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 281 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 FPU_IRQHandler 0000001A
 
 Symbol: FPU_IRQHandler
    Definitions
-      At line 402 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 402 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 158 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 313 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 158 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 313 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 HASH_RNG_IRQHandler 0000001A
 
 Symbol: HASH_RNG_IRQHandler
    Definitions
-      At line 401 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 401 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 157 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 312 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 157 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 312 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 HardFault_Handler 0000000A
 
 Symbol: HardFault_Handler
    Definitions
-      At line 194 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 194 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 62 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 62 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
 ARM Macro Assembler    Page 10 Alphabetic symbol ordering
 Relocatable symbols
 
-      At line 195 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 195 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C1_ER_IRQHandler 0000001A
 
 Symbol: I2C1_ER_IRQHandler
    Definitions
-      At line 354 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 354 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 109 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 265 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 109 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 265 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C1_EV_IRQHandler 0000001A
 
 Symbol: I2C1_EV_IRQHandler
    Definitions
-      At line 353 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 353 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 108 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 264 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 108 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 264 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C2_ER_IRQHandler 0000001A
 
 Symbol: I2C2_ER_IRQHandler
    Definitions
-      At line 356 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 356 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 111 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 267 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 111 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 267 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C2_EV_IRQHandler 0000001A
 
 Symbol: I2C2_EV_IRQHandler
    Definitions
-      At line 355 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 355 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 110 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 266 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 110 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 266 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C3_ER_IRQHandler 0000001A
 
 Symbol: I2C3_ER_IRQHandler
    Definitions
-      At line 395 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 395 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 150 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
+      At line 150 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
 
 
 
 ARM Macro Assembler    Page 11 Alphabetic symbol ordering
 Relocatable symbols
 
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 306 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 306 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 I2C3_EV_IRQHandler 0000001A
 
 Symbol: I2C3_EV_IRQHandler
    Definitions
-      At line 394 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 394 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 149 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 305 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 149 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 305 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 MemManage_Handler 0000000C
 
 Symbol: MemManage_Handler
    Definitions
-      At line 199 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 199 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 63 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 200 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 63 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 200 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 NMI_Handler 00000008
 
 Symbol: NMI_Handler
    Definitions
-      At line 189 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 189 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 61 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 190 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 61 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 190 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_FS_IRQHandler 0000001A
 
 Symbol: OTG_FS_IRQHandler
    Definitions
-      At line 389 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 389 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 144 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 300 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 144 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 300 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_FS_WKUP_IRQHandler 0000001A
 
 Symbol: OTG_FS_WKUP_IRQHandler
    Definitions
-      At line 364 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 364 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
 
 
@@ -1727,65 +1727,65 @@ M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 ARM Macro Assembler    Page 12 Alphabetic symbol ordering
 Relocatable symbols
 
-      At line 119 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 275 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 119 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 275 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_HS_EP1_IN_IRQHandler 0000001A
 
 Symbol: OTG_HS_EP1_IN_IRQHandler
    Definitions
-      At line 397 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 397 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 152 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 308 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 152 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 308 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_HS_EP1_OUT_IRQHandler 0000001A
 
 Symbol: OTG_HS_EP1_OUT_IRQHandler
    Definitions
-      At line 396 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 396 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 151 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 307 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 151 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 307 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_HS_IRQHandler 0000001A
 
 Symbol: OTG_HS_IRQHandler
    Definitions
-      At line 399 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 399 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 154 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 310 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 154 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 310 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 OTG_HS_WKUP_IRQHandler 0000001A
 
 Symbol: OTG_HS_WKUP_IRQHandler
    Definitions
-      At line 398 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 398 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 153 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 309 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 153 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 309 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 PVD_IRQHandler 0000001A
 
 Symbol: PVD_IRQHandler
    Definitions
-      At line 323 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 323 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -1793,124 +1793,124 @@ ARM Macro Assembler    Page 13 Alphabetic symbol ordering
 Relocatable symbols
 
    Uses
-      At line 78 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 234 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 78 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 234 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 PendSV_Handler 00000016
 
 Symbol: PendSV_Handler
    Definitions
-      At line 222 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 222 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 73 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 223 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 73 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 223 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 RCC_IRQHandler 0000001A
 
 Symbol: RCC_IRQHandler
    Definitions
-      At line 327 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 327 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 82 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 238 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 82 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 238 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 RTC_Alarm_IRQHandler 0000001A
 
 Symbol: RTC_Alarm_IRQHandler
    Definitions
-      At line 363 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 363 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 118 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 274 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 118 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 274 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 RTC_WKUP_IRQHandler 0000001A
 
 Symbol: RTC_WKUP_IRQHandler
    Definitions
-      At line 325 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 325 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 80 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 236 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 80 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 236 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 Reset_Handler 00000000
 
 Symbol: Reset_Handler
    Definitions
-      At line 176 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
+      At line 176 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
 
 
 
 ARM Macro Assembler    Page 14 Alphabetic symbol ordering
 Relocatable symbols
 
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 60 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 177 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 60 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 177 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SAI1_IRQHandler 0000001A
 
 Symbol: SAI1_IRQHandler
    Definitions
-      At line 408 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 408 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 164 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 319 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 164 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 319 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SDIO_IRQHandler 0000001A
 
 Symbol: SDIO_IRQHandler
    Definitions
-      At line 371 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 371 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 126 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 282 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 126 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 282 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI1_IRQHandler 0000001A
 
 Symbol: SPI1_IRQHandler
    Definitions
-      At line 357 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 357 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 112 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 268 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 112 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 268 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI2_IRQHandler 0000001A
 
 Symbol: SPI2_IRQHandler
    Definitions
-      At line 358 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 358 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 113 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 269 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 113 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 269 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI3_IRQHandler 0000001A
 
@@ -1922,61 +1922,61 @@ Symbol: SPI3_IRQHandler
 ARM Macro Assembler    Page 15 Alphabetic symbol ordering
 Relocatable symbols
 
-      At line 373 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 373 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 128 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 284 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 128 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 284 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI4_IRQHandler 0000001A
 
 Symbol: SPI4_IRQHandler
    Definitions
-      At line 405 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 405 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 161 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 316 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 161 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 316 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI5_IRQHandler 0000001A
 
 Symbol: SPI5_IRQHandler
    Definitions
-      At line 406 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 406 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 162 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 317 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 162 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 317 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SPI6_IRQHandler 0000001A
 
 Symbol: SPI6_IRQHandler
    Definitions
-      At line 407 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 407 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 163 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 318 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 163 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 318 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SVC_Handler 00000012
 
 Symbol: SVC_Handler
    Definitions
-      At line 213 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 213 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 70 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 214 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 70 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 214 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 SysTick_Handler 00000018
 
@@ -1988,61 +1988,61 @@ ARM Macro Assembler    Page 16 Alphabetic symbol ordering
 Relocatable symbols
 
    Definitions
-      At line 226 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 226 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 74 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 227 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 74 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 227 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TAMP_STAMP_IRQHandler 0000001A
 
 Symbol: TAMP_STAMP_IRQHandler
    Definitions
-      At line 324 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 324 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 79 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 235 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 79 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 235 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM1_BRK_TIM9_IRQHandler 0000001A
 
 Symbol: TIM1_BRK_TIM9_IRQHandler
    Definitions
-      At line 346 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 346 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 101 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 257 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 101 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 257 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM1_CC_IRQHandler 0000001A
 
 Symbol: TIM1_CC_IRQHandler
    Definitions
-      At line 349 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 349 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 104 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 260 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 104 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 260 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM1_TRG_COM_TIM11_IRQHandler 0000001A
 
 Symbol: TIM1_TRG_COM_TIM11_IRQHandler
    Definitions
-      At line 348 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 348 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 103 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 259 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 103 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 259 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM1_UP_TIM10_IRQHandler 0000001A
 
@@ -2054,61 +2054,61 @@ Relocatable symbols
 
 Symbol: TIM1_UP_TIM10_IRQHandler
    Definitions
-      At line 347 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 347 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 102 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 258 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 102 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 258 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM2_IRQHandler 0000001A
 
 Symbol: TIM2_IRQHandler
    Definitions
-      At line 350 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 350 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 105 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 261 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 105 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 261 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM3_IRQHandler 0000001A
 
 Symbol: TIM3_IRQHandler
    Definitions
-      At line 351 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 351 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 106 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 262 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 106 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 262 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM4_IRQHandler 0000001A
 
 Symbol: TIM4_IRQHandler
    Definitions
-      At line 352 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 352 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 107 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 263 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 107 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 263 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM5_IRQHandler 0000001A
 
 Symbol: TIM5_IRQHandler
    Definitions
-      At line 372 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 372 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 127 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 283 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 127 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 283 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM6_DAC_IRQHandler 0000001A
 
@@ -2120,61 +2120,61 @@ Relocatable symbols
 
 Symbol: TIM6_DAC_IRQHandler
    Definitions
-      At line 376 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 376 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 131 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 287 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 131 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 287 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM7_IRQHandler 0000001A
 
 Symbol: TIM7_IRQHandler
    Definitions
-      At line 377 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 377 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 132 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 288 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 132 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 288 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM8_BRK_TIM12_IRQHandler 0000001A
 
 Symbol: TIM8_BRK_TIM12_IRQHandler
    Definitions
-      At line 365 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 365 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 120 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 276 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 120 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 276 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM8_CC_IRQHandler 0000001A
 
 Symbol: TIM8_CC_IRQHandler
    Definitions
-      At line 368 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 368 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 123 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 279 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 123 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 279 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 TIM8_TRG_COM_TIM14_IRQHandler 0000001A
 
 Symbol: TIM8_TRG_COM_TIM14_IRQHandler
    Definitions
-      At line 367 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 367 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 122 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 278 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 122 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 278 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -2186,61 +2186,61 @@ TIM8_UP_TIM13_IRQHandler 0000001A
 
 Symbol: TIM8_UP_TIM13_IRQHandler
    Definitions
-      At line 366 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 366 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 121 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 277 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 121 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 277 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 UART4_IRQHandler 0000001A
 
 Symbol: UART4_IRQHandler
    Definitions
-      At line 374 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 374 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 129 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 285 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 129 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 285 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 UART5_IRQHandler 0000001A
 
 Symbol: UART5_IRQHandler
    Definitions
-      At line 375 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 375 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 130 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 286 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 130 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 286 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 UART7_IRQHandler 0000001A
 
 Symbol: UART7_IRQHandler
    Definitions
-      At line 403 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 403 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 159 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 314 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 159 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 314 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 UART8_IRQHandler 0000001A
 
 Symbol: UART8_IRQHandler
    Definitions
-      At line 404 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 404 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 160 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 315 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 160 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 315 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 
 
@@ -2252,89 +2252,89 @@ USART1_IRQHandler 0000001A
 
 Symbol: USART1_IRQHandler
    Definitions
-      At line 359 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 359 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 114 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 270 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 114 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 270 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 USART2_IRQHandler 0000001A
 
 Symbol: USART2_IRQHandler
    Definitions
-      At line 360 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 360 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 115 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 271 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 115 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 271 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 USART3_IRQHandler 0000001A
 
 Symbol: USART3_IRQHandler
    Definitions
-      At line 361 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 361 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 116 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 272 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 116 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 272 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 USART6_IRQHandler 0000001A
 
 Symbol: USART6_IRQHandler
    Definitions
-      At line 393 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 393 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 148 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 304 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 148 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 304 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 UsageFault_Handler 00000010
 
 Symbol: UsageFault_Handler
    Definitions
-      At line 209 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 209 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 65 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 210 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
+      At line 65 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 210 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
 
 
 
 ARM Macro Assembler    Page 21 Alphabetic symbol ordering
 Relocatable symbols
 
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 WWDG_IRQHandler 0000001A
 
 Symbol: WWDG_IRQHandler
    Definitions
-      At line 322 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 322 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 77 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 233 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 77 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 233 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 __user_initial_stackheap 0000001C
 
 Symbol: __user_initial_stackheap
    Definitions
-      At line 430 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 430 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 428 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 428 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 Comment: __user_initial_stackheap used once
 101 symbols
 
@@ -2343,39 +2343,39 @@ Comment: __user_initial_stackheap used once
 ARM Macro Assembler    Page 1 Alphabetic symbol ordering
 Absolute symbols
 
-Heap_Size 00000200
+Heap_Size 00001000
 
 Symbol: Heap_Size
    Definitions
-      At line 42 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 42 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 46 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 434 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 46 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 434 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
-Stack_Size 00000400
+Stack_Size 00001000
 
 Symbol: Stack_Size
    Definitions
-      At line 31 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 31 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 34 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
-      At line 433 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 34 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 433 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 
 __Vectors_Size 000001AC
 
 Symbol: __Vectors_Size
    Definitions
-      At line 171 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 171 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 57 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM
-32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 57 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\
+ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 Comment: __Vectors_Size used once
 3 symbols
 
@@ -2388,28 +2388,28 @@ SystemInit 00000000
 
 Symbol: SystemInit
    Definitions
-      At line 178 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 178 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 181 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 181 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 Comment: SystemInit used once
 __main 00000000
 
 Symbol: __main
    Definitions
-      At line 179 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 179 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
-      At line 183 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 183 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
 Comment: __main used once
 __use_two_region_memory 00000000
 
 Symbol: __use_two_region_memory
    Definitions
-      At line 427 in file ..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\ST
-M32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+      At line 427 in file ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device
+\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
    Uses
       None
 Comment: __use_two_region_memory unused
