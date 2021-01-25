@@ -1,0 +1,29 @@
+#ifndef _COMMANDER_H_
+#define _COMMANDER_H_
+
+#include "controller.h"
+#include "litos.h"
+
+#define CONTROL_FLIGHTMODE_NUM_MAX   16
+
+struct flight_mode_s{
+    char *name;
+    
+    int  (*init)(void);
+    int  (*enter)(void);
+    void (*update)(float dt);
+    void (*leave)(void);
+};
+
+
+int  flightmode_register(struct flight_mode_s *mode,char *name);
+int  flightmode_set(char *mode_name);
+void flightmode_get_current(char *mode);
+void flightmode_get_last(char *mode);
+void flightmode_set_controller_mode(struct controller_mode_s *mode);
+void flightmode_set_setpoint(struct controller_setpoint_s *sp);
+
+void commander_start(void);
+int  commander_main(int argc,char *argv[]);
+
+#endif

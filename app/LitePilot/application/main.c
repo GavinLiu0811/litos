@@ -32,12 +32,14 @@
 
 #include "imu.h"
 #include "att_est.h"
+#include "commander.h"
 
 void mag_start(void);
 void mavlink_start(void);
 void monitor_start(void);
 void actuator_start(void);
 void manual_start(void);
+void controller_start(void);
 
 void application_initialize(void *param)
 {
@@ -54,6 +56,8 @@ void application_initialize(void *param)
 //    mavlink_start();
     actuator_start();
     manual_start();
+    controller_start();
+    commander_start();
     
 	while(1){
 		lt_sleep(1000);

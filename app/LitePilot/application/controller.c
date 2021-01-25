@@ -1,0 +1,276 @@
+#include "controller.h"
+#include "litos.h"
+#include "uorb.h"
+#include "param.h"
+#include "mc_att_control.h"
+#include "mc_pos_control.h"
+#include "imu.h"
+#include "att_est.h"
+#include "hrtimer.h"
+#include "lsh.h"
+#include "string.h"
+
+struct mc_controller_s{
+    struct mc_att_controller_s att_controller;
+    struct mc_pos_controller_s pos_controller;
+    
+    struct controller_mode_s   control_mode;
+    struct controller_setpoint_s setpoint_input;
+    struct controller_setpoint_s setpoint_calced;
+    
+    struct imu_data_s imu;
+    struct attitude_s att;
+    
+    
+    orb_id_t param_id;
+    orb_id_t control_mode_id;
+    orb_id_t control_setpoint_id;
+    orb_id_t imu_data_id;
+    orb_id_t attitude_id;
+    orb_id_t local_pos_id;
+};  
+
+void mc_controller_init(struct mc_controller_s *controller)
+{
+    int i;
+    struct mc_att_controller_param_s att_param;
+    
+    controller->param_id            = orb_subscribe("param_update");
+    controller->control_mode_id     = orb_subscribe("control_mode");
+    controller->control_setpoint_id = orb_subscribe("fmode_setpoint");
+    controller->imu_data_id         = orb_subscribe("imu");
+    controller->attitude_id         = orb_subscribe("att");
+    controller->local_pos_id        = orb_subscribe("local_pos");
+    
+    param_set("ATT_ROLL_P",1.0);
+    param_set("ATT_PITCH_P",1.0);
+    param_set("ATT_YAW_P",1.0);
+    
+    param_set("RATE_ROLL_P",1.0);
+    param_set("RATE_ROLL_I",1.0);
+    param_set("RATE_ROLL_D",1.0);
+    param_set("RATE_ROLL_DW",1.0);
+    param_set("RATE_ROLL_IMAX",1.0);
+    param_set("RATE_PITCH_P",1.0);
+    param_set("RATE_PITCH_I",1.0);
+    param_set("RATE_PITCH_D",1.0);
+    param_set("RATE_PITCH_DW",1.0);
+    param_set("RATE_PITCH_IMAX",1.0);
+    param_set("RATE_YAW_P",1.0);
+    param_set("RATE_YAW_I",1.0);
+    param_set("RATE_YAW_D",1.0);
+    param_set("RATE_YAW_DW",1.0);  
+    param_set("RATE_YAW_IMAX",1.0);
+    
+    param_set("POS_XY_P",1.0);
+    param_set("POS_Z_P",1.0);
+    
+    param_set("VEL_XY_P",1.0);
+    param_set("VEL_XY_I",1.0);
+    param_set("VEL_XY_D",1.0);
+    param_set("VEL_XY_DW",1.0);
+    param_set("VEL_XY_IMAX",1.0);
+    
+    param_set("VEL_Z_P",1.0);
+    param_set("VEL_Z_I",1.0);
+    param_set("VEL_Z_D",1.0);
+    param_set("VEL_Z_DW",1.0);   
+    param_set("VEL_Z_IMAX",1.0);
+    
+    att_param.att_max[0] = 0.5f;
+    att_param.att_max[1] = 0.5f;
+    att_param.rate_max[0] = 3.f;
+    att_param.rate_max[1] = 3.f;
+    att_param.rate_max[2] = 3.f;
+    mc_att_controller_param_set(&controller->att_controller,&att_param);
+    
+    for(i = 0;i < 3;i++){
+        controller->control_mode.rate_control_enable[i] = false;
+    }
+}
+
+
+void mc_controller_param_update(struct mc_controller_s *controller)
+{
+    struct param_update_s param_update;
+    struct pid_param_s  pid_params;
+    
+    if(orb_copy(controller->param_id,&param_update,sizeof(param_update),0) > 0){
+        pid_param_deinit(&pid_params);
+        param_get("ATT_ROLL_P",&pid_params.kp);
+        mc_att_controller_att_pid_set(&controller->att_controller,0,&pid_params);
+        param_get("ATT_PITCH_P",&pid_params.kp);
+        mc_att_controller_att_pid_set(&controller->att_controller,1,&pid_params);
+        param_get("ATT_YAW_P",&pid_params.kp);
+        mc_att_controller_att_pid_set(&controller->att_controller,2,&pid_params);
+        
+        param_get("RATE_ROLL_P",&pid_params.kp);
+        param_get("RATE_ROLL_I",&pid_params.ki);
+        param_get("RATE_ROLL_D",&pid_params.kd);
+        param_get("RATE_ROLL_DW",&pid_params.kd_weight);
+        param_get("RATE_ROLL_IMAX",&pid_params.ki_max);
+        pid_params.ki_min = - pid_params.ki_max;
+        mc_att_controller_attrate_pid_set(&controller->att_controller,0,&pid_params);
+        
+        param_get("RATE_PITCH_P",&pid_params.kp);
+        param_get("RATE_PITCH_I",&pid_params.ki);
+        param_get("RATE_PITCH_D",&pid_params.kd);
+        param_get("RATE_PITCH_DW",&pid_params.kd_weight);
+        param_get("RATE_PITCH_IMAX",&pid_params.ki_max);
+        pid_params.ki_min = - pid_params.ki_max;
+        mc_att_controller_attrate_pid_set(&controller->att_controller,1,&pid_params);
+        
+        param_get("RATE_YAW_P",&pid_params.kp);
+        param_get("RATE_YAW_I",&pid_params.ki);
+        param_get("RATE_YAW_D",&pid_params.kd);
+        param_get("RATE_YAW_DW",&pid_params.kd_weight);
+        param_get("RATE_YAW_IMAX",&pid_params.ki_max);
+        pid_params.ki_min = - pid_params.ki_max;
+        mc_att_controller_attrate_pid_set(&controller->att_controller,2,&pid_params);
+        
+        pid_param_deinit(&pid_params);
+        param_get("POS_XY_P",&pid_params.kp);
+        mc_pos_controller_pos_pid_set(&controller->pos_controller,0,&pid_params);
+        mc_pos_controller_pos_pid_set(&controller->pos_controller,1,&pid_params);
+        param_get("POS_Z_P",&pid_params.kp);
+        mc_pos_controller_pos_pid_set(&controller->pos_controller,2,&pid_params);
+        
+        param_get("VEL_XY_P",&pid_params.kp);
+        param_get("VEL_XY_I",&pid_params.ki);
+        param_get("VEL_XY_D",&pid_params.kd);
+        param_get("VEL_XY_DW",&pid_params.kd_weight);
+        param_get("VEL_XY_IMAX",&pid_params.ki_max);
+        pid_params.ki_min = - pid_params.ki_max;
+        mc_pos_controller_vel_pid_set(&controller->pos_controller,0,&pid_params);
+        mc_pos_controller_vel_pid_set(&controller->pos_controller,1,&pid_params);
+        
+        param_get("VEL_Z_P",&pid_params.kp);
+        param_get("VEL_Z_I",&pid_params.ki);
+        param_get("VEL_Z_D",&pid_params.kd);
+        param_get("VEL_Z_DW",&pid_params.kd_weight);
+        param_get("VEL_Z_IMAX",&pid_params.ki_max);
+        pid_params.ki_min = - pid_params.ki_max;
+        mc_pos_controller_vel_pid_set(&controller->pos_controller,2,&pid_params);
+    }
+}
+
+void mc_controller_update(struct mc_controller_s *controller,float dt)
+{
+    int i;
+    
+    orb_copy(controller->control_mode_id,&controller->control_mode,sizeof(controller->control_mode),0);
+    orb_copy(controller->control_setpoint_id,&controller->setpoint_input,sizeof(controller->setpoint_input),0);
+    
+    /*update pos feedback here*/
+    
+    if(orb_copy(controller->attitude_id,&controller->att,sizeof(controller->att),0) > 0){
+        mc_att_controller_att_fb_set(&controller->att_controller,0,controller->att.roll);
+        mc_att_controller_att_fb_set(&controller->att_controller,1,controller->att.pitch);
+        mc_att_controller_att_fb_set(&controller->att_controller,2,controller->att.yaw);
+    }
+    
+    if(orb_copy(controller->imu_data_id,&controller->imu,sizeof(controller->imu),0) > 0){
+        for(i = 0; i < 3; i++){
+            mc_att_controller_attrate_fb_set(&controller->att_controller,i,controller->imu.gyro[i]);
+        }
+    }
+    
+    for(i = 0; i < 3; i++){
+        controller->setpoint_calced.pos[i] = controller->setpoint_input.pos[i];
+        mc_pos_controller_pos_sp_set(&controller->pos_controller,i,controller->setpoint_calced.pos[i]);
+    }
+    
+    mc_pos_controller_pos_update(&controller->pos_controller,dt);
+    
+    
+    
+    for(i = 0; i < 3; i++){
+        if(controller->control_mode.pos_control_enable[i]){
+            mc_pos_controller_vel_sp_get(&controller->pos_controller,i,&(controller->setpoint_calced.vel[i]));
+        }else{
+            mc_pos_controller_vel_sp_set(&controller->pos_controller,i,controller->setpoint_input.vel[i]);
+            controller->setpoint_calced.vel[i] = controller->setpoint_input.vel[i];
+        }
+    }
+    
+    mc_pos_controller_vel_update(&controller->pos_controller,dt);
+    
+    for(i = 0; i < 2; i++){
+        if(controller->control_mode.vel_control_enable[i]){
+            mc_pos_controller_output_get(&controller->pos_controller,i,&(controller->setpoint_calced.att[i]));
+            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_calced.att[i]);
+        }else{
+            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_input.att[i]);
+            controller->setpoint_calced.att[i] = controller->setpoint_input.att[i];
+        }
+    }
+    
+    if(controller->control_mode.vel_control_enable[2]){
+        mc_pos_controller_output_get(&controller->pos_controller,2,&(controller->setpoint_calced.thrust[3]));
+    }
+    
+    mc_att_controller_att_update(&controller->att_controller,dt);
+    
+    
+    for(i = 0; i < 3; i++){
+        if(controller->control_mode.att_control_enable[i]){
+            mc_pos_controller_output_get(&controller->pos_controller,i,&(controller->setpoint_calced.att[i]));
+            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_calced.att[i]);
+        }else{
+            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_input.att[i]);
+            controller->setpoint_calced.att[i] = controller->setpoint_input.att[i];  
+        }
+    }
+    
+    mc_att_controller_rate_update(&controller->att_controller,dt);
+    mc_att_controller_output_get(&controller->att_controller,controller->setpoint_calced.thrust);
+    
+    for(i = 0; i < 3; i++){
+        if(!controller->control_mode.rate_control_enable[i]){
+            controller->setpoint_calced.thrust[i] = controller->setpoint_input.thrust[i];
+        }
+    }
+}
+
+
+void controller_thread(void *argv)
+{
+    uint64_t timestamp_last,now;
+    float  dt;
+    struct mc_controller_s controller;
+    
+    orb_topic_t control_setpoint_id = orb_advertise("setpoint",sizeof(struct controller_setpoint_s));
+    
+    timestamp_last = hrtimer_get_us();
+    mc_controller_init(&controller);
+    
+    while(1){
+        now = hrtimer_get_us();
+        dt  = (float)(now - timestamp_last) * 1e-6f;
+        timestamp_last = now;
+        
+        mc_controller_param_update(&controller);
+        mc_controller_update(&controller,dt);
+        
+        orb_publish(control_setpoint_id,&controller.setpoint_calced,sizeof(struct controller_setpoint_s));
+        lt_msleep(1);
+    }
+    
+}
+
+void controller_start(void)
+{
+    lt_thread_create(controller_thread,(char *)"controller",1024,NULL,20);
+}
+
+int controller_main(int argc,char *argv[])
+{
+    if(strcmp(argv[1],(char *)"start") == 0){
+        lsh_printf("starting controller\r\n");
+        controller_start();
+    }
+    
+    lsh_printf("\r\nwrong arg\r\n");
+    return 0;
+}
+

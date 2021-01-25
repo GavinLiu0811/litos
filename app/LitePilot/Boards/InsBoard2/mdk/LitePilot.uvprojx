@@ -444,6 +444,26 @@
               <FileType>1</FileType>
               <FilePath>..\board.c</FilePath>
             </File>
+            <File>
+              <FileName>controller.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\controller.c</FilePath>
+            </File>
+            <File>
+              <FileName>commander.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\commander.c</FilePath>
+            </File>
+            <File>
+              <FileName>flightmode_stop.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\flightmode_stop.c</FilePath>
+            </File>
+            <File>
+              <FileName>flightmode_attitude.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\flightmode_attitude.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -633,6 +653,31 @@
               <FileName>rotation.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\rotation.c</FilePath>
+            </File>
+            <File>
+              <FileName>mc_att_control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\mc_att_control.c</FilePath>
+            </File>
+            <File>
+              <FileName>mc_pos_control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\mc_pos_control.c</FilePath>
+            </File>
+            <File>
+              <FileName>derivativelimiter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\derivativelimiter.c</FilePath>
+            </File>
+            <File>
+              <FileName>lpfilter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\lpfilter.c</FilePath>
+            </File>
+            <File>
+              <FileName>pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\pid.c</FilePath>
             </File>
           </Files>
         </Group>

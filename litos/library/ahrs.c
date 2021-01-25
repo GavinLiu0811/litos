@@ -17,11 +17,6 @@ static float ahrs_wrap_pi(float angle)
     return angle;
 }
 
-static float degrees(float rad)
-{
-    return rad * 57.29f;
-}
-
 static float invSqrt(float x)
 {
     float halfx = 0.5f * x;
@@ -343,11 +338,51 @@ void ahrs_eulur2dcm(float roll,float pitch,float yaw,float d[3][3])
 	d[2][2] = cr * cp;
 }
 
+void ahrs_rotate_by_dcm(float out[3],float in[3],float dcm[3][3])
+{
+    int i,j;
+
+	for (i = 0; i < 3; i++) {
+		out[i] = 0.0f;
+		for (j = 0; j < 3; j++){
+			out[i] += dcm[i][j] * in[j];
+		}
+	}
+}
+
+void ahrs_rerotate_by_dcm(float out[3],float in[3],float dcm[3][3])
+{
+    int i,j;
+
+	for (i = 0; i < 3; i++) {
+		out[i] = 0.0f;
+		for (j = 0; j < 3; j++){
+			out[i] += dcm[j][i] * in[j];
+		}
+	}
+}
+
+void ahrs_dcm_transpose(float dcm[3][3])
+{
+    float swp;
+
+	swp = dcm[0][1];
+    dcm[0][1] = dcm[1][0];
+    dcm[1][0] = swp;
+    
+    swp = dcm[0][2];
+    dcm[0][2] = dcm[2][0];
+    dcm[2][0] = swp;
+    
+    swp = dcm[1][2];
+    dcm[1][2] = dcm[2][1];
+    dcm[2][1] = swp;
+}
+
 
 /* Reference: Shoemake, Quaternions, http://www.cs.ucr.edu/~vbz/resources/quatut.pdf */
 void ahrs_dcm2qua(float d[3][3],float *q)
 {
-
 	float tr = d[0][0] + d[1][1] + d[2][2];
 	if (tr > 0.0f) {
 		float s = sqrtf(tr + 1.0f);

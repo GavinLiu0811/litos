@@ -55,7 +55,9 @@ void ahrs_qua2eulur(float *q,float *roll, float *pitch, float *yaw);
 void ahrs_eulur2qua(float roll, float pitch, float yaw,float *q);
 void ahrs_eulur2dcm(float roll,float pitch,float yaw,float d[3][3]);
 void ahrs_calc_att_by_am(float *eulur,float *acc,float *mag);
-
+void ahrs_rotate_by_dcm(float out[3],float in[3],float dcm[3][3]);
+void ahrs_rerotate_by_dcm(float out[3],float in[3],float dcm[3][3]);
+    
 #ifdef __cplusplus
 }
 #endif

@@ -1,10 +1,19 @@
 #ifndef _PARAM_H_
 #define _PARAM_H_
 
+#include <stdint.h>
+
+
+struct param_update_s{
+    uint32_t param_num;
+    uint32_t updated_time;
+};
+
 void param_init(void);
 void param_set(char *name,float val);
 int  param_get(char *name,float *val);
 int  param_save(void);
 int  param_load(void);
+void param_notify_change(void);
 
 #endif
