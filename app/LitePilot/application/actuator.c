@@ -30,12 +30,12 @@ void actuator_thread(void *argv)
         
         if(orb_copy(setpoint_id,&setpoint,sizeof(setpoint),0) > 0){
             
-            setpoint.thrust[3] = constrain_float(setpoint.thrust[3],0.f,1.f);
+            setpoint.force[2] = constrain_float(setpoint.force[2],0.f,1.f);
             
-            pwm.duty_cycle[0] = 0.4f + setpoint.thrust[3] * 0.4f;
-            pwm.duty_cycle[1] = 0.4f + setpoint.thrust[3] * 0.4f;
-            pwm.duty_cycle[2] = 0.4f + setpoint.thrust[3] * 0.4f;
-            pwm.duty_cycle[3] = 0.4f + setpoint.thrust[3] * 0.4f;
+            pwm.duty_cycle[0] = 0.4f + setpoint.force[2] * 0.4f;
+            pwm.duty_cycle[1] = 0.4f + setpoint.force[2] * 0.4f;
+            pwm.duty_cycle[2] = 0.4f + setpoint.force[2] * 0.4f;
+            pwm.duty_cycle[3] = 0.4f + setpoint.force[2] * 0.4f;
             
         }else{
             pwm.duty_cycle[0] = 0.4f;

@@ -131,7 +131,7 @@ void lt_lsh_set_console(lsh *_shell,char* device)
     
     struct lt_serial_cfg_s cfg = serial_default_cfg;
 
-    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
+    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
     if(new_device > -1){
         if(_shell->console_fd > -1){
             lt_dev_close(_shell->console_fd);

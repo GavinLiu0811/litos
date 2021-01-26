@@ -4,18 +4,8 @@
 #include "uorb.h"
 #include "manual.h"
 
-orb_id_t manual_id = NULL;
-
 int attitude_mode_init(void)
 {
-    if(manual_id == NULL){
-        manual_id = orb_subscribe("manual");
-    }
-    
-    if(manual_id == NULL){
-        return -1;
-    }
-    
     return 0;
 }
 
@@ -38,16 +28,15 @@ int attitude_mode_enter(void)
 void attitude_mode_update(float dt)
 {
     struct controller_setpoint_s setpoint;
-    struct manual_cmd_s manual;
+    struct flight_mode_data_s data;
     
     
-    if(orb_copy(manual_id,&manual,sizeof(manual),0) > 0){
-        setpoint.thrust[0] = 0;
-        setpoint.thrust[1] = 0;
-        setpoint.thrust[2] = 0;
-        setpoint.thrust[3] = manual.channel[3];
-    }
+    flightmode_get_data(&data);
     
+    setpoint.torque[0] = 0;
+    setpoint.torque[1] = 0;
+    setpoint.torque[2] = 0;
+    setpoint.force[2]  = data.manual.channel[2] * 0.5f + 0.5f;
     
     flightmode_set_setpoint(&setpoint);
 }

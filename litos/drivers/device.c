@@ -39,7 +39,7 @@ int32_t lt_dev_find(const char* name)
     int32_t i;
     int32_t ret = -1;
     
-    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    if(lt_mutex_take(device_address_list_mutex,10000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] != NULL){
                 if(strcmp(name,device_address_list[i]->name) == 0){
@@ -64,7 +64,7 @@ int32_t lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags)
     }
     
 	
-    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    if(lt_mutex_take(device_address_list_mutex,10000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] == NULL){
                 dev->flag = flags;
@@ -87,7 +87,7 @@ int32_t lt_dev_unregister(struct lt_dev_s *dev)
     int32_t i;
     int32_t ret = -1;
 
-    if(lt_mutex_take(device_address_list_mutex,100000) == LT_OK){
+    if(lt_mutex_take(device_address_list_mutex,10000) == LT_OK){
         for(i = 0;i < LT_DEV_NUM_MAX;i++){
             if(device_address_list[i] != NULL){
                 if(device_address_list[i] == dev){
@@ -119,7 +119,7 @@ int32_t lt_dev_open(char *name,uint16_t oflag)
     dev = device_address_list[fd];
     lt_exit_critical();
     
-    if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    if(lt_mutex_take(dev->mutex,10000) == LT_OK){
         if(!(dev->flag & LT_DEVICE_FLAG_ACTIVATED)){
             if(dev->init != NULL){
                 ret = dev->init(dev);
@@ -148,18 +148,21 @@ int32_t lt_dev_open(char *name,uint16_t oflag)
             if(ret == 0){
                 dev->ref_count++;
                 dev->open_flag |= oflag;
+                goto _out;
             }else{
                 fd = -1;
+                goto _out;
             }
         }else{
             fd = -1;
+            goto _out;
         }
-        lt_mutex_release(dev->mutex);
     }else{
-        ret = LT_ERR_TIMEOUT;
+        return LT_ERR_TIMEOUT;
     }
     
 _out:
+    lt_mutex_release(dev->mutex);
     return fd;
 }
 
@@ -180,7 +183,7 @@ int32_t lt_dev_close(int32_t fd)
         return -1;
     } 
 	
-    if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    if(lt_mutex_take(dev->mutex,10000) == LT_OK){
         if(dev->close != NULL){
             if(dev->ref_count > 0){
                 dev->ref_count--;
@@ -217,7 +220,7 @@ int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
       return -1;
     }
     
-    //if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    if(lt_mutex_take(dev->mutex,10000) == LT_OK){
         if(dev->ref_count > 0){
             if(dev->read != NULL){
                 ret = dev->read(dev,buffer,size,pos);
@@ -225,10 +228,10 @@ int32_t lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos)
         }else{
             ret = -1;
         }
-//        lt_mutex_release(dev->mutex);
-//    }else{
-//        ret = LT_ERR_TIMEOUT;
-//    }
+        lt_mutex_release(dev->mutex);
+    }else{
+        ret = LT_ERR_TIMEOUT;
+    }
     return ret;
 }
 
@@ -249,7 +252,7 @@ int32_t lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos)
       return -1;
     }
 	
-    if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    if(lt_mutex_take(dev->mutex,10000) == LT_OK){
         if(dev->ref_count > 0){
             if(dev->write != NULL){
                 ret = dev->write(dev,buffer,size,pos);
@@ -281,7 +284,7 @@ int32_t lt_dev_ioctl(int32_t fd, uint8_t cmd, void *args)
       return -1;
     }
 	
-    if(lt_mutex_take(dev->mutex,100000) == LT_OK){
+    if(lt_mutex_take(dev->mutex,10000) == LT_OK){
         if(dev->ref_count > 0){
             if(dev->ioctl != NULL){
                 ret = dev->ioctl(dev,cmd,args);

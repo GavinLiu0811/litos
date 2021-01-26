@@ -368,6 +368,9 @@ int icm_40609d_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 struct lt_spi_dev_s  icm40609d_spi_dev;
 struct imu_config_s  icm40609d_config;
 
+struct lt_spi_dev_s  icm40609d2_spi_dev;
+struct imu_config_s  icm40609d2_config;
+
 void icm40609d_register(void)
 {
     icm40609d_spi_dev.port      = 1;
@@ -388,5 +391,24 @@ void icm40609d_register(void)
     icm40609d_spi_dev.dev.priv_data = &icm40609d_config;
 
     spi_device_register(&icm40609d_spi_dev,"icm40609d",O_RDONLY);
+    
+    icm40609d2_spi_dev.port      = 1;
+    icm40609d2_spi_dev.cs_id     = 6;
+    icm40609d2_spi_dev.cfg.mode  = LT_SPI_MODE_3 | LT_SPI_MSB;
+    icm40609d2_spi_dev.cfg.speed = 20000000;
+    icm40609d2_spi_dev.cfg.width = 8;
+    
+    icm40609d2_spi_dev.dev.init  = icm_40609d_init;
+    icm40609d2_spi_dev.dev.open  = icm_40609d_open;
+    icm40609d2_spi_dev.dev.read  = icm_40609d_read;
+    
+    icm40609d2_config.acc_range  = 32.0f;     /* G */
+    icm40609d2_config.gyro_range = 2000.0f;  /* d/s */
+    icm40609d2_config.acc_scale  = icm40609d2_config.acc_range *  9.8f / 32767.0f;
+    icm40609d2_config.gyro_scale = icm40609d2_config.gyro_range  / 57.3f / 32767.0f;
+
+    icm40609d2_spi_dev.dev.priv_data = &icm40609d2_config;
+
+    spi_device_register(&icm40609d2_spi_dev,"icm40609d2",O_RDONLY);
 }
 

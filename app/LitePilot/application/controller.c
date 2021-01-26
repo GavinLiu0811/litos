@@ -206,11 +206,12 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     }
     
     if(controller->control_mode.vel_control_enable[2]){
-        mc_pos_controller_output_get(&controller->pos_controller,2,&(controller->setpoint_calced.thrust[3]));
+        mc_pos_controller_output_get(&controller->pos_controller,2,&(controller->setpoint_calced.force[2]));
+    }else{
+        controller->setpoint_calced.force[2] = controller->setpoint_input.force[2];
     }
     
     mc_att_controller_att_update(&controller->att_controller,dt);
-    
     
     for(i = 0; i < 3; i++){
         if(controller->control_mode.att_control_enable[i]){
@@ -223,11 +224,11 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     }
     
     mc_att_controller_rate_update(&controller->att_controller,dt);
-    mc_att_controller_output_get(&controller->att_controller,controller->setpoint_calced.thrust);
+    mc_att_controller_output_get(&controller->att_controller,controller->setpoint_calced.torque);
     
     for(i = 0; i < 3; i++){
         if(!controller->control_mode.rate_control_enable[i]){
-            controller->setpoint_calced.thrust[i] = controller->setpoint_input.thrust[i];
+            controller->setpoint_calced.torque[i] = controller->setpoint_input.torque[i];
         }
     }
 }
@@ -253,7 +254,7 @@ void controller_thread(void *argv)
         mc_controller_update(&controller,dt);
         
         orb_publish(control_setpoint_id,&controller.setpoint_calced,sizeof(struct controller_setpoint_s));
-        lt_msleep(1);
+        lt_msleep(2);
     }
     
 }

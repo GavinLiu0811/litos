@@ -139,6 +139,23 @@ void manual_thread(void *argv)
                         manual.channel[j] -= 1.0f;
                     }
                     
+                    
+                    if(manual.channel[4] < -0.6f){
+                        manual.mode_switch = MANUAL_SWITCH_POS_OFF;
+                    }else if(manual.channel[4] < 0.6f) {
+                        manual.mode_switch = MANUAL_SWITCH_POS_MID;
+                    }else{
+                        manual.mode_switch = MANUAL_SWITCH_POS_ON;
+                    }
+                    
+                    if(manual.channel[5] < -0.6f){
+                        manual.kill_switch = MANUAL_SWITCH_POS_OFF;
+                    }else if(manual.channel[5] < 0.6f) {
+                        manual.kill_switch = MANUAL_SWITCH_POS_MID;
+                    }else{
+                        manual.kill_switch = MANUAL_SWITCH_POS_ON;
+                    }
+                    
                     orb_publish(manual_topic,&manual,sizeof(manual));
                     manual.timestamp = hrtimer_get_us();
                     manual.valid_channles = 8;

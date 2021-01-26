@@ -108,7 +108,7 @@ void stm32f4_spi1_cs_init(void)
     
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
-
+    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
 	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOD);
     
     
@@ -127,6 +127,9 @@ void stm32f4_spi1_cs_init(void)
     GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1 | LL_GPIO_PIN_10;
 	LL_GPIO_Init(GPIOD, &GPIO_InitStruct);
     
+    GPIO_InitStruct.Pin = LL_GPIO_PIN_0;
+	LL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+    
     LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
     LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
     LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_1);
@@ -134,6 +137,8 @@ void stm32f4_spi1_cs_init(void)
     LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_0);
     LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1);
     LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
+    
+    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_0);
 }
 
 void stm32f4_spi1_cs_take(int id)
@@ -156,7 +161,11 @@ void stm32f4_spi1_cs_take(int id)
     
     if(id == 5){
 		LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_10);
-	}  
+	} 
+
+    if(id == 6){
+		LL_GPIO_ResetOutputPin(GPIOC, LL_GPIO_PIN_0);
+	}     
 }
 
 void stm32f4_spi1_cs_release(int id)
@@ -180,6 +189,10 @@ void stm32f4_spi1_cs_release(int id)
     if(id == 5){
 		LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
 	} 
+    
+    if(id == 6){
+		LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_0);
+	}
 }
 
 struct stm32f4xx_spi_adapter_s stm32f4xx_spi1 = STM32F4XX_SPI1_DATA;

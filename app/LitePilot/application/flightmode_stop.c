@@ -13,7 +13,6 @@ int stop_mode_enter(void)
     struct controller_mode_s mode;
 	lsh_printf("stop_init\r\n");
 	
-    
     mode.rate_control_enable[0] = false;
     mode.rate_control_enable[1] = false;
     mode.rate_control_enable[2] = false;
@@ -26,12 +25,13 @@ int stop_mode_enter(void)
 
 void stop_mode_update(float dt)
 {
+    int i;
     struct controller_setpoint_s setpoint;
     
-    setpoint.thrust[0] = 0;
-    setpoint.thrust[1] = 0;
-    setpoint.thrust[2] = 0;
-    setpoint.thrust[3] = 0;
+    for(i = 0;i < 3;i++){
+        setpoint.torque[i] = 0;
+        setpoint.force[i]  = 0;
+    }
     
     flightmode_set_setpoint(&setpoint);
 }

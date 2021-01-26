@@ -29,6 +29,7 @@ void imu_thread(void *argv)
         {"mpu6000",ROTATION_NONE},
         {"mpu9250",ROTATION_NONE},
         {"icm40609d",ROTATION_ROLL_180_YAW_90},
+        {"icm40609d2",ROTATION_ROLL_180_YAW_90},
     };
     
     
@@ -68,15 +69,16 @@ void imu_thread(void *argv)
             
             lt_msleep(2);
         }else{
+            lt_sleep(5);
+            lsh_printf("refind imu\r\n");
             for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
                 _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
                 if(_imu_fd > -1){
                     lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
                     break;
                 }
-                lt_msleep(100);
-            }
-            lt_sleep(5);
+                lt_msleep(10);
+            } 
         }
     }
 }

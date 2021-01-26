@@ -339,9 +339,6 @@ void stm32f4_dma_rx_init(struct lt_serial_s *serial)
         LL_DMA_SetPeriphAddress(port->dma_rx->dma, port->dma_rx->stream, (uint32_t)&(port->USARTx->DR));
         LL_DMA_SetDataLength(port->dma_rx->dma, port->dma_rx->stream, SERIAL_DMA_RX_BUFFER_LENGTH);
         
-//        NVIC_SetPriority(port->dma_rx->irq, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),port->dma_rx->irq_pre_pri, port->dma_rx->irq_sub_pri));
-//        NVIC_EnableIRQ(port->dma_rx->irq);
-        
         LL_USART_EnableDMAReq_RX(port->USARTx);
         LL_DMA_EnableStream(port->dma_rx->dma, port->dma_rx->stream);
     }

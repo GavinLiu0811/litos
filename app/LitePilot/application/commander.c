@@ -3,12 +3,20 @@
 #include "uorb.h"
 #include "string.h"
 #include "hrtimer.h"
+#include "manual.h"
 
 struct flight_mode_s *flight_mode_supported[CONTROL_FLIGHTMODE_NUM_MAX];
 struct flight_mode_s *flight_mode_current;
 struct flight_mode_s *flight_mode_last;
 struct controller_mode_s flight_mode_controller_mode;
 struct controller_setpoint_s flight_mode_setpoint;
+struct flight_mode_data_s    flight_mode_data;
+
+orb_topic_t control_setpoint_id ;
+orb_topic_t control_mode_id;
+
+orb_id_t  flight_mode_manual_id;
+orb_id_t  flight_mode_att_id;
 
 
 int flightmode_register(struct flight_mode_s *mode,char *name)
@@ -152,6 +160,17 @@ void flightmode_get_setpoint(struct controller_setpoint_s *sp)
     memcpy(sp,&flight_mode_setpoint,sizeof(flight_mode_setpoint));
 }
 
+void flightmode_get_data(struct flight_mode_data_s *dat)
+{
+    memcpy(dat,&flight_mode_data,sizeof(flight_mode_data));
+}
+
+void flightmode_update_data(void)
+{
+    orb_copy(flight_mode_att_id,&flight_mode_data.att,sizeof(flight_mode_data.att),0);
+    orb_copy(flight_mode_manual_id,&flight_mode_data.manual,sizeof(flight_mode_data.manual),0);
+}
+
 
 void stop_mode_register(void);
 void attitude_mode_register(void);
@@ -159,10 +178,47 @@ void attitude_mode_register(void);
 
 void commander_flightmode_init(void)
 {
+    control_setpoint_id = orb_advertise("fmode_setpoint",sizeof(struct controller_setpoint_s));
+    control_mode_id     = orb_advertise("control_mode",sizeof(struct controller_mode_s));
+    
+    flight_mode_manual_id = orb_subscribe("manual");
+    flight_mode_att_id    = orb_subscribe("att");
+    
     stop_mode_register();
     attitude_mode_register();
     
     flightmode_set("STOP");
+}
+
+void commander_flightmode_update(float dt)   
+{
+    flightmode_update_data();
+    if(flight_mode_current != NULL){
+        if(flight_mode_current->update != NULL){
+            flight_mode_current->update(dt);
+            
+            orb_publish(control_setpoint_id,&flight_mode_setpoint,sizeof(flight_mode_setpoint));
+            
+            orb_publish(control_mode_id,&flight_mode_controller_mode,sizeof(flight_mode_controller_mode));
+        }
+    }
+}
+
+enum manual_switch_pos_e mode_switch_last;
+
+void commmander_handle_manual(float dt)
+{
+    if(flight_mode_data.manual.mode_switch != mode_switch_last){
+        if(flight_mode_data.manual.mode_switch == MANUAL_SWITCH_POS_ON){
+            flightmode_set("ATTITUDE");
+        }
+        
+        if(flight_mode_data.manual.mode_switch == MANUAL_SWITCH_POS_OFF){
+            flightmode_set("STOP");
+        }
+        
+        mode_switch_last = flight_mode_data.manual.mode_switch;
+    }
 }
 
 
@@ -170,9 +226,6 @@ void commander_thread(void *argv)
 {
     uint64_t timestamp_last,now;
     float  dt;
-    
-    orb_topic_t control_setpoint_id = orb_advertise("fmode_setpoint",sizeof(struct controller_setpoint_s));
-    orb_topic_t control_mode_id = orb_advertise("control_mode",sizeof(struct controller_mode_s));
     
     now = hrtimer_get_us();
     lt_msleep(20);
@@ -184,18 +237,11 @@ void commander_thread(void *argv)
         dt  = (float)(now - timestamp_last) * 1e-6f;
         timestamp_last = now;
         
-        if(flight_mode_current != NULL){
-            if(flight_mode_current->update != NULL){
-                flight_mode_current->update(dt);
-            }
-        }
-        
-        orb_publish(control_setpoint_id,&flight_mode_setpoint,sizeof(control_setpoint_id));
-        orb_publish(control_mode_id,&flight_mode_controller_mode,sizeof(flight_mode_controller_mode));
+        commander_flightmode_update(dt);
+        commmander_handle_manual(dt);
         
         lt_msleep(20);
     }
-    
 }
 
 void commander_start(void)

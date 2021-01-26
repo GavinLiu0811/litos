@@ -18,7 +18,8 @@ struct controller_setpoint_s{
     float acc[3];
     float att[3];
     float rate[3];
-    float thrust[4];
+    float force[3];
+    float torque[3];
 };
 
 struct actuator_control_s{
