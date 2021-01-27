@@ -12,9 +12,9 @@ struct lpfilter_s{
 	float delay_element_2;		// buffered sample -2
 };
 
-void set_cutoff_param(struct lpfilter_s *filter_param, float sample_freq, float cutoff_freq);
+void  lpfilter_init(struct lpfilter_s *filter_param, float sample_freq, float cutoff_freq);
 
-float lowpassfilter2p(struct lpfilter_s *filter_param, float rawdata);
+float lpfilter_update(struct lpfilter_s *filter_param, float rawdata);
 
 
 #endif

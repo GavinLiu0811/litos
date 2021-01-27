@@ -8,6 +8,7 @@
 #include "uorb.h"
 #include "hrtimer.h"
 #include "rotation.h"
+#include "lpfilter.h"
 
 struct imu_device_s{
     char *name;
@@ -23,6 +24,9 @@ void imu_thread(void *argv)
     struct imu_report_s imu_report;
     struct imu_data_s   imu_data;
     enum Rotation imu_rotation;
+    
+    struct lpfilter_s acc_filter[3];
+    struct lpfilter_s gyro_filter[3];
     
     struct imu_device_s imu_list[] = {
         {"icm40607",ROTATION_NONE},
@@ -46,15 +50,22 @@ void imu_thread(void *argv)
         }
     }
     
-
     if(_imu_fd < 0){
         lsh_printf("[IMU]Can't found any imu device\r\n");
     }
+    
+    for(i = 0; i < 3;i++){
+        lpfilter_init(&acc_filter[i],500.f,20.f);
+        lpfilter_init(&gyro_filter[i],500.f,20.f);
+    }
+    
     
     while(1){
         if(_imu_fd > -1){
             if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
                 for(i = 0;i < 3;i++){
+//                    imu_data.acc[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
+//                    imu_data.gyro[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
                     imu_data.acc[i]  = imu_report.acc.data[i];
                     imu_data.gyro[i] = imu_report.gyro.data[i];
                 }

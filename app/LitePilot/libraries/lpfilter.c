@@ -1,6 +1,6 @@
 #include <lpfilter.h>
 
-void set_cutoff_param(struct lpfilter_s *filter_param, float sample_freq, float cutoff_freq)
+void lpfilter_init(struct lpfilter_s *filter_param, float sample_freq, float cutoff_freq)
 {
 	if(filter_param->cutoff_freq != cutoff_freq){
 		filter_param->cutoff_freq = cutoff_freq;
@@ -28,7 +28,7 @@ void set_cutoff_param(struct lpfilter_s *filter_param, float sample_freq, float 
 	filter_param->delay_element_2 = 0.0f;
 }
 
-float lowpassfilter2p(struct lpfilter_s *filter_param, float rawdata)
+float lpfilter_update(struct lpfilter_s *filter_param, float rawdata)
 {
 	float delay_element_0;
 	float output;

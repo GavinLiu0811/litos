@@ -6,6 +6,7 @@
 #include "mag.h"
 #include "att_est.h"
 #include <string.h>
+#include "hrtimer.h"
 
 void att_est_thread(void *argv)
 {
@@ -14,7 +15,7 @@ void att_est_thread(void *argv)
     struct mag_data_s   mag;
     struct attitude_s   att;
     
-    uint64_t  imu_timestamp_last;
+    uint64_t  now,timestamp_last;
     float dt;
     
     int i;
@@ -36,8 +37,9 @@ void att_est_thread(void *argv)
             ahrs_apply_acc(&estimator,imu.acc);
             ahrs_apply_gyro(&estimator,imu.gyro);
             
-            dt = 1e-6f * (float)(imu.timestamp - imu_timestamp_last); 
-            imu_timestamp_last = imu.timestamp; 
+            now = hrtimer_get_us();
+            dt = 1e-6f * (float)(now - timestamp_last); 
+            timestamp_last = now; 
             
             /* only run attitude estimating in 50Hz to 2000Hz  */
             if(dt > 0.0005f && dt < 0.02f){

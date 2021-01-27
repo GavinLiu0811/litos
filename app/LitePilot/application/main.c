@@ -53,7 +53,7 @@ void application_initialize(void *param)
     mag_start();
     att_est_start();
     monitor_start();
-//    mavlink_start();
+    mavlink_start();
     actuator_start();
     manual_start();
     controller_start();

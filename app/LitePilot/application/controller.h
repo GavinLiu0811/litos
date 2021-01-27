@@ -28,7 +28,7 @@ struct actuator_control_s{
 };
 
 void controller_start(void);
-int controller_main(int argc,char *argv[]);
+int  controller_main(int argc,char *argv[]);
     
 #endif
 

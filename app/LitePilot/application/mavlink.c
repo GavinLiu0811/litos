@@ -4,7 +4,8 @@
 #include "mavlink_stream.h"
 #include "hrtimer.h"
 #include "string.h"
-
+#include "board.h"
+#include "serial.h"
 
 struct mavlink_instance_s{
     struct mavlink_channel_s channel;
@@ -13,6 +14,7 @@ struct mavlink_instance_s{
 
 void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int chan)
 {
+    struct lt_serial_cfg_s cfg = serial_default_cfg;
     
     if(instance == NULL){
         return;
@@ -29,6 +31,9 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int ch
         lsh_printf("[mavlink]Can't open port %s \r\n",port);
     }else{
         lsh_printf("[mavlink]Start mavlink on port %s \r\n",port);
+        cfg.buad_rate = 460800;
+        lt_dev_ioctl(instance->channel.fd,LT_DEVICE_CTRL_CONFIG,&cfg);
+        
         instance->channel.chan = chan;
     }
     
@@ -135,12 +140,17 @@ struct mavlink_instance_s mavlink_instance1;
 
 void mavlink_thread(void *argv)
 {
-    mavlink_instance_init(&mavlink_instance1,"ttyS4",MAVLINK_COMM_0);
+    
+    mavlink_instance_init(&mavlink_instance1,MAVLINK_DEVICE,MAVLINK_COMM_0);
+    
+    
+    
     
     mavlink_instance_add_stream(&mavlink_instance1,"HEARTBEAT");
     mavlink_instance_add_stream(&mavlink_instance1,"HIGHRES IMU");
     mavlink_instance_add_stream(&mavlink_instance1,"PING");
     mavlink_instance_add_stream(&mavlink_instance1,"ATTITUDE");
+    mavlink_instance_add_stream(&mavlink_instance1,"MANUAL");
     
     while(1){
         mavlink_receive(&mavlink_instance1);
@@ -151,7 +161,7 @@ void mavlink_thread(void *argv)
 
 void mavlink_start(void)
 {
-    lt_thread_create(mavlink_thread,(char *)"mavlink",512,NULL,10);
+    lt_thread_create(mavlink_thread,(char *)"mavlink",1024,NULL,10);
 }
 
 int mavlink_main(int argc,char *argv[])

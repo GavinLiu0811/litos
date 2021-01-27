@@ -101,15 +101,62 @@ void mavlink_stream_attitude(struct mavlink_channel_s *channle,struct mavlink_st
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 
+
+#include "manual.h"
+
+void mavlink_stream_manual(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
+{
+    struct mavlink_manual_stream_s *man_stream = (struct mavlink_manual_stream_s *)stream;
+    struct manual_cmd_s man_cmd;
+    mavlink_message_t msg;
+        
+    if(man_stream->manual_id == NULL){
+        man_stream->manual_id = orb_subscribe("manual");
+    }else{
+        if(orb_copy(man_stream->manual_id,&man_cmd,sizeof(man_cmd),0) > 0){
+        }else{
+            memset(&man_cmd,0x00,sizeof(man_cmd));
+        }
+    }
+    
+    mavlink_msg_manual_setpoint_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
+                        man_cmd.channel[0],man_cmd.channel[1],man_cmd.channel[3],man_cmd.channel[2],man_cmd.mode_switch,man_cmd.kill_switch);
+    mavlink_stream_send_msg(channle->fd,&msg);
+}
+
+#include "controller.h"
+
+void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
+{
+    struct mavlink_setpoint_stream_s *sp_stream = (struct mavlink_setpoint_stream_s *)stream;
+    struct controller_setpoint_s sp;
+    mavlink_message_t msg;
+        
+    if(sp_stream->setpoint_id == NULL){
+        sp_stream->setpoint_id = orb_subscribe("setpoint");
+    }else{
+        if(orb_copy(sp_stream->setpoint_id,&sp_stream,sizeof(sp_stream),0) > 0){
+        }else{
+            memset(&sp_stream,0x00,sizeof(sp_stream));
+        }
+    }
+    
+//    mavlink_msg_manual_setpoint_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
+//                        man_cmd.channel[0],man_cmd.channel[1],man_cmd.channel[3],man_cmd.channel[2],man_cmd.mode_switch,man_cmd.kill_switch);
+    mavlink_stream_send_msg(channle->fd,&msg);
+}
+
 struct mavlink_highres_imu_stream_s highres_imu_stream = {{"HIGHRES IMU",mavlink_stream_highres_imu,20,0},NULL,NULL};
 struct mavlink_heartbeat_stream_s   heartbeat_stream = {{"HEARTBEAT",mavlink_stream_heartbeat,1000,0}};
 struct mavlink_ping_stream_s        ping_stream = {{"PING",mavlink_stream_ping,5000,0},0};
-struct mavlink_ping_stream_s        attitude_stream = {{"ATTITUDE",mavlink_stream_attitude,20,0},NULL};
-
+struct mavlink_attitude_stream_s    attitude_stream = {{"ATTITUDE",mavlink_stream_attitude,20,0},NULL};
+struct mavlink_manual_stream_s      manual_stream   = {{"MANUAL",mavlink_stream_manual,20,0},NULL};
+    
 struct mavlink_stream_s *global_mavlink_streams[] = {
     &heartbeat_stream.stream,
     &highres_imu_stream.stream,
     &ping_stream.stream,
     &attitude_stream.stream,
+    &manual_stream.stream,
     NULL   // last stream must be NULL, otherwise the ptr will overflow 
 };

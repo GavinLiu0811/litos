@@ -8,7 +8,7 @@ void mc_att_controller_init(struct mc_att_controller_s *controller,float run_rat
 	memset(controller,0x00,sizeof(struct mc_att_controller_s));
 
 	for(i = 0;i < 3;i++){ 
-	    set_cutoff_param(&controller->att_gyro_filter[i],run_rate,50);
+	    lpfilter_init(&controller->att_gyro_filter[i],run_rate,50);
 	    controller->param.rate_max[i] = 5.0f;
 	    controller->param.att_max[i] = 0.7f;
 	}
@@ -196,9 +196,9 @@ void mc_att_controller_rate_update(struct mc_att_controller_s *controller,float 
 {
     int i;
     
-	for(i = 0;i < 3;i++){
-		controller->rate_fb[i] = lowpassfilter2p(&controller->att_gyro_filter[i],controller->rate_fb[i]);
-	}
+//	for(i = 0;i < 3;i++){
+//		controller->rate_fb[i] = lpfilter_update(&controller->att_gyro_filter[i],controller->rate_fb[i]);
+//	}
 	
 	for(i = 0;i < 3;i++){
 		controller->output[i] = pid_calc_loc(&controller->rate_pid[i],
