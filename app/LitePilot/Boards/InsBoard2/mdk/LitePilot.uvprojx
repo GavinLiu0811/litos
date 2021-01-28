@@ -450,11 +450,6 @@
               <FilePath>..\..\..\application\controller.c</FilePath>
             </File>
             <File>
-              <FileName>commander.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\application\commander.c</FilePath>
-            </File>
-            <File>
               <FileName>flightmode_stop.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\application\flightmode_stop.c</FilePath>
@@ -463,6 +458,11 @@
               <FileName>flightmode_attitude.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\application\flightmode_attitude.c</FilePath>
+            </File>
+            <File>
+              <FileName>system.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\system.c</FilePath>
             </File>
           </Files>
         </Group>

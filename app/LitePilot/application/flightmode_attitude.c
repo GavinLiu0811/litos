@@ -1,5 +1,5 @@
 #include "controller.h"
-#include "commander.h"
+#include "system.h"
 #include "lsh.h"
 #include "uorb.h"
 #include "manual.h"
@@ -20,7 +20,7 @@ int attitude_mode_enter(void)
         mode.rate_control_enable[i] = true;
         mode.vel_control_enable[i]  = false;
     }
-    
+    mode.att_control_enable[2] = false;
     flightmode_set_controller_mode(&mode);
 	return 0;
 }
@@ -32,9 +32,9 @@ void attitude_mode_update(float dt)
     
     flightmode_get_data(&data);
     
-    setpoint.att[0] = data.manual.channel[0] * 0.4f;
-    setpoint.att[1] = data.manual.channel[1] * 0.4f;
-    setpoint.att[2] = data.manual.channel[3] * 0.8f;
+    setpoint.att[0] = data.manual.channel[0] * 0.8f;
+    setpoint.att[1] = data.manual.channel[1] * 0.8f;
+    setpoint.rate[2] = data.manual.channel[3] * 0.8f;
     setpoint.force[2]  = data.manual.channel[2] * 0.5f + 0.5f;
     
     flightmode_set_setpoint(&setpoint);

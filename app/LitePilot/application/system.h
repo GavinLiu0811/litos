@@ -1,5 +1,5 @@
-#ifndef _COMMANDER_H_
-#define _COMMANDER_H_
+#ifndef _SYSTEM_H_
+#define _SYSTEM_H_
 
 #include "controller.h"
 #include "litos.h"
@@ -25,6 +25,10 @@ struct flight_mode_s{
     void (*leave)(void);
 };
 
+struct system_status_s{
+    bool armed;
+};
+
 
 int  flightmode_register(struct flight_mode_s *mode,char *name);
 int  flightmode_set(char *mode_name);
@@ -34,7 +38,7 @@ void flightmode_set_controller_mode(struct controller_mode_s *mode);
 void flightmode_set_setpoint(struct controller_setpoint_s *sp);
 void flightmode_get_data(struct flight_mode_data_s *dat);
 
-void commander_start(void);
-int  commander_main(int argc,char *argv[]);
+void system_start(void);
+int  system_main(int argc,char *argv[]);
 
 #endif

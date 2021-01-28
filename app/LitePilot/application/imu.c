@@ -64,10 +64,8 @@ void imu_thread(void *argv)
         if(_imu_fd > -1){
             if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
                 for(i = 0;i < 3;i++){
-//                    imu_data.acc[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
-//                    imu_data.gyro[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
-                    imu_data.acc[i]  = imu_report.acc.data[i];
-                    imu_data.gyro[i] = imu_report.gyro.data[i];
+                    imu_data.acc[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
+                    imu_data.gyro[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
                 }
                 
                 rotate3(imu_data.acc,imu_rotation);

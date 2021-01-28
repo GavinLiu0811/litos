@@ -151,6 +151,7 @@ void mavlink_thread(void *argv)
     mavlink_instance_add_stream(&mavlink_instance1,"PING");
     mavlink_instance_add_stream(&mavlink_instance1,"ATTITUDE");
     mavlink_instance_add_stream(&mavlink_instance1,"MANUAL");
+    mavlink_instance_add_stream(&mavlink_instance1,"SETPOINT");
     
     while(1){
         mavlink_receive(&mavlink_instance1);

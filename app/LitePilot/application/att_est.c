@@ -10,6 +10,9 @@
 
 void att_est_thread(void *argv)
 {
+    float dtimer = 0.f;
+    int   dcounter = 0;
+    
     struct ahrs_estimator_s estimator;
     struct imu_data_s   imu;
     struct mag_data_s   mag;
@@ -32,6 +35,8 @@ void att_est_thread(void *argv)
     
     ahrs_init(&estimator,imu.acc,imu.gyro,mag.data);
     
+    
+    
     while(1){
         if(orb_copy(imu_orb_id,&imu,sizeof(imu),5000) > 0){
             ahrs_apply_acc(&estimator,imu.acc);
@@ -44,6 +49,7 @@ void att_est_thread(void *argv)
             /* only run attitude estimating in 50Hz to 2000Hz  */
             if(dt > 0.0005f && dt < 0.02f){
                 ahrs_update(&estimator,dt);
+                dtimer+=dt;
             }
             
             att.roll  = estimator.eulur[0];
@@ -53,11 +59,14 @@ void att_est_thread(void *argv)
             att.pitchspeed = estimator.gyro[1];
             att.yawspeed   = estimator.gyro[2];
             
+            
             for(i = 0;i < 4;i++){
                 att.q[i] = estimator.q[i];
             }
 
             orb_publish(att_topic,&att,sizeof(att));
+            
+            lt_msleep(2);
         }else{
             lsh_printf("[ATT EST]imu data lost\r\n");
         }

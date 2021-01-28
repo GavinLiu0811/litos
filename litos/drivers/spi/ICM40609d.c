@@ -339,11 +339,11 @@ int icm_40609d_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
             temp = icm_fifo.packets[i].ACCEL_DATA_Z1 << 8 | icm_fifo.packets[i].ACCEL_DATA_Z0;
             report->acc.data[2] += config->acc_scale * (float)(temp);
             temp = icm_fifo.packets[i].GYRO_DATA_X1 << 8 | icm_fifo.packets[i].GYRO_DATA_X0;
-            report->gyro.data[0] += config->acc_scale * (float)(temp);
+            report->gyro.data[0] += config->gyro_scale * (float)(temp);
             temp = icm_fifo.packets[i].GYRO_DATA_Y1 << 8 | icm_fifo.packets[i].GYRO_DATA_Y0;
-            report->gyro.data[1] += config->acc_scale * (float)(temp);
+            report->gyro.data[1] += config->gyro_scale * (float)(temp);
             temp = icm_fifo.packets[i].GYRO_DATA_Z1 << 8 | icm_fifo.packets[i].GYRO_DATA_Z0;
-            report->gyro.data[2] += config->acc_scale * (float)(temp);   
+            report->gyro.data[2] += config->gyro_scale * (float)(temp);   
 
             report->acc.temperature += (float)((int8_t)(icm_fifo.packets[i].temperature)) * 0.5f + 25.f;
         }else{

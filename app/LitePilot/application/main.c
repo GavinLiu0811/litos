@@ -29,10 +29,10 @@
 #include "lsh.h"
 #include "uorb.h"
 #include "hrtimer.h"
-
+#include "param.h"
 #include "imu.h"
 #include "att_est.h"
-#include "commander.h"
+#include "system.h"
 
 void mag_start(void);
 void mavlink_start(void);
@@ -49,6 +49,8 @@ void application_initialize(void *param)
             NULL, 20);
     lt_sleep(1);
     
+    param_init();
+    
     imu_start();
     mag_start();
     att_est_start();
@@ -57,7 +59,7 @@ void application_initialize(void *param)
     actuator_start();
     manual_start();
     controller_start();
-    commander_start();
+    system_start();
     
 	while(1){
 		lt_sleep(1000);

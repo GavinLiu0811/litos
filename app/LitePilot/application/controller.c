@@ -35,6 +35,8 @@ void mc_controller_init(struct mc_controller_s *controller)
     int i;
     struct mc_att_controller_param_s att_param;
     
+    memset(controller,0x00,sizeof(struct mc_controller_s));
+    
     controller->param_id            = orb_subscribe("param_update");
     controller->control_mode_id     = orb_subscribe("control_mode");
     controller->control_setpoint_id = orb_subscribe("fmode_setpoint");
@@ -46,35 +48,35 @@ void mc_controller_init(struct mc_controller_s *controller)
     param_set("ATT_PITCH_P",1.0);
     param_set("ATT_YAW_P",1.0);
     
-    param_set("RATE_ROLL_P",1.0);
-    param_set("RATE_ROLL_I",1.0);
-    param_set("RATE_ROLL_D",1.0);
-    param_set("RATE_ROLL_DW",1.0);
-    param_set("RATE_ROLL_IMAX",1.0);
-    param_set("RATE_PITCH_P",1.0);
-    param_set("RATE_PITCH_I",1.0);
-    param_set("RATE_PITCH_D",1.0);
-    param_set("RATE_PITCH_DW",1.0);
-    param_set("RATE_PITCH_IMAX",1.0);
-    param_set("RATE_YAW_P",1.0);
-    param_set("RATE_YAW_I",1.0);
-    param_set("RATE_YAW_D",1.0);
-    param_set("RATE_YAW_DW",1.0);  
-    param_set("RATE_YAW_IMAX",1.0);
+    param_set("RATE_ROLL_P",0.1);
+    param_set("RATE_ROLL_I",0.1);
+    param_set("RATE_ROLL_D",0.003);
+    param_set("RATE_ROLL_DW",0.5);
+    param_set("RATE_ROLL_IMAX",0.2);
+    param_set("RATE_PITCH_P",0.1);
+    param_set("RATE_PITCH_I",0.1);
+    param_set("RATE_PITCH_D",0.003);
+    param_set("RATE_PITCH_DW",0.5);
+    param_set("RATE_PITCH_IMAX",0.2);
+    param_set("RATE_YAW_P",0.2);
+    param_set("RATE_YAW_I",0.1);
+    param_set("RATE_YAW_D",0.0);
+    param_set("RATE_YAW_DW",0.5);  
+    param_set("RATE_YAW_IMAX",0.2);
     
     param_set("POS_XY_P",1.0);
     param_set("POS_Z_P",1.0);
     
-    param_set("VEL_XY_P",1.0);
-    param_set("VEL_XY_I",1.0);
-    param_set("VEL_XY_D",1.0);
-    param_set("VEL_XY_DW",1.0);
-    param_set("VEL_XY_IMAX",1.0);
+    param_set("VEL_XY_P",0.1);
+    param_set("VEL_XY_I",0.05);
+    param_set("VEL_XY_D",0.01);
+    param_set("VEL_XY_DW",0.6);
+    param_set("VEL_XY_IMAX",0.5);
     
-    param_set("VEL_Z_P",1.0);
-    param_set("VEL_Z_I",1.0);
-    param_set("VEL_Z_D",1.0);
-    param_set("VEL_Z_DW",1.0);   
+    param_set("VEL_Z_P",0.3);
+    param_set("VEL_Z_I",0.5);
+    param_set("VEL_Z_D",0.2);
+    param_set("VEL_Z_DW",0.7);   
     param_set("VEL_Z_IMAX",1.0);
     
     att_param.att_max[0] = 0.5f;
@@ -87,15 +89,17 @@ void mc_controller_init(struct mc_controller_s *controller)
     for(i = 0;i < 3;i++){
         controller->control_mode.rate_control_enable[i] = false;
     }
+    
+    
 }
 
 
-void mc_controller_param_update(struct mc_controller_s *controller)
+void mc_controller_param_update(struct mc_controller_s *controller,bool force_update)
 {
     struct param_update_s param_update;
     struct pid_param_s  pid_params;
     
-    if(orb_copy(controller->param_id,&param_update,sizeof(param_update),0) > 0){
+    if((orb_copy(controller->param_id,&param_update,sizeof(param_update),0) > 0) || force_update){
         pid_param_deinit(&pid_params);
         param_get("ATT_ROLL_P",&pid_params.kp);
         mc_att_controller_att_pid_set(&controller->att_controller,0,&pid_params);
@@ -215,11 +219,10 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     
     for(i = 0; i < 3; i++){
         if(controller->control_mode.att_control_enable[i]){
-            mc_pos_controller_output_get(&controller->pos_controller,i,&(controller->setpoint_calced.att[i]));
-            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_calced.att[i]);
+            mc_att_controller_attrate_sp_get(&controller->att_controller,i,&(controller->setpoint_calced.rate[i]));
         }else{
-            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_input.att[i]);
-            controller->setpoint_calced.att[i] = controller->setpoint_input.att[i];  
+            mc_att_controller_attrate_sp_set(&controller->att_controller,i,controller->setpoint_input.rate[i]);
+            controller->setpoint_calced.rate[i] = controller->setpoint_input.rate[i];  
         }
     }
     
@@ -244,13 +247,13 @@ void controller_thread(void *argv)
     
     timestamp_last = hrtimer_get_us();
     mc_controller_init(&controller);
-    
+    mc_controller_param_update(&controller,true);
     while(1){
         now = hrtimer_get_us();
         dt  = (float)(now - timestamp_last) * 1e-6f;
         timestamp_last = now;
         
-        mc_controller_param_update(&controller);
+        mc_controller_param_update(&controller,false);
         mc_controller_update(&controller,dt);
         
         orb_publish(control_setpoint_id,&controller.setpoint_calced,sizeof(struct controller_setpoint_s));
