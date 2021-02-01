@@ -61,6 +61,9 @@ void application_initialize(void *param)
     controller_start();
     system_start();
     
+    lt_msleep(1000);
+    param_load();
+    
 	while(1){
 		lt_sleep(1000);
 	}

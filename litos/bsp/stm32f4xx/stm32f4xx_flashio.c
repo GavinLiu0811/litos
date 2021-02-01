@@ -1,6 +1,6 @@
-#include "hal_device.h"
+#include "device.h"
 #include "stm32f4xx.h"
-
+#include "litos.h"
 
 #ifndef VDD_VALUE
 #define VDD_VALUE 3300
@@ -11,7 +11,7 @@ struct flash_sector_s{
 	uint32_t size;
 };
 
-#define SECTOR_MASK               ((uint32_t)0xFFFFFF07)
+#define SECTOR_MASK              ((uint32_t)0xFFFFFF07)
 
 #define RDP_KEY                  ((uint16_t)0x00A5)
 
@@ -21,39 +21,34 @@ struct flash_sector_s{
 #define FLASH_OPT_KEY2           ((uint32_t)0x4C5D6E7F)
 
 
-#define ADDR_FLASH_SECTOR_0    ((uint32_t)0x08000000)
-#define ADDR_FLASH_SECTOR_1    ((uint32_t)0x08004000)
-#define ADDR_FLASH_SECTOR_2    ((uint32_t)0x08008000)
-#define ADDR_FLASH_SECTOR_3    ((uint32_t)0x0800C000)
-#define ADDR_FLASH_SECTOR_4    ((uint32_t)0x08010000)
-#define ADDR_FLASH_SECTOR_5    ((uint32_t)0x08020000)
-#define ADDR_FLASH_SECTOR_6    ((uint32_t)0x08040000)
-#define ADDR_FLASH_SECTOR_7    ((uint32_t)0x08060000)
-#define ADDR_FLASH_SECTOR_8    ((uint32_t)0x08080000)
-#define ADDR_FLASH_SECTOR_9    ((uint32_t)0x080A0000)
-#define ADDR_FLASH_SECTOR_10   ((uint32_t)0x080C0000)
-#define ADDR_FLASH_SECTOR_11   ((uint32_t)0x080E0000)
-
-#define FLASH_Sector_0     ((uint16_t)0x0000) /*!< Sector Number 0 */
-#define FLASH_Sector_1     ((uint16_t)0x0008) /*!< Sector Number 1 */
-#define FLASH_Sector_2     ((uint16_t)0x0010) /*!< Sector Number 2 */
-#define FLASH_Sector_3     ((uint16_t)0x0018) /*!< Sector Number 3 */
-#define FLASH_Sector_4     ((uint16_t)0x0020) /*!< Sector Number 4 */
-#define FLASH_Sector_5     ((uint16_t)0x0028) /*!< Sector Number 5 */
-#define FLASH_Sector_6     ((uint16_t)0x0030) /*!< Sector Number 6 */
-#define FLASH_Sector_7     ((uint16_t)0x0038) /*!< Sector Number 7 */
-#define FLASH_Sector_8     ((uint16_t)0x0040) /*!< Sector Number 8 */
-#define FLASH_Sector_9     ((uint16_t)0x0048) /*!< Sector Number 9 */
-#define FLASH_Sector_10    ((uint16_t)0x0050) /*!< Sector Number 10 */
-#define FLASH_Sector_11    ((uint16_t)0x0058) /*!< Sector Number 11 */
-#define IS_FLASH_SECTOR(SECTOR) (((SECTOR) == FLASH_Sector_0) || ((SECTOR) == FLASH_Sector_1) ||\
-                                 ((SECTOR) == FLASH_Sector_2) || ((SECTOR) == FLASH_Sector_3) ||\
-                                 ((SECTOR) == FLASH_Sector_4) || ((SECTOR) == FLASH_Sector_5) ||\
-                                 ((SECTOR) == FLASH_Sector_6) || ((SECTOR) == FLASH_Sector_7) ||\
-                                 ((SECTOR) == FLASH_Sector_8) || ((SECTOR) == FLASH_Sector_9) ||\
-                                 ((SECTOR) == FLASH_Sector_10) || ((SECTOR) == FLASH_Sector_11))
-#define IS_FLASH_ADDRESS(ADDRESS) ((((ADDRESS) >= 0x08000000) && ((ADDRESS) < 0x080FFFFF)) ||\
-                                   (((ADDRESS) >= 0x1FFF7800) && ((ADDRESS) < 0x1FFF7A0F)))  
+const static uint32_t flash_sector_addr_map[] = 
+{
+    0x08000000,
+    0x08004000,
+    0x08008000,
+    0x0800C000,
+    0x08010000,
+    0x08020000,
+    0x08040000,
+    0x08060000,
+    0x08080000,
+    0x080A0000,
+    0x080C0000,
+    0x080E0000,
+    0x08100000,
+    0x08104000,
+    0x08108000,
+    0x0810C000,
+    0x08110000,
+    0x08120000,
+    0x08140000,
+    0x08160000,
+    0x08180000,
+    0x081A0000,
+    0x081C0000,
+    0x081E0000,
+    0x08200000,
+};
 
 
 #define FLASH_FLAG_EOP                 ((uint32_t)0x00000001)  /*!< FLASH End of Operation flag */
@@ -64,12 +59,8 @@ struct flash_sector_s{
 #define FLASH_FLAG_PGSERR              ((uint32_t)0x00000080)  /*!< FLASH Programming Sequence error flag  */
 #define FLASH_FLAG_BSY                 ((uint32_t)0x00010000)  /*!< FLASH Busy flag */ 
 #define IS_FLASH_CLEAR_FLAG(FLAG) ((((FLAG) & (uint32_t)0xFFFFFF0C) == 0x00000000) && ((FLAG) != 0x00000000))
-#define IS_FLASH_GET_FLAG(FLAG)  (((FLAG) == FLASH_FLAG_EOP) || ((FLAG) == FLASH_FLAG_OPERR) || \
-                                  ((FLAG) == FLASH_FLAG_WRPERR) || ((FLAG) == FLASH_FLAG_PGAERR) || \
-                                  ((FLAG) == FLASH_FLAG_PGPERR) || ((FLAG) == FLASH_FLAG_PGSERR) || \
-                                  ((FLAG) == FLASH_FLAG_BSY))
 
-#define VoltageRange_1        ((uint8_t)0x00)  /*!< Device operating range: 1.8V to 2.1V */
+#define VoltageRange_1        ((uint8_t)0x00)  /*!<Device operating range: 1.8V to 2.1V */
 #define VoltageRange_2        ((uint8_t)0x01)  /*!<Device operating range: 2.1V to 2.7V */
 #define VoltageRange_3        ((uint8_t)0x02)  /*!<Device operating range: 2.7V to 3.6V */
 #define VoltageRange_4        ((uint8_t)0x03)  /*!<Device operating range: 2.7V to 3.6V + External Vpp */
@@ -157,6 +148,7 @@ FLASH_Status FLASH_WaitForLastOperation(void)
      flag will be set */
   while(status == FLASH_BUSY)
   {
+    lt_msleep(5);
     status = FLASH_GetStatus();
   }
   /* Return the operation status */
@@ -166,58 +158,19 @@ FLASH_Status FLASH_WaitForLastOperation(void)
 
 uint32_t FLASH_GetSector(uint32_t Address)
 {
-  uint32_t sector = 0;
-  
-  if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
-  {
-    sector = FLASH_Sector_0;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_2) && (Address >= ADDR_FLASH_SECTOR_1))
-  {
-    sector = FLASH_Sector_1;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_3) && (Address >= ADDR_FLASH_SECTOR_2))
-  {
-    sector = FLASH_Sector_2;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_4) && (Address >= ADDR_FLASH_SECTOR_3))
-  {
-    sector = FLASH_Sector_3;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_5) && (Address >= ADDR_FLASH_SECTOR_4))
-  {
-    sector = FLASH_Sector_4;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_6) && (Address >= ADDR_FLASH_SECTOR_5))
-  {
-    sector = FLASH_Sector_5;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_7) && (Address >= ADDR_FLASH_SECTOR_6))
-  {
-    sector = FLASH_Sector_6;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_8) && (Address >= ADDR_FLASH_SECTOR_7))
-  {
-    sector = FLASH_Sector_7;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_9) && (Address >= ADDR_FLASH_SECTOR_8))
-  {
-    sector = FLASH_Sector_8;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_10) && (Address >= ADDR_FLASH_SECTOR_9))
-  {
-    sector = FLASH_Sector_9;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_11) && (Address >= ADDR_FLASH_SECTOR_10))
-  {
-    sector = FLASH_Sector_10;  
-  }
-  else
-  {
-    sector = FLASH_Sector_11;  
-  }
+    uint32_t sector = 24;
 
-  return sector;
+    for(sector = 0;sector < sizeof(flash_sector_addr_map) / 4 - 1;sector++){
+        if(Address > flash_sector_addr_map[sector] && Address < flash_sector_addr_map[sector+1]){
+            break;
+        }
+    }
+    sector--;
+    if(sector < 12){
+        return sector;
+    }else{
+        return sector + 4;
+    }
 }
 
 
@@ -251,7 +204,7 @@ FLASH_Status FLASH_EraseSector(uint32_t FLASH_Sector, uint8_t VoltageRange)
     FLASH->CR &= CR_PSIZE_MASK;
     FLASH->CR |= tmp_psize;
     FLASH->CR &= SECTOR_MASK;
-    FLASH->CR |= FLASH_CR_SER | FLASH_Sector;
+    FLASH->CR |= FLASH_CR_SER | (FLASH_Sector << 3);
     FLASH->CR |= FLASH_CR_STRT;
     
     /* Wait for last operation to be completed */
@@ -318,16 +271,22 @@ FLASH_Status FLASH_ProgramWord(uint32_t Address, uint32_t Data)
   return status;
 }
 
-static int param_read(struct hal_dev_s *dev, void *buffer, int buflen,int pos)
+static int flash_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
 {
-	int i;
+    
+    int i;
 	uint32_t addr;
-	uint32_t *data = (uint32_t *)buffer;
+    uint32_t *data;
+    
+    /* i don't know why there are always PGPERR and PGSERR when startup, clear it here */
+    FLASH->SR = 0xF0;
+    
+    data = (uint32_t *)buffer;
 	struct flash_sector_s *sct = (struct flash_sector_s *)dev->priv_data;
 	
-	addr = sct->addr;
+	addr = sct->addr + pos;
 	
-	for(i = 0;i < buflen / 4;i++){
+	for(i = 0;i < buflen ;i++){
 		*data = *((volatile uint32_t *)addr);
 		data++;
 		addr+=4;
@@ -335,23 +294,27 @@ static int param_read(struct hal_dev_s *dev, void *buffer, int buflen,int pos)
 	return buflen;
 }
 
-static int param_init(struct hal_dev_s *dev)
+static int flash_init(struct lt_dev_s *dev)
+{
+    
+	return 0;
+}
+
+static int flash_open(struct lt_dev_s *dev,uint16_t flag)
 {
 	return 0;
 }
 
-static int param_open(struct hal_dev_s *dev,uint16_t flag)
-{
-	return 0;
-}
-
-static int param_write(struct hal_dev_s *dev, const void *buffer, int buflen,int pos)
+static int flash_write(struct lt_dev_s *dev, const void *buffer, int buflen,int pos)
 {
 	uint32_t sector_number;
 	uint32_t *data = (uint32_t *)buffer;
 	uint32_t  addr;
 
 	int i;
+    
+    /* i don't know why there are always PGPERR and PGSERR when startup, clear it here */
+    FLASH->SR = 0xF0;
 	
 	struct flash_sector_s *sct = (struct flash_sector_s *)dev->priv_data;
 	
@@ -367,8 +330,8 @@ static int param_write(struct hal_dev_s *dev, const void *buffer, int buflen,int
 	sector_number = FLASH_GetSector(sct->addr);
 	FLASH_EraseSector(sector_number,VoltageRange_3);
 	
-	addr = sct->addr;
-	for(i = 0;i < buflen / 4;i++){
+	addr = sct->addr + pos;
+	for(i = 0;i < buflen;i++){
 		FLASH_ProgramWord(addr,*data);
 		data++;
 		addr+=4;
@@ -377,22 +340,21 @@ static int param_write(struct hal_dev_s *dev, const void *buffer, int buflen,int
 	return buflen;
 }
 
-struct flash_sector_s sector7 = {
-	.addr = 0x08060000,
+struct flash_sector_s sector23 = {
+	.addr = 0x081E0000,
 	.size = 128 * 1024,
 };
 
-struct hal_dev_s param_dev;
+struct lt_dev_s flash_dev;
 
-int param_dev_register(void)
+int flash_dev_register(void)
 {
-	param_dev.open = param_open;
-	param_dev.read = param_read;
-	param_dev.write = param_write;
-	param_dev.priv_data = &sector7;
-	param_dev.init  = param_init;
+	flash_dev.open = flash_open;
+	flash_dev.read = flash_read;
+	flash_dev.write = flash_write;
+	flash_dev.priv_data = &sector23;
+	flash_dev.init  = flash_init;
 	
-	hal_dev_register(&param_dev,"param",HAL_O_RDWR);
-	
-	return 0;
+	return lt_dev_register(&flash_dev,"flash",O_RDWR);
+
 }

@@ -107,21 +107,11 @@ typedef struct {
 #if LSH_ENABLE
 
 void lsh_init(lsh *_shell);
-void lsh_printf(const char *fmt, ...);
 int  lsh_parse_char(lsh *_shell,char ch);
 void lsh_kprintf(lsh *_shell,const char *fmt, ...);
 
-#ifdef LSH_USING_RT_THREAD
-#define LSH_DEVICE  "uart1"
+#include "lsh_cmd.h"
 
-void rt_lsh_main(void *parameter);
-void rt_lsh_set_console(lsh *_shell,char* device);
-#endif
-
-#ifdef LSH_USING_LITOS
-#define LSH_DEVICE  "ttyS3"
-void lt_lsh_main(void *parameter);
-#endif
 
 #endif
 

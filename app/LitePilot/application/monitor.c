@@ -13,7 +13,6 @@ struct manual_cmd_s mnt_manual;
 
 void monitor_thread(void *argv)
 {
-    
     orb_id_t imu_id;
     orb_id_t att_id;
     orb_id_t manual_id;

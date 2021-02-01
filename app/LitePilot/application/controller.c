@@ -44,20 +44,31 @@ void mc_controller_init(struct mc_controller_s *controller)
     controller->attitude_id         = orb_subscribe("att");
     controller->local_pos_id        = orb_subscribe("local_pos");
     
-    param_set("ATT_ROLL_P",1.0);
-    param_set("ATT_PITCH_P",1.0);
-    param_set("ATT_YAW_P",1.0);
+    param_set("ATT_ROLL_P",3.5);
+    param_set("ATT_PITCH_P",3.5);
+    param_set("ATT_YAW_P",2.5);
     
-    param_set("RATE_ROLL_P",0.1);
+//    param_set("RATE_ROLL_P",0.12);
+//    param_set("RATE_ROLL_I",0.1);
+//    param_set("RATE_ROLL_D",0.003);
+//    param_set("RATE_ROLL_DW",0.5);
+//    param_set("RATE_ROLL_IMAX",0.2);
+//    param_set("RATE_PITCH_P",0.12);
+//    param_set("RATE_PITCH_I",0.1);
+//    param_set("RATE_PITCH_D",0.003);
+//    param_set("RATE_PITCH_DW",0.5);
+//    param_set("RATE_PITCH_IMAX",0.2);
+    param_set("RATE_ROLL_P",0.08);
     param_set("RATE_ROLL_I",0.1);
-    param_set("RATE_ROLL_D",0.003);
+    param_set("RATE_ROLL_D",0.0025);
     param_set("RATE_ROLL_DW",0.5);
     param_set("RATE_ROLL_IMAX",0.2);
-    param_set("RATE_PITCH_P",0.1);
+    param_set("RATE_PITCH_P",0.08);
     param_set("RATE_PITCH_I",0.1);
-    param_set("RATE_PITCH_D",0.003);
+    param_set("RATE_PITCH_D",0.0025);
     param_set("RATE_PITCH_DW",0.5);
     param_set("RATE_PITCH_IMAX",0.2);
+    
     param_set("RATE_YAW_P",0.2);
     param_set("RATE_YAW_I",0.1);
     param_set("RATE_YAW_D",0.0);
@@ -89,8 +100,6 @@ void mc_controller_init(struct mc_controller_s *controller)
     for(i = 0;i < 3;i++){
         controller->control_mode.rate_control_enable[i] = false;
     }
-    
-    
 }
 
 
@@ -259,7 +268,6 @@ void controller_thread(void *argv)
         orb_publish(control_setpoint_id,&controller.setpoint_calced,sizeof(struct controller_setpoint_s));
         lt_msleep(2);
     }
-    
 }
 
 void controller_start(void)

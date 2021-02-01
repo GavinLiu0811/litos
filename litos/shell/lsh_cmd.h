@@ -17,5 +17,10 @@
 extern syscall cmd_list[];
 extern syscall *cmd_list_begin;
 extern syscall *cmd_list_end;
+void lsh_put_string_to_console(lsh *_shell,char *str,unsigned int len);
+void lsh_printf(const char *fmt, ...);
+void lt_lsh_main(void *parameter);
+
 #endif
+
 #endif

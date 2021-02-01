@@ -10,8 +10,30 @@
  */
 
 #include "lsh_cmd.h"
+#include "board.h"
+#include "stdarg.h"
+#include "stdio.h"
 
 #if LSH_ENABLE
+
+int lsh_help(int argc,char* argv[])
+{
+    syscall *index;
+    lsh_printf("LSH V0.3\r\n");
+    lsh_printf("A lightweight shell!\r\n"); 
+    
+    lsh_printf("\r\nbuiltin commands:\r\n");
+    for(index = cmd_list_begin;index < cmd_list_end;index++)
+        lsh_printf("%s\r\n",index->name);
+    
+    return 0;
+}
+
+int lsh_hello(int argc,char* argv[])
+{
+    lsh_printf("\r\nhello lsh!\r\n\r\n");
+    return 0;
+} 
 
 
 #include "task.h"
@@ -93,11 +115,6 @@ int reboot(int argc,char *argv[])
     return 0;
 }
 
-
-
-int lsh_help(int argc,char* argv[]);
-int lsh_hello(int argc,char* argv[]);
-
 #include "imu.h"
 #include "att_est.h"
 
@@ -106,6 +123,8 @@ int monitor_main(int argc,char *argv[]);;
 int baro_main(int argc,char *argv[]);
 int actuator_main(int argc,char *argv[]);
 int  manual_main(int argc,char *argv[]);
+int param_main(int argc, char *argv[]);
+
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
@@ -118,30 +137,88 @@ syscall default_cmd_list[]={
     {"att_est",att_est_main},
     {"actuator",actuator_main},
     {"reboot",reboot},
-    {"manual",manual_main}
+    {"manual",manual_main},
+    {"param",param_main}
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];
 syscall *cmd_list_end   = &default_cmd_list[sizeof(default_cmd_list)/sizeof(syscall)];
 
-int lsh_help(int argc,char* argv[])
+mutex_t lsh_mutex;
+lsh default_shell;
+
+void lt_lsh_set_console(lsh *_shell,char* device)
 {
-    syscall *index;
-    lsh_printf("LSH V0.3\r\n");
-    lsh_printf("A lightweight shell!\r\n"); 
+    int new_device = -1;
     
-    lsh_printf("\r\nbuiltin commands:\r\n");
-    for(index = cmd_list_begin;index < cmd_list_end;index++)
-        lsh_printf("%s\r\n",index->name);
-    
-    return 0;
+    struct lt_serial_cfg_s cfg = serial_default_cfg;
+
+    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    if(new_device > -1){
+        if(_shell->console_fd > -1){
+            lt_dev_close(_shell->console_fd);
+        }
+        _shell->console_fd = new_device;
+        
+        cfg.buad_rate = 460800;
+        lt_dev_ioctl(_shell->console_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
+    }else{
+		/* console device not not found */
+	}
 }
 
-int lsh_hello(int argc,char* argv[])
+
+void lt_lsh_main(void *parameter)
 {
-    lsh_printf("\r\nhello lsh!\r\n\r\n");
-    return 0;
-} 
+	char buffer[128];
+	int ret;
+	int i;
+	
+	lsh_init(&default_shell);
+	lt_lsh_set_console(&default_shell,SHELL_DEVICE);
+	if(default_shell.console_fd < 0){
+        /* console device not not found */
+    }else{
+        
+		default_shell.kprintf("\r\n");
+
+        default_shell.kprintf(LSH_PROMPT);
+        
+        while(1){
+			ret = lt_dev_read(default_shell.console_fd,&buffer,128,0);
+            if(ret > 0){
+				for(i = 0; i < ret; i++){
+					lsh_parse_char(&default_shell,buffer[i]);
+				}
+            }
+			lt_msleep(20);
+        }
+    }
+    lt_dev_close(default_shell.console_fd);
+}
+
+
+void lsh_put_string_to_console(lsh *_shell,char *str,unsigned int len)
+{
+    if(_shell->console_fd > -1)
+        lt_dev_write(_shell->console_fd,str,len,0);
+}
+
+void lsh_printf(const char *fmt, ...)
+{
+    va_list args;
+    unsigned int length;
+    char buff[256];
+
+    va_start(args, fmt);
+    
+    length = vsprintf(buff, fmt, args);
+    if (length > 255)
+        length = 255;
+    lsh_put_string_to_console(&default_shell,buff,length);
+
+    va_end(args);
+}
 
 
 #endif

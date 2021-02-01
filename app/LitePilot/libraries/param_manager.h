@@ -1,20 +1,21 @@
 #ifndef _PARAM_MANAGER_H_
 #define _PARAM_MANAGER_H_
 
-#define PARAM_NAME_LENGTH_MAX 32
+#define PARAM_NAME_LENGTH_MAX  28
+#define PARAM_COUNT_MAX        100
 
 struct param_info_s{ 
-    char name[PARAM_NAME_LENGTH_MAX];
+    char  name[PARAM_NAME_LENGTH_MAX];
     float val; 
-    struct param_info_s *next;
 };
 
 struct param_manager_s{
-    struct param_info_s param_list;
+    struct param_info_s param_list[PARAM_COUNT_MAX];
 };
 
 void param_manager_init(struct param_manager_s *manager);
 int  param_manager_add(struct param_manager_s *manager,char *name,float val);
+int  param_manager_count(struct param_manager_s *manager);
 void param_manager_delete_all(struct param_manager_s *manager);
 int  param_manager_set(struct param_manager_s *manager,char *name,float val);
 int  param_manager_get(struct param_manager_s *manager,char *name,float *val);

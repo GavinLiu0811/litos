@@ -10,9 +10,6 @@
 
 void att_est_thread(void *argv)
 {
-    float dtimer = 0.f;
-    int   dcounter = 0;
-    
     struct ahrs_estimator_s estimator;
     struct imu_data_s   imu;
     struct mag_data_s   mag;
@@ -49,7 +46,6 @@ void att_est_thread(void *argv)
             /* only run attitude estimating in 50Hz to 2000Hz  */
             if(dt > 0.0005f && dt < 0.02f){
                 ahrs_update(&estimator,dt);
-                dtimer+=dt;
             }
             
             att.roll  = estimator.eulur[0];

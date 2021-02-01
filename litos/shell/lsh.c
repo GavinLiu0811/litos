@@ -19,12 +19,8 @@
  */
  
 #include "lsh.h"
-#include "lsh_cmd.h"
-#include "stdio.h"
 #include "string.h"
 #include "stdbool.h"
-#include "stdarg.h"
-#include "board.h"
 
 
 #if LSH_ENABLE
@@ -41,141 +37,6 @@ int  lsh_get_same_len(const char *str1, const char *str2);
 void lsh_auto_complete(lsh *_shell,char* str);
 
 
-void lsh_put_string_to_console(lsh *_shell,char *str,unsigned int len)
-{
-#ifdef LSH_USING_RT_THREAD
-    if(_shell->console_device != RT_NULL)
-        rt_device_write(_shell->console_device,0,str,len);
-#endif 
-	
-#ifdef LSH_USING_LITOS
-    if(_shell->console_fd > -1)
-        lt_dev_write(_shell->console_fd,str,len,0);
-#endif 
-}
-
-
-
-lsh default_shell;
-
-#ifdef LSH_USING_RT_THREAD
-
-
-rt_mutex_t lsh_mutex;
-
-rt_err_t rt_lsh_rx_cb(rt_device_t dev, rt_size_t size)
-{
-    if(&default_shell.lsh_sem != RT_NULL){
-        /* release semaphore to let shell thread rx data */
-        rt_sem_release(&default_shell.lsh_sem);
-    }
-    return RT_EOK;
-}
-
-void rt_lsh_main(void *parameter)
-{
-    char buf[2];
-    rt_thread_t self = RT_NULL;
-    
-    lsh_init(&default_shell);
-    rt_sem_init(&(default_shell.lsh_sem), "lsh_rx", 0, 0);
-    rt_lsh_set_console(&default_shell,LSH_DEVICE);
-    self = rt_thread_self();
-    self->user_data = (rt_uint32_t)&default_shell;
-    if(default_shell.console_device == RT_NULL){
-        rt_kprintf("can not find console device!\r\n");
-    }else{
-        rt_device_open(default_shell.console_device,RT_DEVICE_FLAG_RDWR | RT_DEVICE_FLAG_STREAM | RT_DEVICE_FLAG_INT_RX);
-        
-        
-		default_shell.kprintf("\r");
-
-        default_shell.kprintf(LSH_PROMPT);
-        
-        while(1){
-            if (rt_sem_take(&default_shell.lsh_sem, RT_WAITING_FOREVER) != RT_EOK) continue;
-            
-            if(rt_device_read(default_shell.console_device,0,&buf,1) == 1){
-                lsh_parse_char(&default_shell,buf[0]);
-            }
-        }
-    }
-    rt_kprintf("lsh start failed!\r\n");
-	
-}
-
-void rt_lsh_set_console(lsh *_shell,char* device)
-{
-    rt_device_t new_device = RT_NULL;
-
-    new_device = rt_device_find(device);
-    if(new_device != RT_NULL){
-        if(_shell->console_device != RT_NULL){
-            rt_device_close(_shell->console_device);
-            rt_device_set_rx_indicate(_shell->console_device,RT_NULL);
-        }
-        _shell->console_device = new_device;
-        rt_device_set_rx_indicate(_shell->console_device,rt_lsh_rx_cb);
-    }
-}
-#endif
-
-
-#ifdef LSH_USING_LITOS
-
-mutex_t lsh_mutex;
-
-void lt_lsh_set_console(lsh *_shell,char* device)
-{
-    int new_device = -1;
-    
-    struct lt_serial_cfg_s cfg = serial_default_cfg;
-
-    new_device = lt_dev_open(device,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
-    if(new_device > -1){
-        if(_shell->console_fd > -1){
-            lt_dev_close(_shell->console_fd);
-        }
-        _shell->console_fd = new_device;
-        
-        cfg.buad_rate = 460800;
-        lt_dev_ioctl(_shell->console_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
-    }else{
-		/* console device not not found */
-	}
-}
-
-void lt_lsh_main(void *parameter)
-{
-	char buffer[128];
-	int ret;
-	int i;
-	
-	lsh_init(&default_shell);
-	lt_lsh_set_console(&default_shell,SHELL_DEVICE);
-	if(default_shell.console_fd < 0){
-        /* console device not not found */
-    }else{
-        
-		default_shell.kprintf("\r\n");
-
-        default_shell.kprintf(LSH_PROMPT);
-        
-        while(1){
-			ret = lt_dev_read(default_shell.console_fd,&buffer,128,0);
-            if(ret > 0){
-				for(i = 0; i < ret; i++){
-					lsh_parse_char(&default_shell,buffer[i]);
-				}
-            }
-			lt_msleep(20);
-        }
-    }
-    lt_dev_close(default_shell.console_fd);
-}
-
-
-#endif
 
 void lsh_init(lsh *_shell)
 {
@@ -582,21 +443,6 @@ int lsh_history_move_forward(lsh *_shell)
     return 0;
 }
 
-void lsh_printf(const char *fmt, ...)
-{
-    va_list args;
-    unsigned int length;
-    char buff[256];
-
-    va_start(args, fmt);
-    
-    length = vsprintf(buff, fmt, args);
-    if (length > 255)
-        length = 255;
-    lsh_put_string_to_console(&default_shell,buff,length);
-
-    va_end(args);
-}
 
 
 #endif
