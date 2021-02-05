@@ -13,6 +13,7 @@ void  pid_init(struct pid_controller_s *pid,struct pid_param_s *param)
 	memcpy(&pid->params,param,sizeof(struct pid_param_s));
 }
 
+
 float pid_calc_inc(struct pid_controller_s *pid,float goal,float feedback,float dt)
 {	
 	pid->error_now = goal - feedback;
@@ -37,7 +38,7 @@ float pid_calc_inc(struct pid_controller_s *pid,float goal,float feedback,float 
 float pid_calc_loc(struct pid_controller_s *pid,float goal,float feedback,float dt)
 
 {
-	float new_d_val = 0.0f;
+	float d_val = 0.0f;
 	
 	pid->error_now = goal - feedback;
 	
@@ -53,9 +54,9 @@ float pid_calc_loc(struct pid_controller_s *pid,float goal,float feedback,float 
 			pid->ki_val = constrain_float(pid->ki_val,pid->params.ki_min,pid->params.ki_max);
 		}
 		
-		new_d_val = (pid->error_now - pid->error_pre) * pid->params.kd / dt;
-		pid->kd_val = new_d_val * pid->params.kd_weight + (1.0f - pid->params.kd_weight) * pid->kd_val;
-
+		d_val   = (pid->error_now - pid->error_pre) * pid->params.kd / dt; 
+		pid->kd_val = d_val * (1.0f - pid->params.kd_weight) +  pid->params.kd_weight * pid->kd_val;
+        
 		pid->output = pid->kp_val + pid->ki_val + pid->kd_val;
 	}
 	
@@ -68,7 +69,6 @@ float pid_calc_loc(struct pid_controller_s *pid,float goal,float feedback,float 
 void  pid_param_deinit(struct pid_param_s *param)
 {
 	memset(param,0x0,sizeof(struct pid_param_s));
-	param->kd_weight    =  1.0f;
 	param->ki_min       = -10e8f;
 	param->ki_max       =  10e8f;
 	param->ki_threshold =  10e8f;

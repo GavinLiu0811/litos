@@ -53,8 +53,10 @@ struct param_info_s * param_manager_find(struct param_manager_s *manager,char *n
     }
     
     for(i = 0;i < PARAM_COUNT_MAX;i++){
-        if(strncmp(manager->param_list[i].name,name,name_len) == 0){
-            return &manager->param_list[i];
+        if(strlen(manager->param_list[i].name) == name_len){
+            if(strncmp(manager->param_list[i].name,name,name_len) == 0){
+                return &manager->param_list[i];
+            }
         }
     }
     

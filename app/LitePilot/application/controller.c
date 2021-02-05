@@ -9,6 +9,7 @@
 #include "hrtimer.h"
 #include "lsh.h"
 #include "string.h"
+#include "board.h"
 
 struct mc_controller_s{
     struct mc_att_controller_s att_controller;
@@ -37,6 +38,8 @@ void mc_controller_init(struct mc_controller_s *controller)
     
     memset(controller,0x00,sizeof(struct mc_controller_s));
     
+    mc_att_controller_init(&controller->att_controller,500.f);
+    
     controller->param_id            = orb_subscribe("param_update");
     controller->control_mode_id     = orb_subscribe("control_mode");
     controller->control_setpoint_id = orb_subscribe("fmode_setpoint");
@@ -44,51 +47,41 @@ void mc_controller_init(struct mc_controller_s *controller)
     controller->attitude_id         = orb_subscribe("att");
     controller->local_pos_id        = orb_subscribe("local_pos");
     
-    param_set("ATT_ROLL_P",3.5);
-    param_set("ATT_PITCH_P",3.5);
-    param_set("ATT_YAW_P",2.5);
+    param_set(ATT_ROLL_P_NAME,  ATT_ROLL_P_VAL);
+    param_set(ATT_PITCH_P_NAME, PITCH_ROLL_P_VAL);
+    param_set(ATT_YAW_P_NAME,   YAW_ROLL_P_VAL);
     
-//    param_set("RATE_ROLL_P",0.12);
-//    param_set("RATE_ROLL_I",0.1);
-//    param_set("RATE_ROLL_D",0.003);
-//    param_set("RATE_ROLL_DW",0.5);
-//    param_set("RATE_ROLL_IMAX",0.2);
-//    param_set("RATE_PITCH_P",0.12);
-//    param_set("RATE_PITCH_I",0.1);
-//    param_set("RATE_PITCH_D",0.003);
-//    param_set("RATE_PITCH_DW",0.5);
-//    param_set("RATE_PITCH_IMAX",0.2);
-    param_set("RATE_ROLL_P",0.08);
-    param_set("RATE_ROLL_I",0.1);
-    param_set("RATE_ROLL_D",0.0025);
-    param_set("RATE_ROLL_DW",0.5);
-    param_set("RATE_ROLL_IMAX",0.2);
-    param_set("RATE_PITCH_P",0.08);
-    param_set("RATE_PITCH_I",0.1);
-    param_set("RATE_PITCH_D",0.0025);
-    param_set("RATE_PITCH_DW",0.5);
-    param_set("RATE_PITCH_IMAX",0.2);
+    param_set(RATE_ROLL_P_NAME,RATE_ROLL_P_VAL);
+    param_set(RATE_ROLL_I_NAME,RATE_ROLL_I_VAL);
+    param_set(RATE_ROLL_D_NAME,RATE_ROLL_D_VAL);
+    param_set(RATE_ROLL_DW_NAME,RATE_ROLL_DW_VAL);
+    param_set(RATE_ROLL_IMAX_NAME,RATE_ROLL_IMAX_VAL);
+    param_set(RATE_PITCH_P_NAME,RATE_PITCH_P_VAL);
+    param_set(RATE_PITCH_I_NAME,RATE_PITCH_I_VAL);
+    param_set(RATE_PITCH_D_NAME,RATE_PITCH_D_VAL);
+    param_set(RATE_PITCH_DW_NAME,RATE_PITCH_DW_VAL);
+    param_set(RATE_PITCH_IMAX_NAME,RATE_PITCH_IMAX_VAL);
     
-    param_set("RATE_YAW_P",0.2);
-    param_set("RATE_YAW_I",0.1);
-    param_set("RATE_YAW_D",0.0);
-    param_set("RATE_YAW_DW",0.5);  
-    param_set("RATE_YAW_IMAX",0.2);
+    param_set(RATE_YAW_P_NAME,RATE_YAW_P_VAL);
+    param_set(RATE_YAW_I_NAME,RATE_YAW_I_VAL);
+    param_set(RATE_YAW_D_NAME,RATE_YAW_D_VAL);
+    param_set(RATE_YAW_DW_NAME,RATE_YAW_DW_VAL);  
+    param_set(RATE_YAW_IMAX_NAME,RATE_YAW_IMAX_VAL);
     
-    param_set("POS_XY_P",1.0);
-    param_set("POS_Z_P",1.0);
+    param_set(POS_XY_P_NAME,POS_XY_P);
+    param_set(POS_Z_P_NAME,POS_Z_P);
     
-    param_set("VEL_XY_P",0.1);
-    param_set("VEL_XY_I",0.05);
-    param_set("VEL_XY_D",0.01);
-    param_set("VEL_XY_DW",0.6);
-    param_set("VEL_XY_IMAX",0.5);
+    param_set(VEL_XY_P_NAME,VEL_XY_P);
+    param_set(VEL_XY_I_NAME,VEL_XY_I);
+    param_set(VEL_XY_D_NAME,VEL_XY_D);
+    param_set(VEL_XY_DW_NAME,VEL_XY_DW);
+    param_set(VEL_XY_IMAX_NAME,VEL_XY_IMAX);
     
-    param_set("VEL_Z_P",0.3);
-    param_set("VEL_Z_I",0.5);
-    param_set("VEL_Z_D",0.2);
-    param_set("VEL_Z_DW",0.7);   
-    param_set("VEL_Z_IMAX",1.0);
+    param_set(VEL_Z_P_NAME,VEL_Z_P);
+    param_set(VEL_Z_I_NAME,VEL_Z_I);
+    param_set(VEL_Z_D_NAME,VEL_Z_D);
+    param_set(VEL_Z_DW_NAME,VEL_Z_DW);   
+    param_set(VEL_Z_IMAX_NAME,VEL_Z_IMAX);
     
     att_param.att_max[0] = 0.5f;
     att_param.att_max[1] = 0.5f;
@@ -110,58 +103,58 @@ void mc_controller_param_update(struct mc_controller_s *controller,bool force_up
     
     if((orb_copy(controller->param_id,&param_update,sizeof(param_update),0) > 0) || force_update){
         pid_param_deinit(&pid_params);
-        param_get("ATT_ROLL_P",&pid_params.kp);
+        param_get(ATT_ROLL_P_NAME,&pid_params.kp);
         mc_att_controller_att_pid_set(&controller->att_controller,0,&pid_params);
-        param_get("ATT_PITCH_P",&pid_params.kp);
+        param_get(ATT_PITCH_P_NAME,&pid_params.kp);
         mc_att_controller_att_pid_set(&controller->att_controller,1,&pid_params);
-        param_get("ATT_YAW_P",&pid_params.kp);
+        param_get(ATT_YAW_P_NAME,&pid_params.kp);
         mc_att_controller_att_pid_set(&controller->att_controller,2,&pid_params);
         
-        param_get("RATE_ROLL_P",&pid_params.kp);
-        param_get("RATE_ROLL_I",&pid_params.ki);
-        param_get("RATE_ROLL_D",&pid_params.kd);
-        param_get("RATE_ROLL_DW",&pid_params.kd_weight);
-        param_get("RATE_ROLL_IMAX",&pid_params.ki_max);
+        param_get(RATE_ROLL_P_NAME,&pid_params.kp);
+        param_get(RATE_ROLL_I_NAME,&pid_params.ki);
+        param_get(RATE_ROLL_D_NAME,&pid_params.kd);
+        param_get(RATE_ROLL_DW_NAME,&pid_params.kd_weight);
+        param_get(RATE_ROLL_IMAX_NAME,&pid_params.ki_max);
         pid_params.ki_min = - pid_params.ki_max;
         mc_att_controller_attrate_pid_set(&controller->att_controller,0,&pid_params);
         
-        param_get("RATE_PITCH_P",&pid_params.kp);
-        param_get("RATE_PITCH_I",&pid_params.ki);
-        param_get("RATE_PITCH_D",&pid_params.kd);
-        param_get("RATE_PITCH_DW",&pid_params.kd_weight);
-        param_get("RATE_PITCH_IMAX",&pid_params.ki_max);
+        param_get(RATE_PITCH_P_NAME,&pid_params.kp);
+        param_get(RATE_PITCH_I_NAME,&pid_params.ki);
+        param_get(RATE_PITCH_D_NAME,&pid_params.kd);
+        param_get(RATE_PITCH_DW_NAME,&pid_params.kd_weight);
+        param_get(RATE_PITCH_IMAX_NAME,&pid_params.ki_max);
         pid_params.ki_min = - pid_params.ki_max;
         mc_att_controller_attrate_pid_set(&controller->att_controller,1,&pid_params);
         
-        param_get("RATE_YAW_P",&pid_params.kp);
-        param_get("RATE_YAW_I",&pid_params.ki);
-        param_get("RATE_YAW_D",&pid_params.kd);
-        param_get("RATE_YAW_DW",&pid_params.kd_weight);
-        param_get("RATE_YAW_IMAX",&pid_params.ki_max);
+        param_get(RATE_YAW_P_NAME,&pid_params.kp);
+        param_get(RATE_YAW_I_NAME,&pid_params.ki);
+        param_get(RATE_YAW_D_NAME,&pid_params.kd);
+        param_get(RATE_YAW_DW_NAME,&pid_params.kd_weight);
+        param_get(RATE_YAW_IMAX_NAME,&pid_params.ki_max);
         pid_params.ki_min = - pid_params.ki_max;
         mc_att_controller_attrate_pid_set(&controller->att_controller,2,&pid_params);
         
         pid_param_deinit(&pid_params);
-        param_get("POS_XY_P",&pid_params.kp);
+        param_get(POS_XY_P_NAME,&pid_params.kp);
         mc_pos_controller_pos_pid_set(&controller->pos_controller,0,&pid_params);
         mc_pos_controller_pos_pid_set(&controller->pos_controller,1,&pid_params);
-        param_get("POS_Z_P",&pid_params.kp);
+        param_get(POS_Z_P_NAME,&pid_params.kp);
         mc_pos_controller_pos_pid_set(&controller->pos_controller,2,&pid_params);
         
-        param_get("VEL_XY_P",&pid_params.kp);
-        param_get("VEL_XY_I",&pid_params.ki);
-        param_get("VEL_XY_D",&pid_params.kd);
-        param_get("VEL_XY_DW",&pid_params.kd_weight);
-        param_get("VEL_XY_IMAX",&pid_params.ki_max);
+        param_get(VEL_XY_P_NAME,&pid_params.kp);
+        param_get(VEL_XY_I_NAME,&pid_params.ki);
+        param_get(VEL_XY_D_NAME,&pid_params.kd);
+        param_get(VEL_XY_DW_NAME,&pid_params.kd_weight);
+        param_get(VEL_XY_IMAX_NAME,&pid_params.ki_max);
         pid_params.ki_min = - pid_params.ki_max;
         mc_pos_controller_vel_pid_set(&controller->pos_controller,0,&pid_params);
         mc_pos_controller_vel_pid_set(&controller->pos_controller,1,&pid_params);
         
-        param_get("VEL_Z_P",&pid_params.kp);
-        param_get("VEL_Z_I",&pid_params.ki);
-        param_get("VEL_Z_D",&pid_params.kd);
-        param_get("VEL_Z_DW",&pid_params.kd_weight);
-        param_get("VEL_Z_IMAX",&pid_params.ki_max);
+        param_get(VEL_Z_P_NAME,&pid_params.kp);
+        param_get(VEL_Z_I_NAME,&pid_params.ki);
+        param_get(VEL_Z_D_NAME,&pid_params.kd);
+        param_get(VEL_Z_DW_NAME,&pid_params.kd_weight);
+        param_get(VEL_Z_IMAX_NAME,&pid_params.ki_max);
         pid_params.ki_min = - pid_params.ki_max;
         mc_pos_controller_vel_pid_set(&controller->pos_controller,2,&pid_params);
     }

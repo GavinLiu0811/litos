@@ -59,7 +59,6 @@ void imu_thread(void *argv)
         lpfilter_init(&gyro_filter[i],500.f,20.f);
     }
     
-    
     while(1){
         if(_imu_fd > -1){
             if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
@@ -94,7 +93,7 @@ void imu_thread(void *argv)
 
 void imu_start(void)
 {
-    lt_thread_create(imu_thread,(char *)"IMU",1024,NULL,20);
+    lt_thread_create(imu_thread,(char *)"IMU",1024,NULL,30);
 }
 
 int imu_main(int argc,char *argv[])

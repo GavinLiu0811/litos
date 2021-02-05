@@ -340,7 +340,7 @@
               <MiscControls>--gnu</MiscControls>
               <Define>USE_FULL_LL_DRIVER,STM32F427xx</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\..\..\..\litos\kernel;..\..\..\..\..\litos\kernel\freertos\include;..\..\..\..\..\litos\drivers;..\..\..\..\..\litos\shell;..\..\..\..\..\litos\library;..\..\..\..\..\litos\bsp\stm32f4xx;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\application;..\..\..\libraries;..\..\InsBoard2</IncludePath>
+              <IncludePath>..\..\..\..\..\litos\kernel;..\..\..\..\..\litos\kernel\freertos\include;..\..\..\..\..\litos\drivers;..\..\..\..\..\litos\shell;..\..\..\..\..\litos\bsp\stm32f4xx;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\application;..\..\..\libraries;..\..\InsBoard2</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -645,11 +645,6 @@
           <GroupName>algorithm</GroupName>
           <Files>
             <File>
-              <FileName>ahrs.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\..\..\litos\library\ahrs.c</FilePath>
-            </File>
-            <File>
               <FileName>param_manager.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\param_manager.c</FilePath>
@@ -683,6 +678,21 @@
               <FileName>pid.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>ahrs.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\ahrs.c</FilePath>
+            </File>
+            <File>
+              <FileName>quaternion.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\quaternion.c</FilePath>
+            </File>
+            <File>
+              <FileName>glahrs.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\glahrs.c</FilePath>
             </File>
           </Files>
         </Group>
