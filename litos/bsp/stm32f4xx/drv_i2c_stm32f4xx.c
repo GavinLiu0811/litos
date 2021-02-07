@@ -249,7 +249,7 @@ int stm32f4xx_i2c_register(int bus_id,struct lt_i2c_adapter_s *adapter, struct s
 	adapter->init      = stm32f4xx_soft_i2c_adapter_init;
 	adapter->configure = stm32f4xx_soft_i2c_adapter_configure;
 	adapter->transfer  = stm32f4xx_soft_i2c_adapter_transfer;
-	adapter->user_data = &i2c;
+	adapter->user_data = i2c;
 	
 	i2c_adapter_register(adapter,bus_id);
 	

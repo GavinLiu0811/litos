@@ -157,9 +157,9 @@ struct lt_i2c_dev_s ist8310;
 int ist8310_register(void)
 {
 	ist8310.port	  = 0;
-	ist8310.address   = 0x0e;
+	ist8310.address   = 0x0C;
 	ist8310.cfg.flags = LT_I2C_WR | LT_I2C_RD;
-	ist8310.cfg.speed = 1200000;
+	ist8310.cfg.speed = 400000;
 	ist8310.cfg.width = 8;
 
 	ist8310.dev.init  = ist8310_init;

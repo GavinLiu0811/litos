@@ -342,7 +342,7 @@ struct spl06_data_t spl06_data;
 void spl06_spi_register(void)
 {
     spl06.port      = 1;
-    spl06.cs_id     = 3;
+    spl06.cs_id     = 5;
     spl06.cfg.mode  = LT_SPI_MODE_1 | LT_SPI_MSB;
     spl06.cfg.speed = 2000000;
     spl06.cfg.width = 8;

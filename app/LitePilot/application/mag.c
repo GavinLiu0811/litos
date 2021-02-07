@@ -35,7 +35,7 @@ void mag_thread(void *argv)
             orb_publish(mag_topic,&mag_data,sizeof(mag_data));
         }
         
-        lt_msleep(5);
+        lt_msleep(10);
     }
 }
 

@@ -6,33 +6,35 @@
 #include "att_est.h"
 #include "hrtimer.h"
 #include "manual.h"
+#include "baro.h"
+#include "mag.h"
 
-struct imu_data_s mnt_imu;
-struct attitude_s mnt_att;
+struct imu_data_s   mnt_imu;
+struct attitude_s   mnt_att;
+struct baro_data_s  mnt_baro;
+struct mag_data_s   mnt_mag;
 struct manual_cmd_s mnt_manual;
 
 void monitor_thread(void *argv)
 {
     orb_id_t imu_id;
     orb_id_t att_id;
+    orb_id_t baro_id;
+    orb_id_t mag_id;
     orb_id_t manual_id;
     
     imu_id = orb_subscribe("imu");
     att_id = orb_subscribe("att");
+    mag_id = orb_subscribe("mag");
+    baro_id = orb_subscribe("baro");
     manual_id = orb_subscribe("manual");
     
     while(1){
-        if(orb_copy(imu_id,&mnt_imu,sizeof(mnt_imu),0) > 0){
-            //lsh_printf("imu update\r\n"); 
-        }
-        
-        if(orb_copy(att_id,&mnt_att,sizeof(mnt_att),0) > 0){
-            //lsh_printf("att update\r\n"); 
-        }
-        
-        if(orb_copy(manual_id,&mnt_manual,sizeof(mnt_manual),0) > 0){
-            //lsh_printf("manual update\r\n"); 
-        }
+        orb_copy(imu_id,&mnt_imu,sizeof(mnt_imu),0);
+        orb_copy(att_id,&mnt_att,sizeof(mnt_att),0);
+        orb_copy(mag_id,&mnt_mag,sizeof(mnt_mag),0);
+        orb_copy(baro_id,&mnt_baro,sizeof(mnt_baro),0);
+        orb_copy(manual_id,&mnt_manual,sizeof(mnt_manual),0);
         
         lt_msleep(100);
     }
@@ -58,6 +60,18 @@ int monitor_main(int argc,char *argv[])
             if(strcmp(argv[2],"imu") == 0){
                 lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc.x,mnt_imu.acc.y,mnt_imu.acc.z);
                 lsh_printf("timestamp:%llu   tempareture:%6.2fC\r\n",mnt_imu.timestamp,mnt_imu.temperature);
+            }
+            
+            if(strcmp(argv[2],"att") == 0){
+                lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.eulur.roll,mnt_att.eulur.pitch,mnt_att.eulur.yaw);
+            }
+            
+            if(strcmp(argv[2],"mag") == 0){
+                lsh_printf("mag:%10.3f,%10.3f,%10.3f\r\n",mnt_mag.data.x,mnt_mag.data.y,mnt_mag.data.z);
+            }
+            
+            if(strcmp(argv[2],"baro") == 0){
+                lsh_printf("baro: pressure:%10.3f,   alt: %10.3f, temperature:%5.1f\r\n",mnt_baro.pressure,0.f,mnt_baro.temperature);
             }
             
             if(strcmp(argv[2],"att") == 0){
