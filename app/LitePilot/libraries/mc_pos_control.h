@@ -31,7 +31,7 @@ struct mc_pos_controller_s{
 	float vel_sp_body[3];
 	float accel_ned[3];
 	float roll,pitch,yaw;
-	float dcm[3][3];
+	//float dcm[3][3];
 	float thrust_sp_ned[3];
 	float thrust_sp_body[3];
 	float output[3];

@@ -7,10 +7,12 @@
 #include "att_est.h"
 #include <string.h>
 #include "hrtimer.h"
+#include "glahrs.h"
 
 void att_est_thread(void *argv)
 {
-    struct ahrs_estimator_s estimator;
+    struct glahrs_estimator_s att_estimator;
+    
     struct imu_data_s   imu;
     struct mag_data_s   mag;
     struct attitude_s   att;
@@ -18,51 +20,36 @@ void att_est_thread(void *argv)
     uint64_t  now,timestamp_last;
     float dt;
     
-    int i;
-    
     orb_id_t    imu_orb_id;
     orb_topic_t att_topic;
     
     att_topic = orb_advertise("att",sizeof(att));
-
     imu_orb_id = orb_subscribe("imu");
+
+    imu.acc  = vector3f_new(0,0,-9.8f);
+    mag.data = vector3f_new(350.f,0,0);
     
-    memset(&imu,0x00,sizeof(imu));
-    imu.acc[2] = -9.8f;
-    
-    ahrs_init(&estimator,imu.acc,imu.gyro,mag.data);
-    
-    
+    glahrs_init(&att_estimator,imu.acc,mag.data);
     
     while(1){
         if(orb_copy(imu_orb_id,&imu,sizeof(imu),5000) > 0){
-            ahrs_apply_acc(&estimator,imu.acc);
-            ahrs_apply_gyro(&estimator,imu.gyro);
-            
             now = hrtimer_get_us();
             dt = 1e-6f * (float)(now - timestamp_last); 
             timestamp_last = now; 
             
+            glahrs_apply_acc(&att_estimator, imu.acc);
+            glahrs_apply_gyro(&att_estimator,imu.gyro);
+            
             /* only run attitude estimating in 50Hz to 2000Hz  */
             if(dt > 0.0005f && dt < 0.02f){
-                ahrs_update(&estimator,dt);
+                glahrs_update(&att_estimator,dt);
             }
             
-            att.roll  = estimator.eulur[0];
-            att.pitch = estimator.eulur[1];
-            att.yaw   = estimator.eulur[2];
-            att.rollspeed  = estimator.gyro[0];
-            att.pitchspeed = estimator.gyro[1];
-            att.yawspeed   = estimator.gyro[2];
-            
-            
-            for(i = 0;i < 4;i++){
-                att.q[i] = estimator.q[i];
-            }
+            att.eulur  = att_estimator.eulur;
+            att.rate   = att_estimator.gyro;
 
             orb_publish(att_topic,&att,sizeof(att));
             
-            lt_msleep(2);
         }else{
             lsh_printf("[ATT EST]imu data lost\r\n");
         }

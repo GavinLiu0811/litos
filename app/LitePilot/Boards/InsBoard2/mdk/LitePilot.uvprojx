@@ -680,11 +680,6 @@
               <FilePath>..\..\..\libraries\pid.c</FilePath>
             </File>
             <File>
-              <FileName>ahrs.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\libraries\ahrs.c</FilePath>
-            </File>
-            <File>
               <FileName>quaternion.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\quaternion.c</FilePath>
@@ -693,6 +688,11 @@
               <FileName>glahrs.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\glahrs.c</FilePath>
+            </File>
+            <File>
+              <FileName>vector.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\vector.c</FilePath>
             </File>
           </Files>
         </Group>

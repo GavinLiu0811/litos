@@ -56,12 +56,12 @@ int monitor_main(int argc,char *argv[])
     if(argc == 3){
         if(strcmp(argv[1],"show") == 0){
             if(strcmp(argv[2],"imu") == 0){
-                lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc[0],mnt_imu.acc[1],mnt_imu.acc[2]);
+                lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc.x,mnt_imu.acc.y,mnt_imu.acc.z);
                 lsh_printf("timestamp:%llu   tempareture:%6.2fC\r\n",mnt_imu.timestamp,mnt_imu.temperature);
             }
             
             if(strcmp(argv[2],"att") == 0){
-                lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.roll,mnt_att.pitch,mnt_att.yaw);
+                lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.eulur.roll,mnt_att.eulur.pitch,mnt_att.eulur.yaw);
             }
             
             if(strcmp(argv[2],"time") == 0){

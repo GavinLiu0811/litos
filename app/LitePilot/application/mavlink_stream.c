@@ -70,9 +70,9 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
 
     mavlink_msg_highres_imu_pack(SYSTEM_ID,COMPONENT_ID,\
                     &msg,imu.timestamp,\
-                    imu.acc[0],imu.acc[1],imu.acc[2],\
-                    imu.gyro[0],imu.gyro[1],imu.gyro[2],\
-                    mag.data[0],mag.data[1],mag.data[2],\
+                    imu.acc.x,imu.acc.y,imu.acc.z,\
+                    imu.gyro.x,imu.gyro.y,imu.gyro.z,\
+                    mag.data.x,mag.data.y,mag.data.z,\
                     0,0,0,0,fields_updated,0);
 
     mavlink_stream_send_msg(channle->fd,&msg);
@@ -84,8 +84,13 @@ void mavlink_stream_attitude(struct mavlink_channel_s *channle,struct mavlink_st
 {
     struct mavlink_attitude_stream_s *att_stream = (struct mavlink_attitude_stream_s *)stream;
     struct attitude_s att;
+    struct attitude_s glatt;
     mavlink_message_t msg;
-        
+    
+    if(att_stream->glatt_id == NULL){
+        att_stream->glatt_id = orb_subscribe("glatt");
+    }
+
     if(att_stream->att_id == NULL){
         att_stream->att_id = orb_subscribe("att");
     }else{
@@ -93,11 +98,11 @@ void mavlink_stream_attitude(struct mavlink_channel_s *channle,struct mavlink_st
         }else{
             memset(&att,0x00,sizeof(att));
         }
+        orb_copy(att_stream->glatt_id,&glatt,sizeof(glatt),0);
     }
-       
-    
+
     mavlink_msg_attitude_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
-                        att.roll,att.pitch,att.yaw,att.rollspeed,att.pitchspeed,att.yawspeed);
+                        att.eulur.roll,att.eulur.pitch,att.eulur.yaw,att.rate.x,att.rate.y,att.rate.z);
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 
@@ -125,7 +130,6 @@ void mavlink_stream_manual(struct mavlink_channel_s *channle,struct mavlink_stre
 }
 
 #include "controller.h"
-#include "ahrs.h"
 
 void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_stream_s *stream)
 {
@@ -133,7 +137,9 @@ void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_st
     struct controller_setpoint_s sp;
     mavlink_message_t msg;
     
-    float att_sp_q[4];
+    struct quaternion_s spq;
+    struct eulur_s spe;
+    float  att_sp_q[4];
         
     if(sp_stream->setpoint_id == NULL){
         sp_stream->setpoint_id = orb_subscribe("setpoint");
@@ -145,7 +151,16 @@ void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_st
         }
     }
     
-    ahrs_eulur2qua(sp.att[0],sp.att[1],sp.att[2],att_sp_q);
+    spe.roll = sp.att[0];
+    spe.pitch = sp.att[1];
+    spe.yaw = sp.att[2];
+    
+    spq = Q_from_eulur(spe);
+    
+    att_sp_q[0] = spq.w;
+    att_sp_q[1] = spq.x;
+    att_sp_q[2] = spq.y;
+    att_sp_q[3] = spq.z;
     
 //    mavlink_msg_manual_setpoint_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
 //                        man_cmd.channel[0],man_cmd.channel[1],man_cmd.channel[3],man_cmd.channel[2],man_cmd.mode_switch,man_cmd.kill_switch);

@@ -46,6 +46,7 @@ struct mavlink_attitude_stream_s
 {
     struct mavlink_stream_s stream;
     orb_id_t att_id;
+    orb_id_t glatt_id;
 };
 
 struct mavlink_manual_stream_s

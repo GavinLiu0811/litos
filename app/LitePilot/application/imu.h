@@ -2,10 +2,11 @@
 #define _APP_IMU_H_
 
 #include <stdint.h>
+#include "vector.h"
 
 struct imu_data_s{
-    float acc[3];
-    float gyro[3];
+    struct vector3f_s acc;
+    struct vector3f_s gyro;
     float temperature;
     uint64_t timestamp;
 };

@@ -6,7 +6,7 @@
 
 #define  ATT_ROLL_P_VAL          6.5f
 #define  PITCH_ROLL_P_VAL        6.5f
-#define  YAW_ROLL_P_VAL          2.8f
+#define  YAW_ROLL_P_VAL          3.5f
 
 #define  RATE_ROLL_P_VAL         0.08f
 #define  RATE_ROLL_I_VAL         0.1f
@@ -20,7 +20,7 @@
 #define  RATE_PITCH_DW_VAL       0.5f
 #define  RATE_PITCH_IMAX_VAL     0.4f
 
-#define  RATE_YAW_P_VAL          0.2f
+#define  RATE_YAW_P_VAL          0.4f
 #define  RATE_YAW_I_VAL          0.1f
 #define  RATE_YAW_D_VAL          0.f
 #define  RATE_YAW_DW_VAL         0.5f

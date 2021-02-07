@@ -170,15 +170,15 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     /*update pos feedback here*/
     
     if(orb_copy(controller->attitude_id,&controller->att,sizeof(controller->att),0) > 0){
-        mc_att_controller_att_fb_set(&controller->att_controller,0,controller->att.roll);
-        mc_att_controller_att_fb_set(&controller->att_controller,1,controller->att.pitch);
-        mc_att_controller_att_fb_set(&controller->att_controller,2,controller->att.yaw);
+        mc_att_controller_att_fb_set(&controller->att_controller,0,controller->att.eulur.roll);
+        mc_att_controller_att_fb_set(&controller->att_controller,1,controller->att.eulur.pitch);
+        mc_att_controller_att_fb_set(&controller->att_controller,2,controller->att.eulur.yaw);
     }
     
     if(orb_copy(controller->imu_data_id,&controller->imu,sizeof(controller->imu),0) > 0){
-        for(i = 0; i < 3; i++){
-            mc_att_controller_attrate_fb_set(&controller->att_controller,i,controller->imu.gyro[i]);
-        }
+        mc_att_controller_attrate_fb_set(&controller->att_controller,0,controller->imu.gyro.x);
+        mc_att_controller_attrate_fb_set(&controller->att_controller,1,controller->imu.gyro.y);
+        mc_att_controller_attrate_fb_set(&controller->att_controller,2,controller->imu.gyro.z);
     }
     
     for(i = 0; i < 3; i++){

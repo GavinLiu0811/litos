@@ -1,7 +1,7 @@
 #include "mc_pos_control.h"
-#include "ahrs.h"
 #include "mathlib.h"
 #include "string.h"
+#include "quaternion.h"
 
 void mc_pos_controller_init(struct mc_pos_controller_s *controller,float run_rate)
 {
@@ -178,6 +178,9 @@ void mc_pos_controller_pos_update(struct mc_pos_controller_s *controller,float d
 void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float dt)
 {
     int i;
+    struct quaternion_s q;
+    struct eulur_s e;
+    struct vector3f_s sp_body;
 
     if(controller->vel_sp_ned[2] > controller->param.vel_sp_z_max){
 	    controller->vel_sp_ned[2] = controller->param.vel_sp_z_max;
@@ -194,8 +197,20 @@ void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float d
 			controller->vel_sp_ned[i],controller->vel_fb_ned[i],dt);
 	}
 
-	ahrs_eulur2dcm(0.0f,0.0f,controller->yaw,controller->dcm);
-	ahrs_rerotate_by_dcm(controller->thrust_sp_body,controller->thrust_sp_ned,controller->dcm);
+	e.roll = 0;
+    e.pitch = 0;
+    e.yaw = controller->yaw;
+    q = Q_from_eulur(e);
+    
+    sp_body.x = controller->thrust_sp_ned[0];
+    sp_body.y = controller->thrust_sp_ned[1];
+    sp_body.z = controller->thrust_sp_ned[2];
+    
+    sp_body = Q_rotate(sp_body,q);
+
+    controller->thrust_sp_body[0] = sp_body.x;
+    controller->thrust_sp_body[1] = sp_body.y;
+    controller->thrust_sp_body[2] = sp_body.z;
 
 	controller->output[0] =  atan2(controller->thrust_sp_body[1] , 9.8f);
     controller->output[1] = -atan2(controller->thrust_sp_body[0] , 9.8f);

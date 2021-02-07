@@ -1,6 +1,9 @@
 #ifndef _QUATERNION_H_
 #define _QUATERNION_H_
 
+
+#include <vector.h>
+
 struct axis_angle_s{
     float ax;
     float ay;
@@ -20,18 +23,6 @@ struct quaternion_s{
     float y;
     float z;
 };
-
-struct vector3f_s{
-    float x;
-    float y;
-    float z;
-};
-void   vector3f_init(struct vector3f_s *v,float x, float y, float z);
-struct vector3f_s  vector3f_new(float x, float y, float z);
-struct vector3f_s  vector3f_cross(struct vector3f_s a,struct vector3f_s b);
-float  vector3f_dot(struct vector3f_s a,struct vector3f_s b);
-float  vector3f_length(struct vector3f_s a);
-struct vector3f_s  vector3f_abs(struct vector3f_s a);
 
 struct quaternion_s Q_from_axis_angle(struct axis_angle_s a);
 struct eulur_s Q_to_eulur(struct quaternion_s q);

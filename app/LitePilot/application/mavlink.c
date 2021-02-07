@@ -143,9 +143,6 @@ void mavlink_thread(void *argv)
     
     mavlink_instance_init(&mavlink_instance1,MAVLINK_DEVICE,MAVLINK_COMM_0);
     
-    
-    
-    
     mavlink_instance_add_stream(&mavlink_instance1,"HEARTBEAT");
     mavlink_instance_add_stream(&mavlink_instance1,"HIGHRES IMU");
     mavlink_instance_add_stream(&mavlink_instance1,"PING");

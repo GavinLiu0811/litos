@@ -2,17 +2,14 @@
 #define _ATT_EST_H_
 
 #include <stdint.h>
+#include "vector.h"
+#include "quaternion.h"
 
 struct attitude_s{
-    float roll;
-    float pitch;
-    float yaw;
-    
-    float rollspeed;
-    float pitchspeed;
-    float yawspeed;
-    
-    float q[4];
+    struct eulur_s eulur;
+    struct quaternion_s q;
+    struct vector3f_s rate;
+
     float dcm[3][3];
     uint64_t timestamp; 
 };

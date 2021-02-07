@@ -4,6 +4,10 @@
 #include <stdbool.h>
 #include "quaternion.h"
 
+
+#define GLAHRS_W_CORR_DEFAULT 			0.4f
+#define GLAHRS_W_BIAS_DEFAULT			0.0005f
+
 struct glahrs_estimator_s{
 	bool inited;
 	struct vector3f_s accel;
@@ -12,10 +16,15 @@ struct glahrs_estimator_s{
     
     struct vector3f_s gyro_bias;
     
-	struct quaternion_s qatt;
+	struct quaternion_s q;
+    struct eulur_s      eulur;
     
-    struct vector3f_s gravity;
-    struct vector3f_s mag_north;
+    float param_w_bias;
+    float param_w_corr;
+
+    bool  acc_updated;
+	bool  gyro_updated;
+	bool  mag_updated;
 };
 
 void glahrs_init(struct glahrs_estimator_s *est,struct vector3f_s acc,struct vector3f_s mag);

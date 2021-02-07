@@ -119,66 +119,6 @@ struct vector3f_s  Q_rotate(struct vector3f_s src,struct quaternion_s q)
     return ret;
 }
 
-void   vector3f_init(struct vector3f_s *v,float x, float y, float z)
-{
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
-struct vector3f_s  vector3f_new(float x, float y, float z)
-{
-    struct vector3f_s ret;
-    
-    ret.x = x;
-    ret.y = y;
-    ret.z = z;
-    
-    return ret;
-}
-
-struct vector3f_s  vector3f_scale(struct vector3f_s src,float scale)
-{
-    struct vector3f_s dst;
-    
-    dst.x = src.x * scale;
-    dst.y = src.y * scale;
-    dst.z = src.z * scale;
-    
-    return dst;
-}
-
-struct vector3f_s  vector3f_cross(struct vector3f_s a,struct vector3f_s b)
-{
-    struct vector3f_s ret;
-    
-    ret.x = a.y * b.z - a.z * b.y;
-    ret.y = a.z * b.x - a.x * b.z;
-    ret.z = a.x * b.y - a.y * b.x;
-    
-    return ret;
-}
-
-float  vector3f_dot(struct vector3f_s a,struct vector3f_s b)
-{
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-float  vector3f_length(struct vector3f_s a)
-{
-    return sqrtf(vector3f_dot(a,a));
-}
-
-struct vector3f_s  vector3f_abs(struct vector3f_s a)
-{
-    struct vector3f_s ret;
-
-    ret.x = fabs(a.x);
-    ret.y = fabs(a.y);
-    ret.z = fabs(a.z);
-    
-    return ret;
-}
 
 struct quaternion_s Q_from_two_vectors( struct vector3f_s src, struct vector3f_s dst)
 {

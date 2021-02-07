@@ -158,27 +158,7 @@
         <Ww>
           <count>0</count>
           <WinNumber>1</WinNumber>
-          <ItemText>setpoint</ItemText>
-        </Ww>
-        <Ww>
-          <count>1</count>
-          <WinNumber>1</WinNumber>
-          <ItemText>pwm</ItemText>
-        </Ww>
-        <Ww>
-          <count>2</count>
-          <WinNumber>1</WinNumber>
-          <ItemText>controller-&gt;att_controller</ItemText>
-        </Ww>
-        <Ww>
-          <count>3</count>
-          <WinNumber>1</WinNumber>
-          <ItemText>controller-&gt;att_controller</ItemText>
-        </Ww>
-        <Ww>
-          <count>4</count>
-          <WinNumber>1</WinNumber>
-          <ItemText>device_address_list</ItemText>
+          <ItemText>test</ItemText>
         </Ww>
       </WatchWindow1>
       <WatchWindow2>
@@ -970,8 +950,8 @@
       <tvExp>0</tvExp>
       <tvExpOptDlg>0</tvExpOptDlg>
       <bDave2>0</bDave2>
-      <PathWithFileName>..\..\..\libraries\ahrs.c</PathWithFileName>
-      <FilenameWithoutPath>ahrs.c</FilenameWithoutPath>
+      <PathWithFileName>..\..\..\libraries\quaternion.c</PathWithFileName>
+      <FilenameWithoutPath>quaternion.c</FilenameWithoutPath>
       <RteFlg>0</RteFlg>
       <bShared>0</bShared>
     </File>
@@ -982,8 +962,8 @@
       <tvExp>0</tvExp>
       <tvExpOptDlg>0</tvExpOptDlg>
       <bDave2>0</bDave2>
-      <PathWithFileName>..\..\..\libraries\quaternion.c</PathWithFileName>
-      <FilenameWithoutPath>quaternion.c</FilenameWithoutPath>
+      <PathWithFileName>..\..\..\libraries\glahrs.c</PathWithFileName>
+      <FilenameWithoutPath>glahrs.c</FilenameWithoutPath>
       <RteFlg>0</RteFlg>
       <bShared>0</bShared>
     </File>
@@ -994,8 +974,8 @@
       <tvExp>0</tvExp>
       <tvExpOptDlg>0</tvExpOptDlg>
       <bDave2>0</bDave2>
-      <PathWithFileName>..\..\..\libraries\glahrs.c</PathWithFileName>
-      <FilenameWithoutPath>glahrs.c</FilenameWithoutPath>
+      <PathWithFileName>..\..\..\libraries\vector.c</PathWithFileName>
+      <FilenameWithoutPath>vector.c</FilenameWithoutPath>
       <RteFlg>0</RteFlg>
       <bShared>0</bShared>
     </File>

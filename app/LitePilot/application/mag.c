@@ -27,9 +27,9 @@ void mag_thread(void *argv)
     
     while(1){
         if(lt_dev_read(_mag_fd,&report,sizeof(report),0) > 0){
-            mag_data.data[0] = report.data[0];
-            mag_data.data[1] = report.data[1];
-            mag_data.data[2] = report.data[2];
+            mag_data.data.x = report.data[0];
+            mag_data.data.y = report.data[1];
+            mag_data.data.z = report.data[2];
             mag_data.temperature = report.temperature;
             mag_data.timestamp = 0;
             orb_publish(mag_topic,&mag_data,sizeof(mag_data));
