@@ -170,6 +170,11 @@
           <WinNumber>1</WinNumber>
           <ItemText>stm32f4xx_i2c_bus1</ItemText>
         </Ww>
+        <Ww>
+          <count>3</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>topic_ptr</ItemText>
+        </Ww>
       </WatchWindow1>
       <WatchWindow2>
         <Ww>
@@ -191,6 +196,16 @@
           <count>3</count>
           <WinNumber>2</WinNumber>
           <ItemText>setpoint</ItemText>
+        </Ww>
+        <Ww>
+          <count>4</count>
+          <WinNumber>2</WinNumber>
+          <ItemText>orb_nodes</ItemText>
+        </Ww>
+        <Ww>
+          <count>5</count>
+          <WinNumber>2</WinNumber>
+          <ItemText>ptr</ItemText>
         </Ww>
       </WatchWindow2>
       <MemoryWindow1>

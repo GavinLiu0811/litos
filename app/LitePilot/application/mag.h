@@ -6,6 +6,7 @@
 
 struct mag_data_s{
     struct vector3f_s data;
+    struct vector3f_s caled;
     float temperature;
     uint64_t timestamp;
 };

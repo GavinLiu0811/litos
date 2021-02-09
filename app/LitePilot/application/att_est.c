@@ -17,14 +17,19 @@ void att_est_thread(void *argv)
     struct mag_data_s   mag;
     struct attitude_s   att;
     
+    struct vector3f_s north,mag_err;
+    
     uint64_t  now,timestamp_last;
     float dt;
     
     orb_id_t    imu_orb_id;
+    orb_id_t    mag_orb_id;
+    
     orb_topic_t att_topic;
     
     att_topic = orb_advertise("att",sizeof(att));
     imu_orb_id = orb_subscribe("imu");
+    mag_orb_id = orb_subscribe("mag");
 
     imu.acc  = vector3f_init(0,0,-9.8f);
     mag.data = vector3f_init(350.f,0,0);
@@ -39,6 +44,11 @@ void att_est_thread(void *argv)
             
             glahrs_apply_acc(&att_estimator, imu.acc);
             glahrs_apply_gyro(&att_estimator,imu.gyro);
+            
+            
+            if(orb_copy(mag_orb_id,&mag,sizeof(mag),0) > 0){
+                glahrs_apply_mag(&att_estimator,mag.caled);
+            }
             
             /* only run attitude estimating in 50Hz to 2000Hz  */
             if(dt > 0.0005f && dt < 0.02f){

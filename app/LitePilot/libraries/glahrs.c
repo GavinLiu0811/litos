@@ -60,7 +60,7 @@ void glahrs_update(struct glahrs_estimator_s *est,float dt)
             
             est->magnetic = vector3f_normlize(est->magnetic);
             
-            mag_err = vector3f_cross(north,est->magnetic);
+            mag_err = vector3f_cross(est->magnetic,north);
             est->mag_updated = false;
         }else{
             mag_err = vector3f_init(0,0,0);

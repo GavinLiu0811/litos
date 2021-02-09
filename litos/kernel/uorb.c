@@ -47,7 +47,7 @@ int32_t  orb_init(void)
 orb_topic_t  orb_advertise(char *name,int32_t size)
 {
 	struct orb_topic_s *ptr = &orb_nodes;
-	struct orb_topic_s *new_topic;
+	struct orb_topic_s *new_topic = NULL;
 	int32_t name_len = strlen((const char *)name);
 	
 	name_len = name_len > LT_MAX_OBJ_NAME_LEN ? LT_MAX_OBJ_NAME_LEN : name_len;
@@ -57,11 +57,10 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
         while(ptr->next != NULL){
             if(strncmp((const char *)ptr->name,(const char *)name,name_len) == 0){
                 /* topic is exist */
-                return NULL;
+                goto __OUT;
             }
             ptr = ptr->next;
         }
-        lt_mutex_release(orb_nodes_lock);
     }else{
         return NULL;
     }
@@ -69,7 +68,7 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
 	new_topic = (struct orb_topic_s *)lt_malloc(sizeof(struct orb_topic_s));
 	if(new_topic == NULL){
 		/* out of memory */
-		return NULL;
+		goto __OUT;
 	}
     
     /* advertiser is not supported for now */
@@ -79,25 +78,26 @@ orb_topic_t  orb_advertise(char *name,int32_t size)
     if(new_topic->lock == NULL){
         /* failed to create mutex */
         lt_free(new_topic);
-        return NULL;
+        new_topic = NULL;
+        goto __OUT;
     }
     
 	new_topic->data = lt_malloc(size);
 	if(new_topic->data == NULL){
 		/* out of memory */
 		lt_free(new_topic);
-		return NULL;
+		new_topic = NULL;
+        goto __OUT;
 	}
     new_topic->size = size;
 	memset(new_topic->data,0x00,size);
 	memcpy(new_topic->name,name,name_len);
     new_topic->advertiser = lt_thread_self();
-    
 	
-    lt_enter_critical();
 	ptr->next = new_topic;
-    lt_exit_critical();
     
+__OUT:
+    lt_mutex_release(orb_nodes_lock);
 	return (orb_topic_t)new_topic;
 }
 

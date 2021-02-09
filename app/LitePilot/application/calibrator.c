@@ -323,7 +323,7 @@ int calibrator_main(int argc,char *argv[])
                 while(1){
                     lt_msleep(50);
                     orb_copy(status_id,&status,sizeof(status),10);
-                    if(status.acc != CALIB_STATUS_CALIBED){
+                    if(status.acc == CALIB_STATUS_DOING){
                         if(status.acc_progress < 99){
                             lsh_printf("[CAL] acc cal process: %3d%%\r",status.acc_progress);
                         }else{
@@ -342,7 +342,7 @@ int calibrator_main(int argc,char *argv[])
                 while(1){
                     lt_msleep(50);
                     orb_copy(status_id,&status,sizeof(status),10);
-                    if(status.mag != CALIB_STATUS_CALIBED){
+                    if(status.mag == CALIB_STATUS_DOING){
                         if(status.mag_progress < 99){
                             lsh_printf("[CAL] mag cal process: %3d%%\r",status.mag_progress);
                         }else{
@@ -361,7 +361,7 @@ int calibrator_main(int argc,char *argv[])
                 while(1){
                     lt_msleep(50);
                     orb_copy(status_id,&status,sizeof(status),10);
-                    if(status.gyro != CALIB_STATUS_CALIBED){
+                    if(status.gyro == CALIB_STATUS_DOING){
                         if(status.gyro_progress < 99){
                             lsh_printf("[CAL] gyro cal process: %3d%%\r",status.gyro_progress);
                         }else{
