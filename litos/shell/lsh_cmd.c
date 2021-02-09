@@ -124,7 +124,7 @@ int baro_main(int argc,char *argv[]);
 int actuator_main(int argc,char *argv[]);
 int  manual_main(int argc,char *argv[]);
 int param_main(int argc, char *argv[]);
-
+int calibrator_main(int argc,char *argv[]);
 
 syscall default_cmd_list[]={
     {"help" , lsh_help},
@@ -138,7 +138,8 @@ syscall default_cmd_list[]={
     {"actuator",actuator_main},
     {"reboot",reboot},
     {"manual",manual_main},
-    {"param",param_main}
+    {"param",param_main},
+    {"calibrator",calibrator_main},
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];

@@ -70,9 +70,9 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
 
     mavlink_msg_highres_imu_pack(SYSTEM_ID,COMPONENT_ID,\
                     &msg,imu.timestamp,\
-                    imu.acc.x,imu.acc.y,imu.acc.z,\
-                    imu.gyro.x,imu.gyro.y,imu.gyro.z,\
-                    mag.data.x,mag.data.y,mag.data.z,\
+                    imu.acc.data[0],imu.acc.data[1],imu.acc.data[2],\
+                    imu.gyro.data[0],imu.gyro.data[1],imu.gyro.data[2],\
+                    mag.data.data[0],mag.data.data[1],mag.data.data[2],\
                     0,0,0,0,fields_updated,0);
 
     mavlink_stream_send_msg(channle->fd,&msg);
@@ -102,7 +102,7 @@ void mavlink_stream_attitude(struct mavlink_channel_s *channle,struct mavlink_st
     }
 
     mavlink_msg_attitude_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
-                        att.eulur.roll,att.eulur.pitch,att.eulur.yaw,att.rate.x,att.rate.y,att.rate.z);
+                        att.eulur.roll,att.eulur.pitch,att.eulur.yaw,att.rate.data[0],att.rate.data[1],att.rate.data[2]);
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 

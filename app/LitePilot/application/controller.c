@@ -83,11 +83,11 @@ void mc_controller_init(struct mc_controller_s *controller)
     param_set(VEL_Z_DW_NAME,VEL_Z_DW);   
     param_set(VEL_Z_IMAX_NAME,VEL_Z_IMAX);
     
-    att_param.att_max[0] = 0.5f;
-    att_param.att_max[1] = 0.5f;
-    att_param.rate_max[0] = 3.f;
-    att_param.rate_max[1] = 3.f;
-    att_param.rate_max[2] = 3.f;
+    att_param.att_max.data[0] = 0.5f;
+    att_param.att_max.data[1] = 0.5f;
+    att_param.rate_max.data[0] = 3.f;
+    att_param.rate_max.data[1] = 3.f;
+    att_param.rate_max.data[2] = 3.f;
     mc_att_controller_param_set(&controller->att_controller,&att_param);
     
     for(i = 0;i < 3;i++){
@@ -164,21 +164,21 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
 {
     int i;
     
+    struct vector3f_s att;
+    struct vector3f_s setpoint;
+    
     orb_copy(controller->control_mode_id,&controller->control_mode,sizeof(controller->control_mode),0);
     orb_copy(controller->control_setpoint_id,&controller->setpoint_input,sizeof(controller->setpoint_input),0);
     
     /*update pos feedback here*/
     
     if(orb_copy(controller->attitude_id,&controller->att,sizeof(controller->att),0) > 0){
-        mc_att_controller_att_fb_set(&controller->att_controller,0,controller->att.eulur.roll);
-        mc_att_controller_att_fb_set(&controller->att_controller,1,controller->att.eulur.pitch);
-        mc_att_controller_att_fb_set(&controller->att_controller,2,controller->att.eulur.yaw);
+        att = vector3f_init(controller->att.eulur.roll,controller->att.eulur.pitch,controller->att.eulur.yaw);
+        mc_att_controller_att_fb_set(&controller->att_controller,att);
     }
     
     if(orb_copy(controller->imu_data_id,&controller->imu,sizeof(controller->imu),0) > 0){
-        mc_att_controller_attrate_fb_set(&controller->att_controller,0,controller->imu.gyro.x);
-        mc_att_controller_attrate_fb_set(&controller->att_controller,1,controller->imu.gyro.y);
-        mc_att_controller_attrate_fb_set(&controller->att_controller,2,controller->imu.gyro.z);
+            mc_att_controller_attrate_fb_set(&controller->att_controller,controller->imu.gyro);
     }
     
     for(i = 0; i < 3; i++){
@@ -204,12 +204,15 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     for(i = 0; i < 2; i++){
         if(controller->control_mode.vel_control_enable[i]){
             mc_pos_controller_output_get(&controller->pos_controller,i,&(controller->setpoint_calced.att[i]));
-            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_calced.att[i]);
+            setpoint.data[i] = controller->setpoint_calced.att[i];    
         }else{
-            mc_att_controller_att_sp_set(&controller->att_controller,i,controller->setpoint_input.att[i]);
+            setpoint.data[i] = controller->setpoint_input.att[i];
             controller->setpoint_calced.att[i] = controller->setpoint_input.att[i];
         }
     }
+    setpoint.data[2] = controller->setpoint_input.att[2];
+    
+    mc_att_controller_att_sp_set(&controller->att_controller,setpoint);
     
     if(controller->control_mode.vel_control_enable[2]){
         mc_pos_controller_output_get(&controller->pos_controller,2,&(controller->setpoint_calced.force[2]));
@@ -218,21 +221,25 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     }
     
     mc_att_controller_att_update(&controller->att_controller,dt);
+    mc_att_controller_attrate_sp_get(&controller->att_controller,&setpoint);
     
     for(i = 0; i < 3; i++){
         if(controller->control_mode.att_control_enable[i]){
-            mc_att_controller_attrate_sp_get(&controller->att_controller,i,&(controller->setpoint_calced.rate[i]));
+            controller->setpoint_calced.rate[i] = setpoint.data[i];
         }else{
-            mc_att_controller_attrate_sp_set(&controller->att_controller,i,controller->setpoint_input.rate[i]);
+            setpoint.data[i] = controller->setpoint_input.rate[i];
+            mc_att_controller_attrate_sp_set(&controller->att_controller,setpoint);
             controller->setpoint_calced.rate[i] = controller->setpoint_input.rate[i];  
         }
     }
     
     mc_att_controller_rate_update(&controller->att_controller,dt);
-    mc_att_controller_output_get(&controller->att_controller,controller->setpoint_calced.torque);
+    mc_att_controller_output_get(&controller->att_controller,&setpoint);
     
     for(i = 0; i < 3; i++){
-        if(!controller->control_mode.rate_control_enable[i]){
+        if(controller->control_mode.rate_control_enable[i]){
+            controller->setpoint_calced.torque[i] = setpoint.data[i];
+        }else{
             controller->setpoint_calced.torque[i] = controller->setpoint_input.torque[i];
         }
     }
@@ -265,7 +272,7 @@ void controller_thread(void *argv)
 
 void controller_start(void)
 {
-    lt_thread_create(controller_thread,(char *)"controller",1024,NULL,20);
+    lt_thread_create(controller_thread,(char *)"controller",2048,NULL,20);
 }
 
 int controller_main(int argc,char *argv[])

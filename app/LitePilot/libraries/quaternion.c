@@ -105,17 +105,17 @@ struct vector3f_s  Q_rotate(struct vector3f_s src,struct quaternion_s q)
 
     // construct qv = [ 0,v[0],v[1],v[2] ]
     qv.w = 0.f;
-    qv.x = src.x;
-    qv.y = src.y;
-    qv.z = src.z;
+    qv.x = src.data[0];
+    qv.y = src.data[1];
+    qv.z = src.data[2];
 
     qi = Q_inverse(q);         // calc q.inverse
     qm = Q_multiply(qv,qi);  // qm = qv * q.inverse
     qm = Q_multiply(q,qm);   // qm = q * qm
 
-    ret.x = qm.x;
-    ret.y = qm.y;
-    ret.z = qm.z;
+    ret.data[0] = qm.x;
+    ret.data[1] = qm.y;
+    ret.data[2] = qm.z;
     return ret;
 }
 
@@ -132,25 +132,17 @@ struct quaternion_s Q_from_two_vectors( struct vector3f_s src, struct vector3f_s
         // if the two vectors are parallel, cross product is zero
         // if they point opposite, the dot product is negative
         cr = vector3f_abs(src);
-        if (cr.x < cr.y) {
-            if (cr.x < cr.z) {
-                cr.x = 1; 
-                cr.y = 0;
-                cr.z = 0;
+        if (cr.data[0] < cr.data[1]) {
+            if (cr.data[0] < cr.data[2]) {
+                cr = vector3f_init(1,0,0);
             } else {
-                cr.x = 0; 
-                cr.y = 0;
-                cr.z = 1;
+                cr = vector3f_init(0,0,1);
             }
         } else {
-            if (cr.y < cr.z) {
-                cr.x = 0; 
-                cr.y = 1;
-                cr.z = 0;
+            if (cr.data[1] < cr.data[2]) {
+                cr = vector3f_init(0,1,0);
             } else {
-                cr.x = 0; 
-                cr.y = 0;
-                cr.z = 1;
+                cr = vector3f_init(0,0,1);
             }
         }
         ret.w = 0;
@@ -160,9 +152,9 @@ struct quaternion_s Q_from_two_vectors( struct vector3f_s src, struct vector3f_s
         ret.w = dt + sqrt(vector3f_dot(src,src) * vector3f_dot(dst,dst));
     }
     
-    ret.x = cr.x;
-    ret.y = cr.y;
-    ret.z = cr.z;
+    ret.x = cr.data[0];
+    ret.y = cr.data[1];
+    ret.z = cr.data[2];
 
     return Q_normlize(ret);
 }
@@ -175,10 +167,10 @@ struct quaternion_s Q_update_by_omega(struct quaternion_s src,struct vector3f_s 
     w = vector3f_scale(w,0.5f * dt);
     dst = src;
     
-    dst.w += (-src.x * w.x - src.y * w.y - src.z * w.z);
-    dst.x += ( src.w * w.x + src.y * w.z - src.z * w.y);
-    dst.y += ( src.w * w.y - src.x * w.z + src.z * w.x);
-    dst.z += ( src.w * w.z + src.x * w.y - src.y * w.x);
+    dst.w += (-src.x * w.data[0] - src.y * w.data[1] - src.z * w.data[2]);
+    dst.x += ( src.w * w.data[0] + src.y * w.data[2] - src.z * w.data[1]);
+    dst.y += ( src.w * w.data[1] - src.x * w.data[2] + src.z * w.data[0]);
+    dst.z += ( src.w * w.data[2] + src.x * w.data[1] - src.y * w.data[0]);
     
     return dst;
 }

@@ -33,6 +33,8 @@
 #include "imu.h"
 #include "att_est.h"
 #include "system.h"
+#include "calibrator.h"
+#include "events.h"
 
 void mag_start(void);
 void baro_start(void);
@@ -47,10 +49,11 @@ void application_initialize(void *param)
     orb_init();
     
 	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
-            NULL, 20);
+            NULL, 31);
     lt_sleep(1);
     
     param_init();
+    event_init();
     
     imu_start();
     mag_start();
@@ -62,6 +65,7 @@ void application_initialize(void *param)
     manual_start();
     controller_start();
     system_start();
+    calibrator_start();
     
     lt_msleep(1000);
     param_load();
@@ -89,7 +93,7 @@ int main( void )
 	
     // threads get started here...
     lt_thread_create( application_initialize, (const char *) "init", 1024, 
-            NULL, 4);
+            NULL, 50);
 
     lt_os_start(); // This should never return.
 

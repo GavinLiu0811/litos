@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <vector.h>
 
 struct controller_mode_s{
    bool pos_control_enable[3];

@@ -202,15 +202,16 @@ void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float d
     e.yaw = controller->yaw;
     q = Q_from_eulur(e);
     
-    sp_body.x = controller->thrust_sp_ned[0];
-    sp_body.y = controller->thrust_sp_ned[1];
-    sp_body.z = controller->thrust_sp_ned[2];
+    for(i = 0; i < 3; i++){
+        sp_body.data[i] = controller->thrust_sp_ned[i];
+    }
+
     
     sp_body = Q_rotate(sp_body,q);
 
-    controller->thrust_sp_body[0] = sp_body.x;
-    controller->thrust_sp_body[1] = sp_body.y;
-    controller->thrust_sp_body[2] = sp_body.z;
+    for(i = 0; i < 3; i++){
+        controller->thrust_sp_body[i] = sp_body.data[i];
+    }
 
 	controller->output[0] =  atan2(controller->thrust_sp_body[1] , 9.8f);
     controller->output[1] = -atan2(controller->thrust_sp_body[0] , 9.8f);

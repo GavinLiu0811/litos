@@ -81,4 +81,22 @@
 #define  VEL_Z_DW_NAME          "VEL_Z_DW"
 #define  VEL_Z_IMAX_NAME        "VEL_Z_IMAX"
 
+#define  ACC_CALIB_STATUS_NAME   "ACC_CALIB_STATUS"
+#define  ACC_OFFSET_X_NAME       "ACC_OFFSET_X"
+#define  ACC_OFFSET_Y_NAME       "ACC_OFFSET_Y"
+#define  ACC_OFFSET_Z_NAME       "ACC_OFFSET_Z"
+
+#define  GYRO_CALIB_STATUS_NAME  "GYRO_CALIB_STATUS"
+#define  GYRO_OFFSET_X_NAME      "GYRO_OFFSET_X"
+#define  GYRO_OFFSET_Y_NAME      "GYRO_OFFSET_Y"
+#define  GYRO_OFFSET_Z_NAME      "GYRO_OFFSET_Z"
+
+#define  MAG_CALIB_STATUS_NAME   "MAG_CALIB_STATUS"
+#define  MAG_OFFSET_X_NAME       "MAG_OFFSET_X"
+#define  MAG_OFFSET_Y_NAME       "MAG_OFFSET_Y"
+#define  MAG_OFFSET_Z_NAME       "MAG_OFFSET_Z"
+#define  MAG_SCALE_X_NAME        "MAG_SCALE_X"
+#define  MAG_SCALE_Y_NAME        "MAG_SCALE_Y"
+#define  MAG_SCALE_Z_NAME        "MAG_SCALE_Z"
+#define  MAG_RADIUS_NAME         "MAG_RADIUS"
 #endif

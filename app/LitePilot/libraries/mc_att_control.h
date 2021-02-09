@@ -3,10 +3,11 @@
 
 #include "pid.h"
 #include "lpfilter.h"
+#include "vector.h"
 
 struct mc_att_controller_param_s{
-    float att_max[3];
-    float rate_max[3];
+    struct vector3f_s att_max;
+    struct vector3f_s rate_max;
 };
 
 
@@ -23,11 +24,11 @@ struct mc_att_controller_s{
 
 	struct mc_att_controller_param_s param;
 
-	float att_sp[3];
-	float att_fb[3];
-	float rate_sp[3];
-	float rate_fb[3];
-	float output[3];
+	struct vector3f_s att_sp;
+	struct vector3f_s att_fb;
+	struct vector3f_s rate_sp;
+	struct vector3f_s rate_fb;
+	struct vector3f_s output;
 	struct lpfilter_s att_gyro_filter[3];
 };
 
@@ -41,16 +42,18 @@ void mc_att_controller_att_pid_set(struct mc_att_controller_s *controller,int ch
 void mc_att_controller_att_pid_get(struct mc_att_controller_s *controller,int channel,struct pid_param_s *param);
 void mc_att_controller_attrate_pid_set(struct mc_att_controller_s *controller,int channel,struct pid_param_s *param);
 void mc_att_controller_attrate_pid_set(struct mc_att_controller_s *controller,int channel,struct pid_param_s *param);
-void mc_att_controller_att_sp_set(struct mc_att_controller_s *controller,int channel,float sp);
-void mc_att_controller_att_sp_get(struct mc_att_controller_s *controller,int channel,float *sp);
-void mc_att_controller_attrate_sp_set(struct mc_att_controller_s *controller,int channel,float sp);
-void mc_att_controller_attrate_sp_get(struct mc_att_controller_s *controller,int channel,float *sp);
-void mc_att_controller_att_fb_set(struct mc_att_controller_s *controller,int channel,float fb);
-void mc_att_controller_att_fb_get(struct mc_att_controller_s *controller,int channel,float *fb);
-void mc_att_controller_attrate_fb_set(struct mc_att_controller_s *controller,int channel,float fb);
-void mc_att_controller_attrate_fb_get(struct mc_att_controller_s *controller,int channel,float *fb);
-void mc_att_controller_output_set(struct mc_att_controller_s *controller,float *output);
-void mc_att_controller_output_get(struct mc_att_controller_s *controller,float *output);
+
+void mc_att_controller_att_sp_set(struct mc_att_controller_s *controller,struct vector3f_s sp);
+void mc_att_controller_att_sp_get(struct mc_att_controller_s *controller,struct vector3f_s *sp);
+void mc_att_controller_attrate_sp_set(struct mc_att_controller_s *controller,struct vector3f_s sp);
+void mc_att_controller_attrate_sp_get(struct mc_att_controller_s *controller,struct vector3f_s *sp);
+void mc_att_controller_att_fb_set(struct mc_att_controller_s *controller,struct vector3f_s fb);
+void mc_att_controller_att_fb_get(struct mc_att_controller_s *controller,struct vector3f_s *fb);
+void mc_att_controller_attrate_fb_set(struct mc_att_controller_s *controller,struct vector3f_s fb);
+void mc_att_controller_attrate_fb_get(struct mc_att_controller_s *controller,struct vector3f_s *fb);
+void mc_att_controller_output_set(struct mc_att_controller_s *controller,struct vector3f_s output);
+void mc_att_controller_output_get(struct mc_att_controller_s *controller,struct vector3f_s *output);
+
 void mc_att_controller_att_update(struct mc_att_controller_s *controller,float dt);
 void mc_att_controller_rate_update(struct mc_att_controller_s *controller,float dt);
 

@@ -58,7 +58,7 @@ int monitor_main(int argc,char *argv[])
     if(argc == 3){
         if(strcmp(argv[1],"show") == 0){
             if(strcmp(argv[2],"imu") == 0){
-                lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc.x,mnt_imu.acc.y,mnt_imu.acc.z);
+                lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc.data[0],mnt_imu.acc.data[1],mnt_imu.acc.data[2]);
                 lsh_printf("timestamp:%llu   tempareture:%6.2fC\r\n",mnt_imu.timestamp,mnt_imu.temperature);
             }
             
@@ -67,7 +67,7 @@ int monitor_main(int argc,char *argv[])
             }
             
             if(strcmp(argv[2],"mag") == 0){
-                lsh_printf("mag:%10.3f,%10.3f,%10.3f\r\n",mnt_mag.data.x,mnt_mag.data.y,mnt_mag.data.z);
+                lsh_printf("mag:%10.3f,%10.3f,%10.3f\r\n",mnt_mag.data.data[0],mnt_mag.data.data[1],mnt_mag.data.data[2]);
             }
             
             if(strcmp(argv[2],"baro") == 0){

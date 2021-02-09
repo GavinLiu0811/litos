@@ -12,7 +12,7 @@ extern uint32_t SystemCoreClock;
 #define LT_USE_TICK_HOOK				0
 #define LT_CPU_CLOCK_HZ					( SystemCoreClock )
 #define LT_TICK_RATE_HZ					( 1000 )
-#define LT_MAX_PRIORITIES				( 5 )
+#define LT_MAX_PRIORITIES				( 32 )
 #define LT_MINIMAL_STACK_SIZE			( 130 )
 #define LT_TOTAL_HEAP_SIZE				( 96 * 1024 )
 #define LT_MAX_OBJ_NAME_LEN				( 20 )

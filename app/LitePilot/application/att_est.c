@@ -26,8 +26,8 @@ void att_est_thread(void *argv)
     att_topic = orb_advertise("att",sizeof(att));
     imu_orb_id = orb_subscribe("imu");
 
-    imu.acc  = vector3f_new(0,0,-9.8f);
-    mag.data = vector3f_new(350.f,0,0);
+    imu.acc  = vector3f_init(0,0,-9.8f);
+    mag.data = vector3f_init(350.f,0,0);
     
     glahrs_init(&att_estimator,imu.acc,mag.data);
     

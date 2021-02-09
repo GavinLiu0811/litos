@@ -23,8 +23,6 @@ void imu_thread(void *argv)
     int _imu_fd = -1;
     struct imu_report_s imu_report;
     struct imu_data_s   imu_data;
-    float  acc[3];
-    float  gyro[3];
     enum Rotation imu_rotation;
     
     struct lpfilter_s acc_filter[3];
@@ -65,20 +63,13 @@ void imu_thread(void *argv)
         if(_imu_fd > -1){
             if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
                 for(i = 0;i < 3;i++){
-                    acc[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
-                    gyro[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
+                    imu_data.acc.data[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
+                    imu_data.gyro.data[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
                 }
                 
-                rotate3(acc,imu_rotation);
-                rotate3(gyro,imu_rotation);
+                rotate3(imu_data.acc.data,imu_rotation);
+                rotate3(imu_data.gyro.data,imu_rotation);
                 
-                imu_data.acc.x = acc[0];
-                imu_data.acc.y = acc[1];
-                imu_data.acc.z = acc[2];
-                
-                imu_data.gyro.x = gyro[0];
-                imu_data.gyro.y = gyro[1];
-                imu_data.gyro.z = gyro[2];
                 imu_data.temperature = imu_report.acc.temperature;
                 imu_data.timestamp   = hrtimer_get_us();
                 orb_publish(imu_topic,&imu_data,sizeof(imu_data));

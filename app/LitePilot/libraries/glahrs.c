@@ -14,8 +14,8 @@ void glahrs_init(struct glahrs_estimator_s *est,struct vector3f_s acc,struct vec
     
     memset(est,0x00,sizeof(struct glahrs_estimator_s));
     
-    vector3f_init(&gravity,0.f,0.f,-9.8f);
-    vector3f_init(&north,350.f,0.f,0.f);
+    gravity = vector3f_init(0.f,0.f,-9.8f);
+    north   = vector3f_init(350.f,0.f,0.f);
     
     q_rp = Q_from_two_vectors(acc,gravity);
     q_y  = Q_from_two_vectors(mag,north);
@@ -43,7 +43,7 @@ void glahrs_update(struct glahrs_estimator_s *est,float dt)
  
     if(est->gyro_updated == true){         
         if(est->acc_updated == true && vector3f_length(est->accel) > 0.1f){
-            gravity = vector3f_new(0,0,1.f);
+            gravity = vector3f_init(0,0,1.f);
             gravity = Q_rotate(gravity,Q_inverse(est->q));
             
             est->accel = vector3f_normlize(est->accel);
@@ -51,11 +51,11 @@ void glahrs_update(struct glahrs_estimator_s *est,float dt)
             acc_err = vector3f_cross(gravity,est->accel);
             est->acc_updated = false;
         }else{
-            acc_err = vector3f_new(0,0,0);
+            acc_err = vector3f_init(0,0,0);
         }
         
         if(est->mag_updated && vector3f_length(est->magnetic) > 0.1f){
-            north = vector3f_new(1.f,0,0.f);
+            north = vector3f_init(1.f,0,0.f);
             north = Q_rotate(north,Q_inverse(est->q));
             
             est->magnetic = vector3f_normlize(est->magnetic);
@@ -63,11 +63,11 @@ void glahrs_update(struct glahrs_estimator_s *est,float dt)
             mag_err = vector3f_cross(north,est->magnetic);
             est->mag_updated = false;
         }else{
-            mag_err = vector3f_new(0,0,0);
+            mag_err = vector3f_init(0,0,0);
         }
         
         /* mag is only used to correct yaw */
-        acc_err.z += mag_err.z;
+        acc_err.data[2] += mag_err.data[2];
         
         est->gyro_bias = vector3f_add(est->gyro_bias,vector3f_scale(acc_err,est->param_w_bias * dt));
         corr = vector3f_add(est->gyro,est->gyro_bias);

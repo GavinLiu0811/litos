@@ -1,32 +1,24 @@
 #include "vector.h"
 #include <math.h>
 
-
-void   vector3f_init(struct vector3f_s *v,float x, float y, float z)
-{
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
-struct vector3f_s  vector3f_new(float x, float y, float z)
-{
-    struct vector3f_s ret;
-    
-    ret.x = x;
-    ret.y = y;
-    ret.z = z;
-    
-    return ret;
-}
-
 struct vector3f_s  vector3f_from_array(float array[3])
 {
     struct vector3f_s ret;
     
-    ret.x = array[0];
-    ret.y = array[1];
-    ret.z = array[2];
+    for(int i = 0;i < 3;i++){
+        ret.data[i] = array[i];
+    }
+    
+    return ret;
+}
+
+struct vector3f_s  vector3f_init(float x,float y,float z)
+{
+    struct vector3f_s ret;
+    
+    ret.data[0] = x;
+    ret.data[1] = y;
+    ret.data[2] = z;
     
     return ret;
 }
@@ -35,9 +27,9 @@ struct vector3f_s  vector3f_scale(struct vector3f_s src,float scale)
 {
     struct vector3f_s dst;
     
-    dst.x = src.x * scale;
-    dst.y = src.y * scale;
-    dst.z = src.z * scale;
+    for(int i = 0;i < 3;i++){
+        dst.data[i] = src.data[i] * scale;
+    }
     
     return dst;
 }
@@ -48,10 +40,10 @@ struct vector3f_s  vector3f_normlize(struct vector3f_s src)
     struct vector3f_s dst;
     
     len = vector3f_length(src);
-
-    dst.x = src.x / len;
-    dst.y = src.y / len;
-    dst.z = src.z / len;
+    
+    for(int i = 0;i < 3;i++){
+        dst.data[i] = src.data[i] / len;
+    }
     
     return dst;
 }
@@ -60,9 +52,9 @@ struct vector3f_s  vector3f_add(struct vector3f_s a,struct vector3f_s b)
 {
     struct vector3f_s dst;
     
-    dst.x = a.x + b.x;
-    dst.y = a.y + b.y;
-    dst.z = a.z + b.z;
+    dst.data[0] = a.data[0] + b.data[0];
+    dst.data[1] = a.data[1] + b.data[1];
+    dst.data[2] = a.data[2] + b.data[2];
     
     return dst;
 }
@@ -71,16 +63,16 @@ struct vector3f_s  vector3f_cross(struct vector3f_s a,struct vector3f_s b)
 {
     struct vector3f_s ret;
     
-    ret.x = a.y * b.z - a.z * b.y;
-    ret.y = a.z * b.x - a.x * b.z;
-    ret.z = a.x * b.y - a.y * b.x;
+    ret.data[0] = a.data[1] * b.data[2] - a.data[2] * b.data[1];
+    ret.data[1] = a.data[2] * b.data[0] - a.data[0] * b.data[2];
+    ret.data[2] = a.data[0] * b.data[1] - a.data[1] * b.data[0];
     
     return ret;
 }
 
 float  vector3f_dot(struct vector3f_s a,struct vector3f_s b)
 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return a.data[0] * b.data[0] + a.data[1] * b.data[1] + a.data[2] * b.data[2];
 }
 
 float  vector3f_length(struct vector3f_s a)
@@ -92,9 +84,9 @@ struct vector3f_s  vector3f_abs(struct vector3f_s a)
 {
     struct vector3f_s ret;
 
-    ret.x = fabs(a.x);
-    ret.y = fabs(a.y);
-    ret.z = fabs(a.z);
+    ret.data[0] = fabs(a.data[0]);
+    ret.data[1] = fabs(a.data[1]);
+    ret.data[2] = fabs(a.data[2]);
     
     return ret;
 }
