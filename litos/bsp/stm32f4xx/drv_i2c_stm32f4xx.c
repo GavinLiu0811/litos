@@ -199,14 +199,14 @@ int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct
     int i,j;
     struct stm32f4xx_i2c_adapter *adpt = (struct stm32f4xx_i2c_adapter *)hal_adpt->user_data;
 	
-    lt_enter_critical();
+    vTaskSuspendAll();
     
     for(i = 0;i < num;i++){
         if(msg[i].flags & LT_I2C_RD){
             IIC_Start(adpt);
             IIC_Send_Byte(adpt,msg[i].addr << 1 | 0x01);
             if(IIC_Wait_Ack(adpt)){
-                lt_exit_critical();
+                xTaskResumeAll();
 				return -1;
             }
 
@@ -221,13 +221,13 @@ int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct
             IIC_Start(adpt);
             IIC_Send_Byte(adpt,msg[i].addr << 1);
             if(IIC_Wait_Ack(adpt)){
-                lt_exit_critical();
+                xTaskResumeAll();
 				return -1;
             }
             for(j = 0;j < msg[i].length;j++){
                 IIC_Send_Byte(adpt,msg[i].buff[j]);
                 if(IIC_Wait_Ack(adpt)){
-                    lt_exit_critical();
+                    xTaskResumeAll();
                     return -1;
                 }
             }
@@ -235,7 +235,7 @@ int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct
         
     }
     IIC_Stop(adpt);
-    lt_exit_critical();
+    xTaskResumeAll();
     return num;
 }
 
