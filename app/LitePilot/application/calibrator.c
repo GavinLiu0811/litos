@@ -48,6 +48,8 @@ void acc_calib_start(struct calibrator_data_s *calibrator)
 int acc_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s acc)
 {
 	calibrator->acc_samples = vector3f_add(calibrator->acc_samples,acc);
+    
+    calibrator->calib_status.acc_progress = calibrator->acc_samples_counter * 100 / ACC_SAMPLES_NUM;
 
 	if(calibrator->acc_samples_counter >= ACC_SAMPLES_NUM){
 		calibrator->accel_offset = vector3f_scale(calibrator->acc_samples,1.0f / (float)calibrator->acc_samples_counter);
@@ -110,11 +112,15 @@ void acc_calib_update(struct calibrator_data_s *calibrator)
 int gyro_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s gyro)
 {
     float gyro_length = vector3f_length(gyro);
+    
     if(gyro_length > 0.1f){
         calibrator->gyro_samples_counter = 0;
         calibrator->gyro_samples = vector3f_init(0,0,0);
         return 0;
     }
+    
+    calibrator->calib_status.gyro_progress = calibrator->gyro_samples_counter * 100 / GYRO_SAMPLES_NUM;
+    
 	calibrator->gyro_samples = vector3f_add(calibrator->gyro_samples,gyro);
 
 	if(calibrator->gyro_samples_counter >= GYRO_SAMPLES_NUM){    
@@ -183,6 +189,8 @@ int mag_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s mag,s
     if(vector3f_length(gyro) < 0.3f){
         return 0;
     }
+    
+    calibrator->calib_status.mag_progress = calibrator->mag_samples_counter * 100 / MAG_SAMPLES_NUM;
 
 	if(calibrator->mag_samples_counter >= MAG_SAMPLES_NUM){
 		sphere_fit_least_squares(calibrator->mag_samples,MAG_SAMPLES_NUM,
@@ -262,6 +270,7 @@ void mag_calib_update(struct calibrator_data_s *calibrator)
 void calibrator_thread(void *arg)
 {
     struct calibrator_data_s calibrator;
+    orb_topic_t calib_status_topic = orb_advertise("calib_status",sizeof(struct calibrate_status_s));
     
     memset(&calibrator,0x00,sizeof(calibrator));
     
@@ -289,7 +298,9 @@ void calibrator_thread(void *arg)
         gyro_calib_update(&calibrator);
         mag_calib_update(&calibrator);
         
-        lt_msleep(20);
+        orb_publish(calib_status_topic,&calibrator.calib_status,sizeof(struct calibrate_status_s));
+        
+        lt_msleep(10);
     }
 }
 
@@ -301,18 +312,66 @@ void calibrator_start(void)
 
 int calibrator_main(int argc,char *argv[])
 {
+    orb_id_t status_id = orb_subscribe("calib_status");
+    struct calibrate_status_s status;
+    
     if(argc == 3){
         if(strcmp(argv[1],"cal") == 0){
             if(strcmp(argv[2],"acc") == 0){
                 event_send("ACC CALIB",0);
+                
+                while(1){
+                    lt_msleep(50);
+                    orb_copy(status_id,&status,sizeof(status),10);
+                    if(status.acc != CALIB_STATUS_CALIBED){
+                        if(status.acc_progress < 99){
+                            lsh_printf("[CAL] acc cal process: %3d%%\r",status.acc_progress);
+                        }else{
+                            lsh_printf("[CAL] saving params..........      \r");
+                        }
+                    }else{
+                        lsh_printf("\n");
+                        break;
+                    }
+                }
             }
             
             if(strcmp(argv[2],"mag") == 0){
                 event_send("MAG CALIB",0);
+                
+                while(1){
+                    lt_msleep(50);
+                    orb_copy(status_id,&status,sizeof(status),10);
+                    if(status.mag != CALIB_STATUS_CALIBED){
+                        if(status.mag_progress < 99){
+                            lsh_printf("[CAL] mag cal process: %3d%%\r",status.mag_progress);
+                        }else{
+                            lsh_printf("[CAL] saving params..........      \r");
+                        }
+                    }else{
+                        lsh_printf("\n");
+                        break;
+                    }
+                }
             }
             
             if(strcmp(argv[2],"gyro") == 0){
                 event_send("GYRO CALIB",0);
+                
+                while(1){
+                    lt_msleep(50);
+                    orb_copy(status_id,&status,sizeof(status),10);
+                    if(status.gyro != CALIB_STATUS_CALIBED){
+                        if(status.gyro_progress < 99){
+                            lsh_printf("[CAL] gyro cal process: %3d%%\r",status.gyro_progress);
+                        }else{
+                            lsh_printf("[CAL] saving params..........      \r");
+                        }
+                    }else{
+                        lsh_printf("\n");
+                        break;
+                    }
+                }
             }
         }
         
