@@ -5,22 +5,28 @@
 #include <stdint.h>
 #include <vector.h>
 
+enum setpoint_source_e{
+    SETPOINT_SOURCE_CONTROLLER = 0,
+    SETPOINT_SOURCE_MANUAL,
+};
+
 struct controller_mode_s{
-   bool pos_control_enable[3];
-   bool vel_control_enable[3];
-   bool acc_control_enable[3];
-   bool att_control_enable[3];
-   bool rate_control_enable[3];
+   enum setpoint_source_e vel_source[3];
+   enum setpoint_source_e acc_source[3];
+   enum setpoint_source_e att_source[3];
+   enum setpoint_source_e rate_source[3];
+   enum setpoint_source_e force_source[3];
+   enum setpoint_source_e torque_source[3];
 };
 
 struct controller_setpoint_s{
-    float pos[3];
-    float vel[3];
-    float acc[3];
-    float att[3];
-    float rate[3];
-    float force[3];
-    float torque[3];
+    struct vector3f_s pos;
+    struct vector3f_s vel;
+    struct vector3f_s acc;
+    struct vector3f_s att;
+    struct vector3f_s rate;
+    struct vector3f_s force;
+    struct vector3f_s torque;
 };
 
 struct actuator_control_s{

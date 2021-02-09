@@ -15,12 +15,13 @@ int attitude_mode_enter(void)
     struct controller_mode_s mode;
 	lsh_printf("attitude enter\r\n");
 	
-    for(i = 0;i < 3;i++){ 
-        mode.att_control_enable[i] = true;
-        mode.rate_control_enable[i] = true;
-        mode.vel_control_enable[i]  = false;
+    for(i = 0; i < 3;i++){
+        mode.att_source[i] = SETPOINT_SOURCE_MANUAL;
+        mode.rate_source[i] = SETPOINT_SOURCE_CONTROLLER;
+        mode.torque_source[i] = SETPOINT_SOURCE_CONTROLLER;
+        mode.force_source[i]  = SETPOINT_SOURCE_MANUAL;
     }
-    mode.att_control_enable[2] = false;
+    mode.rate_source[2] = SETPOINT_SOURCE_MANUAL;
     flightmode_set_controller_mode(&mode);
 	return 0;
 }
@@ -32,10 +33,9 @@ void attitude_mode_update(float dt)
     
     flightmode_get_data(&data);
     
-    setpoint.att[0] = data.manual.channel[0] * 0.8f;
-    setpoint.att[1] = data.manual.channel[1] * 0.8f;
-    setpoint.rate[2] = data.manual.channel[3] * 0.8f;
-    setpoint.force[2]  = data.manual.channel[2] * 0.5f + 0.5f;
+    setpoint.att = vector3f_init(data.manual.channel[0] * 1.2f,data.manual.channel[1] * 1.2f,0);
+    setpoint.rate.data[2]   = data.manual.channel[3] * 0.8f;
+    setpoint.force.data[2]  = data.manual.channel[2] * 0.5f + 0.5f;
     
     flightmode_set_setpoint(&setpoint);
 }

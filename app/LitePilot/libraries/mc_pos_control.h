@@ -3,6 +3,7 @@
 
 #include "pid.h"
 #include "derivativelimiter.h"
+#include "quaternion.h"
 
 struct mc_pos_controller_param_s{
     float vel_sp_xy_max;
@@ -24,17 +25,17 @@ struct mc_pos_controller_s{
 	struct derivative_limiter_s acc_sp_limiter[3];
 	
 	struct mc_pos_controller_param_s param;
-	float pos_sp[3];
-	float pos_fb[3];
-	float vel_sp_ned[3];
-	float vel_fb_ned[3];
-	float vel_sp_body[3];
-	float accel_ned[3];
-	float roll,pitch,yaw;
-	//float dcm[3][3];
-	float thrust_sp_ned[3];
-	float thrust_sp_body[3];
-	float output[3];
+	struct vector3f_s pos_sp;
+	struct vector3f_s pos_fb;
+	struct vector3f_s vel_sp_ned;
+	struct vector3f_s vel_fb_ned;
+	struct vector3f_s vel_sp_body;
+	struct vector3f_s accel_ned;
+	struct quaternion_s q;
+
+	struct vector3f_s force_sp_ned;
+	struct vector3f_s force_sp_body;
+	struct vector3f_s output;
 };
 
 void mc_pos_controller_init(struct mc_pos_controller_s *controller,float run_rate);
@@ -43,18 +44,19 @@ void mc_pos_controller_pos_pid_set(struct mc_pos_controller_s *controller,int ch
 void mc_pos_controller_pos_pid_get(struct mc_pos_controller_s *controller,int channel,struct pid_param_s *param);
 void mc_pos_controller_vel_pid_set(struct mc_pos_controller_s *controller,int channel,struct pid_param_s *param);
 void mc_pos_controller_vel_pid_set(struct mc_pos_controller_s *controller,int channel,struct pid_param_s *param);
-void mc_pos_controller_pos_sp_set(struct mc_pos_controller_s *controller,int channel,float sp);
-void mc_pos_controller_pos_sp_get(struct mc_pos_controller_s *controller,int channel,float *sp);
-void mc_pos_controller_vel_sp_set(struct mc_pos_controller_s *controller,int channel,float sp);
-void mc_pos_controller_vel_sp_get(struct mc_pos_controller_s *controller,int channel,float *sp);
-void mc_pos_controller_pos_fb_set(struct mc_pos_controller_s *controller,int channel,float fb);
-void mc_pos_controller_pos_fb_get(struct mc_pos_controller_s *controller,int channel,float *fb);
-void mc_pos_controller_vel_fb_set(struct mc_pos_controller_s *controller,int channel,float fb);
-void mc_pos_controller_vel_fb_get(struct mc_pos_controller_s *controller,int channel,float *fb);
-void mc_pos_controller_att_set(struct mc_pos_controller_s *controller,float roll,float pitch,float yaw);
-void mc_pos_controller_acc_set(struct mc_pos_controller_s *controller,float *acc);
-void mc_pos_controller_output_set(struct mc_pos_controller_s *controller,int channel,float output);
-void mc_pos_controller_output_get(struct mc_pos_controller_s *controller,int channel,float *output);
+
+void mc_pos_controller_pos_sp_set(struct mc_pos_controller_s *controller,struct vector3f_s sp);
+void mc_pos_controller_pos_sp_get(struct mc_pos_controller_s *controller,struct vector3f_s *sp);
+void mc_pos_controller_vel_sp_set(struct mc_pos_controller_s *controller,struct vector3f_s sp);
+void mc_pos_controller_vel_sp_get(struct mc_pos_controller_s *controller,struct vector3f_s *sp);
+void mc_pos_controller_pos_fb_set(struct mc_pos_controller_s *controller,struct vector3f_s fb);
+void mc_pos_controller_pos_fb_get(struct mc_pos_controller_s *controller,struct vector3f_s *fb);
+void mc_pos_controller_vel_fb_set(struct mc_pos_controller_s *controller,struct vector3f_s fb);
+void mc_pos_controller_vel_fb_get(struct mc_pos_controller_s *controller,struct vector3f_s *fb);
+void mc_pos_controller_att_set(struct mc_pos_controller_s *controller,struct quaternion_s q);
+void mc_pos_controller_acc_set(struct mc_pos_controller_s *controller,struct vector3f_s acc);
+void mc_pos_controller_output_set(struct mc_pos_controller_s *controller,struct vector3f_s output);
+void mc_pos_controller_output_get(struct mc_pos_controller_s *controller,struct vector3f_s *output);
 void mc_pos_controller_pos_update(struct mc_pos_controller_s *controller,float dt);
 void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float dt);
 void mc_pos_controller_param_set(struct mc_pos_controller_s *controller,struct mc_pos_controller_param_s *param);

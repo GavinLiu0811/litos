@@ -82,8 +82,8 @@ void actuator_thread(void *argv)
                 for(i = 0;i < PWM_OUTPUT_CHANNEL_NUM;i++){
                     pwm.duty_cycle[i] = 0;
                     for(j = 0;j < 3;j++){
-                        pwm.duty_cycle[i] += setpoint.torque[j] * actuator_torque_mix_matrix[i][j] + \
-                                              setpoint.force[j] * actuator_force_mix_matrix[i][j];
+                        pwm.duty_cycle[i] += setpoint.torque.data[j] * actuator_torque_mix_matrix[i][j] + \
+                                              setpoint.force.data[j] * actuator_force_mix_matrix[i][j];
                     }
                     pwm.duty_cycle[i] = constrain_float(pwm.duty_cycle[i],0.0f,1.f);
                     pwm.duty_cycle[i] *= 0.4f;

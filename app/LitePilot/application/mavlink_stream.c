@@ -151,9 +151,9 @@ void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_st
         }
     }
     
-    spe.roll = sp.att[0];
-    spe.pitch = sp.att[1];
-    spe.yaw = sp.att[2];
+    spe.roll = sp.att.data[0];
+    spe.pitch = sp.att.data[1];
+    spe.yaw = sp.att.data[2];
     
     spq = Q_from_eulur(spe);
     
@@ -166,7 +166,7 @@ void mavlink_stream_setpoint(struct mavlink_channel_s *channle,struct mavlink_st
 //                        man_cmd.channel[0],man_cmd.channel[1],man_cmd.channel[3],man_cmd.channel[2],man_cmd.mode_switch,man_cmd.kill_switch);
     
     mavlink_msg_attitude_target_pack( SYSTEM_ID,COMPONENT_ID,&msg,hrtimer_get_us() / 1000,\
-                          0xFF,att_sp_q,sp.rate[0],sp.rate[1],sp.rate[2],sp.force[2]);
+                          0xFF,att_sp_q,sp.rate.data[0],sp.rate.data[1],sp.rate.data[2],sp.force.data[2]);
     mavlink_stream_send_msg(channle->fd,&msg);
 }
 

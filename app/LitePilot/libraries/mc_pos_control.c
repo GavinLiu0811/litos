@@ -56,105 +56,80 @@ void mc_pos_controller_vel_pid_get(struct mc_pos_controller_s *controller,int ch
 	memcpy(param,&(controller->vel_pid[channel].params),sizeof(struct pid_param_s));		
 }
 
-void mc_pos_controller_pos_sp_set(struct mc_pos_controller_s *controller,int channel,float sp)
+void mc_pos_controller_pos_sp_set(struct mc_pos_controller_s *controller,struct vector3f_s sp)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	controller->pos_sp[channel] = sp;
+	controller->pos_sp = sp;
 }
-void mc_pos_controller_pos_sp_get(struct mc_pos_controller_s *controller,int channel,float *sp)
+void mc_pos_controller_pos_sp_get(struct mc_pos_controller_s *controller,struct vector3f_s *sp)
 {
 	
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	*sp  = controller->pos_sp[channel];
+	*sp  = controller->pos_sp;
 }
 
-void mc_pos_controller_vel_sp_set(struct mc_pos_controller_s *controller,int channel,float sp)
+void mc_pos_controller_vel_sp_set(struct mc_pos_controller_s *controller,struct vector3f_s sp)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	controller->vel_sp_ned[channel] = sp;
-	controller->acc_sp_limiter[channel].input_last = sp;
+    int i;
+	controller->vel_sp_ned = sp;
+    
+    for(i = 0; i < 3; i++){
+        controller->acc_sp_limiter[i].input_last = sp.data[i];
+    }
 }
 
-void mc_pos_controller_vel_sp_get(struct mc_pos_controller_s *controller,int channel,float *sp)
+void mc_pos_controller_vel_sp_get(struct mc_pos_controller_s *controller,struct vector3f_s *sp)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	*sp  = controller->vel_sp_ned[channel];
+	*sp  = controller->vel_sp_ned;
 }
 
-void mc_pos_controller_pos_fb_set(struct mc_pos_controller_s *controller,int channel,float fb)
+void mc_pos_controller_pos_fb_set(struct mc_pos_controller_s *controller,struct vector3f_s fb)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	controller->pos_fb[channel] = fb;
+	controller->pos_fb = fb;
 }
 
-void mc_pos_controller_pos_fb_get(struct mc_pos_controller_s *controller,int channel,float *fb)
+void mc_pos_controller_pos_fb_get(struct mc_pos_controller_s *controller,struct vector3f_s *fb)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	*fb = controller->pos_fb[channel];
+	*fb = controller->pos_fb;
 }
 
-void mc_pos_controller_vel_fb_set(struct mc_pos_controller_s *controller,int channel,float fb)
+void mc_pos_controller_vel_fb_set(struct mc_pos_controller_s *controller,struct vector3f_s fb)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	controller->vel_fb_ned[channel] = fb;
+	controller->vel_fb_ned = fb;
 }
 
-void mc_pos_controller_vel_fb_get(struct mc_pos_controller_s *controller,int channel,float *fb)
+void mc_pos_controller_vel_fb_get(struct mc_pos_controller_s *controller,struct vector3f_s *fb)
 {
-	if(channel < 0 || channel > 2){
-		return;
-	}
-	*fb = controller->vel_fb_ned[channel];
+	*fb = controller->vel_fb_ned;
 }
 
-void mc_pos_controller_att_set(struct mc_pos_controller_s *controller,float roll,float pitch,float yaw)
+void mc_pos_controller_att_set(struct mc_pos_controller_s *controller,struct quaternion_s q)
 {
-	controller->roll  = roll;
-	controller->pitch = pitch;
-	controller->yaw   = yaw;
+	controller->q = q;
 }
 
-void mc_pos_controller_acc_set(struct mc_pos_controller_s *controller,float *acc)
+void mc_pos_controller_acc_set(struct mc_pos_controller_s *controller,struct vector3f_s acc)
 {
-	controller->accel_ned[0] = acc[0];
-	controller->accel_ned[1] = acc[1];
-	controller->accel_ned[2] = acc[2];
+	controller->accel_ned = acc;
 }
 
-void mc_pos_controller_output_set(struct mc_pos_controller_s *controller,int channel,float output)
+void mc_pos_controller_output_set(struct mc_pos_controller_s *controller,struct vector3f_s output)
 {
-    if(channel < 0 || channel > 2){
-		return;
-	}
-	if(controller->vel_pid[channel].params.ki > 0.0f){
-		controller->vel_pid[channel].ki_val = output / controller->vel_pid[channel].params.ki;
-		controller->vel_pid[channel].ki_val = constrain_float(controller->vel_pid[channel].ki_val,
-					controller->vel_pid[channel].params.ki_min,controller->vel_pid[channel].params.ki_max);
-		controller->output[channel] = controller->vel_pid[channel].ki_val;
-	}else{
-		controller->output[channel] = output;
-	}
+    int i;
+    
+    for(i = 0; i < 3;i++){
+        if(controller->vel_pid[i].params.ki > 0.0f){
+            controller->vel_pid[i].ki_val = output.data[i] / controller->vel_pid[i].params.ki;
+            controller->vel_pid[i].ki_val = constrain_float(controller->vel_pid[i].ki_val,
+                        controller->vel_pid[i].params.ki_min,controller->vel_pid[i].params.ki_max);
+            controller->output.data[i] = controller->vel_pid[i].ki_val;
+        }else{
+            controller->output.data[i] = output.data[i];
+        }
+    }
 }
-void mc_pos_controller_output_get(struct mc_pos_controller_s *controller,int channel,float *output)
+void mc_pos_controller_output_get(struct mc_pos_controller_s *controller,struct vector3f_s *output)
 {
-    if(channel < 0 || channel > 2){
-		return;
-	}
-	*output = controller->output[channel]; 
+
+	*output = controller->output; 
 }
 
 void mc_pos_controller_pos_update(struct mc_pos_controller_s *controller,float dt)
@@ -162,15 +137,15 @@ void mc_pos_controller_pos_update(struct mc_pos_controller_s *controller,float d
     int i;
 
 	for(i = 0;i < 3;i++){
-		controller->vel_sp_ned[i] = pid_calc_loc(&controller->pos_pid[i],
-			controller->pos_sp[i],controller->pos_fb[i],dt);
+		controller->vel_sp_ned.data[i] = pid_calc_loc(&controller->pos_pid[i],
+			controller->pos_sp.data[i],controller->pos_fb.data[i],dt);
 	}
 			
-	float _vel_sp_length = length2f(controller->vel_sp_ned[0],controller->vel_sp_ned[1]); 
+	float _vel_sp_length = length2f(controller->vel_sp_ned.data[0],controller->vel_sp_ned.data[1]); 
 
 	if(_vel_sp_length > controller->param.vel_sp_xy_max){
 		for(i = 0;i < 2;i++){
-			controller->vel_sp_ned[i] = controller->vel_sp_ned[i] / _vel_sp_length * controller->param.vel_sp_xy_max;
+			controller->vel_sp_ned.data[i] = controller->vel_sp_ned.data[i] / _vel_sp_length * controller->param.vel_sp_xy_max;
 		}
 	}
 }
@@ -178,44 +153,33 @@ void mc_pos_controller_pos_update(struct mc_pos_controller_s *controller,float d
 void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float dt)
 {
     int i;
-    struct quaternion_s q;
     struct eulur_s e;
     struct vector3f_s sp_body;
 
-    if(controller->vel_sp_ned[2] > controller->param.vel_sp_z_max){
-	    controller->vel_sp_ned[2] = controller->param.vel_sp_z_max;
-	}else if(controller->vel_sp_ned[2] < -controller->param.vel_sp_z_max) {
-        controller->vel_sp_ned[2] = -controller->param.vel_sp_z_max;
+    if(controller->vel_sp_ned.data[2] > controller->param.vel_sp_z_max){
+	    controller->vel_sp_ned.data[2] = controller->param.vel_sp_z_max;
+	}else if(controller->vel_sp_ned.data[2] < -controller->param.vel_sp_z_max) {
+        controller->vel_sp_ned.data[2] = -controller->param.vel_sp_z_max;
 	}
 
     for(i = 0; i < 3; i++){
-		controller->vel_sp_ned[i] = derivative_limiter_update(&controller->acc_sp_limiter[i],controller->vel_sp_ned[i],dt);
+		controller->vel_sp_ned.data[i] = derivative_limiter_update(&controller->acc_sp_limiter[i],controller->vel_sp_ned.data[i],dt);
 	}
     
 	for(i = 0;i < 3;i++){
-		controller->thrust_sp_ned[i] = pid_calc_loc(&controller->vel_pid[i],
-			controller->vel_sp_ned[i],controller->vel_fb_ned[i],dt);
+		controller->force_sp_ned.data[i] = pid_calc_loc(&controller->vel_pid[i],
+			controller->vel_sp_ned.data[i],controller->vel_fb_ned.data[i],dt);
 	}
 
-	e.roll = 0;
+    e = Q_to_eulur(controller->q);
+    e.roll = 0;
     e.pitch = 0;
-    e.yaw = controller->yaw;
-    q = Q_from_eulur(e);
     
-    for(i = 0; i < 3; i++){
-        sp_body.data[i] = controller->thrust_sp_ned[i];
-    }
+    controller->force_sp_body = Q_rotate(controller->force_sp_ned,Q_from_eulur(e));
 
-    
-    sp_body = Q_rotate(sp_body,q);
-
-    for(i = 0; i < 3; i++){
-        controller->thrust_sp_body[i] = sp_body.data[i];
-    }
-
-	controller->output[0] =  atan2(controller->thrust_sp_body[1] , 9.8f);
-    controller->output[1] = -atan2(controller->thrust_sp_body[0] , 9.8f);
-	controller->output[2] = controller->thrust_sp_ned[2]; 
+	controller->output.data[0] =  atan2(controller->force_sp_body.data[1] , 9.8f);
+    controller->output.data[1] = -atan2(controller->force_sp_body.data[0] , 9.8f);
+	controller->output.data[2] = controller->force_sp_ned.data[2]; 
 }
 
 void mc_pos_controller_param_set(struct mc_pos_controller_s *controller,struct mc_pos_controller_param_s *param)

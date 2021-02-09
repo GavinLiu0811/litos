@@ -85,7 +85,7 @@ void components_initialize(void)
 void board_initialize(void);
 // ============================================================================
 int main( void ) 
-{
+    {
     components_initialize();
     board_initialize();
     

@@ -17,7 +17,7 @@ struct mc_controller_s{
     
     struct controller_mode_s   control_mode;
     struct controller_setpoint_s setpoint_input;
-    struct controller_setpoint_s setpoint_calced;
+    struct controller_setpoint_s setpoint;
     
     struct imu_data_s imu;
     struct attitude_s att;
@@ -33,7 +33,6 @@ struct mc_controller_s{
 
 void mc_controller_init(struct mc_controller_s *controller)
 {
-    int i;
     struct mc_att_controller_param_s att_param;
     
     memset(controller,0x00,sizeof(struct mc_controller_s));
@@ -89,10 +88,6 @@ void mc_controller_init(struct mc_controller_s *controller)
     att_param.rate_max.data[1] = 3.f;
     att_param.rate_max.data[2] = 3.f;
     mc_att_controller_param_set(&controller->att_controller,&att_param);
-    
-    for(i = 0;i < 3;i++){
-        controller->control_mode.rate_control_enable[i] = false;
-    }
 }
 
 
@@ -167,6 +162,7 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     struct vector3f_s att;
     struct vector3f_s setpoint;
     
+    
     orb_copy(controller->control_mode_id,&controller->control_mode,sizeof(controller->control_mode),0);
     orb_copy(controller->control_setpoint_id,&controller->setpoint_input,sizeof(controller->setpoint_input),0);
     
@@ -178,69 +174,64 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     }
     
     if(orb_copy(controller->imu_data_id,&controller->imu,sizeof(controller->imu),0) > 0){
-            mc_att_controller_attrate_fb_set(&controller->att_controller,controller->imu.gyro);
+        mc_att_controller_attrate_fb_set(&controller->att_controller,controller->imu.gyro);
     }
     
-    for(i = 0; i < 3; i++){
-        controller->setpoint_calced.pos[i] = controller->setpoint_input.pos[i];
-        mc_pos_controller_pos_sp_set(&controller->pos_controller,i,controller->setpoint_calced.pos[i]);
-    }
-    
+    controller->setpoint.pos = controller->setpoint_input.pos;
+    mc_pos_controller_pos_sp_set(&controller->pos_controller,controller->setpoint.pos);
     mc_pos_controller_pos_update(&controller->pos_controller,dt);
     
-    
+    mc_pos_controller_vel_sp_get(&controller->pos_controller,&setpoint);
     
     for(i = 0; i < 3; i++){
-        if(controller->control_mode.pos_control_enable[i]){
-            mc_pos_controller_vel_sp_get(&controller->pos_controller,i,&(controller->setpoint_calced.vel[i]));
+        if(controller->control_mode.vel_source[i] == SETPOINT_SOURCE_CONTROLLER){
+            controller->setpoint.vel.data[i] = setpoint.data[i];
         }else{
-            mc_pos_controller_vel_sp_set(&controller->pos_controller,i,controller->setpoint_input.vel[i]);
-            controller->setpoint_calced.vel[i] = controller->setpoint_input.vel[i];
+            controller->setpoint.vel.data[i] = controller->setpoint_input.vel.data[i];
         }
     }
     
+    mc_pos_controller_vel_sp_set(&controller->pos_controller,controller->setpoint.vel);
     mc_pos_controller_vel_update(&controller->pos_controller,dt);
     
+    
+    mc_pos_controller_output_get(&controller->pos_controller,&setpoint);
+    
     for(i = 0; i < 2; i++){
-        if(controller->control_mode.vel_control_enable[i]){
-            mc_pos_controller_output_get(&controller->pos_controller,i,&(controller->setpoint_calced.att[i]));
-            setpoint.data[i] = controller->setpoint_calced.att[i];    
+        if(controller->control_mode.att_source[i] == SETPOINT_SOURCE_CONTROLLER){
+            controller->setpoint.att.data[i] = setpoint.data[i];
         }else{
-            setpoint.data[i] = controller->setpoint_input.att[i];
-            controller->setpoint_calced.att[i] = controller->setpoint_input.att[i];
+            controller->setpoint.att.data[i] = controller->setpoint_input.att.data[i];
         }
     }
-    setpoint.data[2] = controller->setpoint_input.att[2];
+    controller->setpoint.att.data[2] = controller->setpoint_input.att.data[2];
     
-    mc_att_controller_att_sp_set(&controller->att_controller,setpoint);
-    
-    if(controller->control_mode.vel_control_enable[2]){
-        mc_pos_controller_output_get(&controller->pos_controller,2,&(controller->setpoint_calced.force[2]));
-    }else{
-        controller->setpoint_calced.force[2] = controller->setpoint_input.force[2];
-    }
-    
+    mc_att_controller_att_sp_set(&controller->att_controller,controller->setpoint.att);
     mc_att_controller_att_update(&controller->att_controller,dt);
     mc_att_controller_attrate_sp_get(&controller->att_controller,&setpoint);
     
-    for(i = 0; i < 3; i++){
-        if(controller->control_mode.att_control_enable[i]){
-            controller->setpoint_calced.rate[i] = setpoint.data[i];
-        }else{
-            setpoint.data[i] = controller->setpoint_input.rate[i];
-            mc_att_controller_attrate_sp_set(&controller->att_controller,setpoint);
-            controller->setpoint_calced.rate[i] = controller->setpoint_input.rate[i];  
-        }
+    if(controller->control_mode.force_source[2] == SETPOINT_SOURCE_CONTROLLER){
+        controller->setpoint.force.data[2] = setpoint.data[2];
+    }else{
+        controller->setpoint.force.data[2] = controller->setpoint_input.force.data[2];
     }
     
+    for(i = 0; i < 3; i++){
+        if(controller->control_mode.rate_source[i] == SETPOINT_SOURCE_CONTROLLER){
+            controller->setpoint.rate.data[i] = setpoint.data[i];
+        }else{
+            controller->setpoint.rate.data[i] = controller->setpoint_input.rate.data[i];
+        }
+    }
+    mc_att_controller_attrate_sp_set(&controller->att_controller,controller->setpoint.rate);
     mc_att_controller_rate_update(&controller->att_controller,dt);
     mc_att_controller_output_get(&controller->att_controller,&setpoint);
     
     for(i = 0; i < 3; i++){
-        if(controller->control_mode.rate_control_enable[i]){
-            controller->setpoint_calced.torque[i] = setpoint.data[i];
+        if(controller->control_mode.torque_source[i] == SETPOINT_SOURCE_CONTROLLER){
+            controller->setpoint.torque.data[i] = setpoint.data[i];
         }else{
-            controller->setpoint_calced.torque[i] = controller->setpoint_input.torque[i];
+            controller->setpoint.torque.data[i] = controller->setpoint_input.torque.data[i];
         }
     }
 }
@@ -265,7 +256,7 @@ void controller_thread(void *argv)
         mc_controller_param_update(&controller,false);
         mc_controller_update(&controller,dt);
         
-        orb_publish(control_setpoint_id,&controller.setpoint_calced,sizeof(struct controller_setpoint_s));
+        orb_publish(control_setpoint_id,&controller.setpoint,sizeof(struct controller_setpoint_s));
         lt_msleep(2);
     }
 }
