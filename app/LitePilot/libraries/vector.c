@@ -59,6 +59,17 @@ struct vector3f_s  vector3f_add(struct vector3f_s a,struct vector3f_s b)
     return dst;
 }
 
+struct vector3f_s  vector3f_minus(struct vector3f_s a,struct vector3f_s b)
+{
+    struct vector3f_s dst;
+    
+    dst.data[0] = a.data[0] - b.data[0];
+    dst.data[1] = a.data[1] - b.data[1];
+    dst.data[2] = a.data[2] - b.data[2];
+    
+    return dst;
+}
+
 struct vector3f_s  vector3f_cross(struct vector3f_s a,struct vector3f_s b)
 {
     struct vector3f_s ret;

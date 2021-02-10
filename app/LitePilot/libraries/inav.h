@@ -3,7 +3,7 @@
 
 #include "geo.h"
 #include "stdio.h"
-
+#include "quaternion.h"
 
 #define INAV_DEBUG(s,...)	{printf(s,## __VA_ARGS__);}
 
@@ -59,10 +59,10 @@ typedef struct  {
 } inav_estimator_params;
 
 typedef struct{
-	float pos[3];
-	float vel[3];
-	float acc[3];
-	float pos_int[3];
+	struct vector3f_s pos;
+	struct vector3f_s vel;
+	struct vector3f_s acc;
+	struct vector3f_s pos_int;
 
 	float eph;
 	float epv;
@@ -78,51 +78,44 @@ typedef struct{
 	double lat;
 	double lon;
 	float  alt;
-	float  vel_ned[3];
 	float  eph;
 	float  epv;
+    
+    struct vector3f_s vel_ned;
 
 	bool vel_valid;
 	int fix_type;
 }inav_gps_report;
 
 typedef struct{
-	float  vel_body[3];
-	float  dcm[3][3];
+	struct vector3f_s    vel_body;
+	struct quaternion_s  q;
 	float  xy_quality;
 	float  z_quality;
 }inav_flow_report;
 
-typedef struct{
-	float a_lp2p[3];
-	float b_lp2p[3];
-	float delay_element_1;		// buffered sample -1
-	float delay_element_2;		// buffered sample -2
-} inav_iir_filter;
-
 
 typedef struct{
-	float x_est_ned[2];  //pos,vel; 
-	float y_est_ned[2];  //pos,vel; 
-	float z_est_ned[2];  //pos,vel; 
+    
+    struct vector3f_s pos_est_ned;
+    struct vector3f_s vel_est_ned;
+    
+    struct vector3f_s acc_ned ; // N E D
+	struct vector3f_s acc_body ; //body
+	struct vector3f_s acc_bias_body; // body frame
 
+    struct vector3f_s   pos_est_buffer[INAV_EST_BUF_SIZE];
+    struct vector3f_s   vel_est_buffer[INAV_EST_BUF_SIZE];
+	struct quaternion_s q_buffer[INAV_EST_BUF_SIZE];
+    int    buf_w_ptr;
+    
+    struct quaternion_s qacc; 
+	bool   q_updated;
+    
+    bool  acc_updated;
 	bool  pos_xy_est_valid;
 	bool  vel_xy_est_valid;
 	bool  pos_z_est_valid;
-	
-	float pos_est_buffer[INAV_EST_BUF_SIZE][3][2];	// estimated position buffer
-	float dcm_buffer[INAV_EST_BUF_SIZE][3][3]; // dcm buffer
-	int   buf_w_ptr;
-
-	float acc_ned[3] ; // N E D
-	float acc_body[3] ; //body
-	float acc_bias_body[3]; // body frame
-	bool  acc_updated;
-
-	inav_iir_filter acc_filter[3];
-	
-	float dcm[3][3] ;  
-	bool  dcm_updated;
 
 	map_projection_reference_s ref;
 	float ref_alt;
@@ -130,20 +123,22 @@ typedef struct{
 	float epv;
 	
 	inav_gps_report gps;
-	float gps_in_ned[3];
-	float gps_corr[3][2];
+	struct vector3f_s gps_in_ned;
+    struct vector3f_s gps_pos_corr;
+    struct vector3f_s gps_vel_corr;
 	bool  gps_updated;
+    
 	float w_gps_xy;
 	float w_gps_z;	 
 	bool  gps_valid;		// GPS is valid
 	float gps_check_timer;
-	float gps_dcm[3][3] ;
+	struct quaternion_s qgps; 
 
 	inav_flow_report flow;
 	float flow_check_timer;
-	float flow_vel_ned[3];
-	float flow_corr[3];
-	float flow_dcm[3][3] ;
+	struct vector3f_s flow_vel_ned;
+	struct vector3f_s flow_corr;
+	struct quaternion_s qflow;
 	bool  flow_valid;
 	bool  flow_updated;
 
@@ -171,11 +166,11 @@ typedef struct{
 }inav_estimator;
 
 void inav_init(inav_estimator *est, inav_estimator_params *param);
-void inav_apply_dcm(inav_estimator *est,float dcm[3][3]);
-void inav_apply_acc(inav_estimator *est,float *acc);
+void inav_apply_att(inav_estimator *est,struct quaternion_s q);
+void inav_apply_acc(inav_estimator *est,struct vector3f_s acc);
 void inav_apply_baro(inav_estimator *est,float baro_alt);
-void inav_apply_gps(inav_estimator *est,inav_gps_report *gps);
-void inav_apply_flow(inav_estimator *est,inav_flow_report *flow);
+void inav_apply_gps(inav_estimator *est,inav_gps_report gps);
+void inav_apply_flow(inav_estimator *est,inav_flow_report flow);
 void inav_update(inav_estimator *est,float dt);
 void inav_get_local_pos(inav_estimator *est,inav_local_pos *lp);
 

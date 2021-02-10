@@ -67,14 +67,13 @@ void mag_thread(void *argv)
             param_get(MAG_OFFSET_X_NAME,&mag_offset.data[0]);
             param_get(MAG_OFFSET_Y_NAME,&mag_offset.data[1]);
             param_get(MAG_OFFSET_Z_NAME,&mag_offset.data[2]);
-            mag_offset = vector3f_scale(mag_offset,-1.f);
         }
         
         
         if(lt_dev_read(_mag_fd,&report,sizeof(report),0) > 0){
             mag_data.data = vector3f_from_array(report.data);
             rotate3(mag_data.data.data,mag_rotation);
-            mag_data.caled = vector3f_add(mag_data.data,mag_offset);
+            mag_data.caled = vector3f_minus(mag_data.data,mag_offset);
             mag_data.temperature = report.temperature;
             mag_data.timestamp = 0;
             orb_publish(mag_topic,&mag_data,sizeof(mag_data));
