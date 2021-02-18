@@ -1,8 +1,11 @@
 #ifndef _BOARD_H_
 #define _BOARD_H_
 
-#define  SHELL_DEVICE     "ttyS3"
+
 #define  MAVLINK_DEVICE   "ttyS1"
+#define  SBUS_DEVICE      "ttyS2"
+#define  SHELL_DEVICE     "ttyS3"
+#define  GPS_DEVICE       "ttyS8"
 
 #define  ATT_ROLL_P_VAL          6.5f
 #define  PITCH_ROLL_P_VAL        6.5f

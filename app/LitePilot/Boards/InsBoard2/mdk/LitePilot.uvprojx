@@ -474,6 +474,16 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\application\calibrator.c</FilePath>
             </File>
+            <File>
+              <FileName>pos_est.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\pos_est.c</FilePath>
+            </File>
+            <File>
+              <FileName>gps.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\gps.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -718,6 +728,11 @@
               <FileName>geo.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\geo.c</FilePath>
+            </File>
+            <File>
+              <FileName>ubx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\ubx.c</FilePath>
             </File>
           </Files>
         </Group>

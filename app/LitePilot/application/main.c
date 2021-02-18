@@ -31,6 +31,8 @@
 #include "hrtimer.h"
 #include "param.h"
 #include "imu.h"
+#include "gps.h"
+#include "pos_est.h"
 #include "att_est.h"
 #include "system.h"
 #include "calibrator.h"
@@ -58,6 +60,7 @@ void application_initialize(void *param)
     imu_start();
     mag_start();
     baro_start();
+    gps_start();
     att_est_start();
     monitor_start();
     mavlink_start();

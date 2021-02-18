@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 struct baro_data_s{
+    float alt;
     float pressure;
     float temperature;
     uint64_t timestamp;

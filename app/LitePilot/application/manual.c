@@ -5,6 +5,7 @@
 #include "hrtimer.h"
 #include "string.h"
 #include "serial.h"
+#include "board.h"
 
 typedef enum{
 	SBUS_PARSER_STATUS_HEAD = 0,
@@ -99,7 +100,7 @@ void manual_thread(void *argv)
     
     uint16_t decoded[16];
     
-    sbus_fd = lt_dev_open("ttyS2",O_RDONLY | LT_DEVICE_FLAG_INT_RX);
+    sbus_fd = lt_dev_open(SBUS_DEVICE,O_RDONLY | LT_DEVICE_FLAG_INT_RX);
     
     if(sbus_fd > -1){
         lsh_printf("sbus start\r\n");

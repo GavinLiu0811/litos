@@ -117,6 +117,8 @@ int reboot(int argc,char *argv[])
 
 #include "imu.h"
 #include "att_est.h"
+#include "pos_est.h"
+#include "gps.h"
 
 int mavlink_main(int argc,char *argv[]);
 int monitor_main(int argc,char *argv[]);;
@@ -140,6 +142,8 @@ syscall default_cmd_list[]={
     {"manual",manual_main},
     {"param",param_main},
     {"calibrator",calibrator_main},
+    {"gps",gps_main},
+    {"pos",pos_est_main},
 };
 
 syscall *cmd_list_begin = &default_cmd_list[0];
