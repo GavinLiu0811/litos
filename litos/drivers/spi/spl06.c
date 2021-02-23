@@ -80,6 +80,8 @@ struct spl06_data_t
 	struct spl06_coef_s		coef;
 	int32_t 	i32kp;
 	int32_t 	i32kt;
+    int32_t     adc_t;
+    uint8_t     adc_t_inited;
 };
 
 static const uint32_t SPL06_kScaleFactors[]= {524288, 1572864, 3670016, 7864320, 253952, 516096, 1040384, 2088960};
@@ -277,8 +279,8 @@ int spl06_init(struct lt_dev_s *dev)
         return -1;
     }
     
-    ret |= spl06_set_rate(dev,TEMPERATURE_SENSOR, MR_16_PR_SEC, OR_4_TIMES);
-    ret |= spl06_set_rate(dev,PRESSURE_SENSOR, MR_128_PR_SEC, OR_2_TIMES);
+    ret |= spl06_set_rate(dev,TEMPERATURE_SENSOR, MR_4_PR_SEC, OR_4_TIMES);
+    ret |= spl06_set_rate(dev,PRESSURE_SENSOR, MR_128_PR_SEC, OR_32_TIMES);
     reg = 0x07;
     ret |= spl06_register_write(dev,SPL06_ADDR_MEAS_CFG, reg);				//background mode,Continuous pressure and temperature measurement
     
@@ -312,6 +314,8 @@ int spl06_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
         adc_t = (int32_t)buf[3]<<16 | (int32_t)buf[4]<<8 | (int32_t)buf[5];
         adc_t = (adc_t&0x800000) ? (0xFF000000|adc_t) : adc_t;
 
+        _spl06_data->adc_t = adc_t;
+        
         if(_spl06_data->i32kt != 0){
             float t_raw_sc = adc_t / (float)_spl06_data->i32kt;
             temperature = _spl06_data->coef.c0 * 0.5f + _spl06_data->coef.c1 * t_raw_sc;
@@ -331,7 +335,66 @@ int spl06_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
         report->pressure    = pressure;
 
         return sizeof(struct baro_report_s);
-    }
+    }else if ((status & 0x20) == 0x20)
+	{
+		ret = spl06_read_multi(dev, SPL06_ADDR_TMP_B2, buf, 3);
+
+		adc_t = (int32_t)buf[0] << 16 | (int32_t)buf[1] << 8 | (int32_t)buf[2];
+		adc_t = (adc_t & 0x800000) ? (0xFF000000 | adc_t) : adc_t;
+
+		_spl06_data->adc_t = adc_t;
+
+		if (_spl06_data->i32kt != 0)
+		{
+			float t_raw_sc = adc_t / (float)_spl06_data->i32kt;
+			temperature = _spl06_data->coef.c0 * 0.5f + _spl06_data->coef.c1 * t_raw_sc;
+		}
+
+		if ((temperature >= SPL06_T_MIN) && (temperature <= SPL06_T_MAX))
+		{
+			report->temperature = temperature;
+			_spl06_data->adc_t_inited = 1;
+			return sizeof(float);
+		}
+		return 0;
+	}else if ((status & 0x10) == 0x10){
+		ret = spl06_read_multi(dev, SPL06_ADDR_PSR_B2, buf, 3);
+		if (ret < 0)
+		{
+			return -1;
+		}
+
+		adc_p = (int32_t)buf[0] << 16 | (int32_t)buf[1] << 8 | (int32_t)buf[2];
+		adc_p = (adc_p & 0x800000) ? (0xFF000000 | adc_p) : adc_p;
+
+		adc_t = _spl06_data->adc_t;
+
+		if (_spl06_data->i32kt != 0)
+		{
+			float t_raw_sc = adc_t / (float)_spl06_data->i32kt;
+			temperature = _spl06_data->coef.c0 * 0.5f + _spl06_data->coef.c1 * t_raw_sc;
+		}
+
+		if ((_spl06_data->i32kt) != 0 && (_spl06_data->i32kp != 0) && (_spl06_data->adc_t_inited == 1))
+		{
+			float f_tsc = adc_t / (float)_spl06_data->i32kt;
+			float f_psc = adc_p / (float)_spl06_data->i32kp;
+
+			float qua2 = _spl06_data->coef.c10 + f_psc * (_spl06_data->coef.c20 + f_psc * _spl06_data->coef.c30);
+			float qua3 = f_tsc * f_psc * (_spl06_data->coef.c11 + f_psc * _spl06_data->coef.c21);
+
+			pressure = _spl06_data->coef.c00 + f_psc * qua2 + f_tsc * _spl06_data->coef.c01 + qua3;
+
+			if ((pressure >= SPL06_P_MIN) && (pressure <= SPL06_P_MAX))
+			{
+				report->temperature = temperature;
+				report->pressure = pressure;
+				return sizeof(struct baro_report_s);
+			}
+		}
+		return 0;
+	}
+    
   
   return 0;
 }
@@ -344,7 +407,7 @@ void spl06_spi_register(void)
     spl06.port      = 1;
     spl06.cs_id     = 5;
     spl06.cfg.mode  = LT_SPI_MODE_1 | LT_SPI_MSB;
-    spl06.cfg.speed = 2000000;
+    spl06.cfg.speed = 1200000;
     spl06.cfg.width = 8;
 
 	spl06.dev.init  = spl06_init;

@@ -15,8 +15,6 @@ struct imu_device_s{
     enum Rotation rotation;
 };
 
-
-
 void imu_thread(void *argv)
 {
     int i;

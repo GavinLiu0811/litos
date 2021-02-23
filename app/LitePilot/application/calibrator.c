@@ -306,7 +306,7 @@ void calibrator_thread(void *arg)
 
 void calibrator_start(void)
 {
-    lt_thread_create(calibrator_thread,(char *)"Calibrator",1024,NULL,12);
+    lt_thread_create(calibrator_thread,(char *)"Calibrator",256,NULL,12);
 }
 
 

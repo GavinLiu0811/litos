@@ -17,8 +17,6 @@ void att_est_thread(void *argv)
     struct mag_data_s   mag;
     struct attitude_s   att;
     
-    struct vector3f_s north,mag_err;
-    
     uint64_t  now,timestamp_last;
     float dt;
     
@@ -57,6 +55,7 @@ void att_est_thread(void *argv)
             
             att.eulur  = att_estimator.eulur;
             att.rate   = att_estimator.gyro;
+            att.q      = att_estimator.q;
 
             orb_publish(att_topic,&att,sizeof(att));
             
@@ -68,7 +67,7 @@ void att_est_thread(void *argv)
 
 void att_est_start(void)
 {
-    lt_thread_create(att_est_thread,(char *)"ATT EST",1024,NULL,19);
+    lt_thread_create(att_est_thread,(char *)"ATT EST",256,NULL,19);
 }
 
 int att_est_main(int argc,char *argv[])

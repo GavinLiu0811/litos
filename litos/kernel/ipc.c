@@ -196,6 +196,10 @@ lt_status lt_semaphore_release (sem_t sem)
 {
   lt_status result = LT_OK;
   portBASE_TYPE taskWoken = pdFALSE;
+    
+  if(sem == NULL){
+    return LT_ERR;
+  }
 
   if(lt_in_interrupt() > 0){
     if (xSemaphoreGiveFromISR(sem, &taskWoken) != pdTRUE) {

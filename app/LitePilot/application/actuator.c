@@ -106,7 +106,7 @@ void actuator_thread(void *argv)
 
 void actuator_start(void)
 {
-    lt_thread_create(actuator_thread,(char *)"actuator",1024,NULL,20);
+    lt_thread_create(actuator_thread,(char *)"actuator",256,NULL,20);
 }
 
 int actuator_main(int argc,char *argv[])

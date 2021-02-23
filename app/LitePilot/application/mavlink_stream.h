@@ -46,7 +46,6 @@ struct mavlink_attitude_stream_s
 {
     struct mavlink_stream_s stream;
     orb_id_t att_id;
-    orb_id_t glatt_id;
 };
 
 struct mavlink_manual_stream_s
@@ -59,6 +58,18 @@ struct mavlink_setpoint_stream_s
 {
     struct mavlink_stream_s stream;
     orb_id_t setpoint_id;
+};
+
+struct mavlink_local_pos_stream_s
+{
+    struct mavlink_stream_s stream;
+    orb_id_t local_pos_id;
+};
+
+struct mavlink_altitude_stream_s
+{
+    struct mavlink_stream_s stream;
+    orb_id_t baro_id;
 };
 
 

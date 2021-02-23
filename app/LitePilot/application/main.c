@@ -50,7 +50,7 @@ void application_initialize(void *param)
 {
     orb_init();
     
-	lt_thread_create( lt_lsh_main, (const char *) "lsh", 6000, 
+	lt_thread_create( lt_lsh_main, (const char *) "lsh", 512, 
             NULL, 31);
     lt_sleep(1);
     
@@ -62,6 +62,7 @@ void application_initialize(void *param)
     baro_start();
     gps_start();
     att_est_start();
+    pos_est_start();
     monitor_start();
     mavlink_start();
     actuator_start();
@@ -88,14 +89,14 @@ void components_initialize(void)
 void board_initialize(void);
 // ============================================================================
 int main( void ) 
-    {
+{
     components_initialize();
     board_initialize();
     
     hrtimer_init();
 	
     // threads get started here...
-    lt_thread_create( application_initialize, (const char *) "init", 1024, 
+    lt_thread_create( application_initialize, (const char *) "init", 128, 
             NULL, 50);
 
     lt_os_start(); // This should never return.

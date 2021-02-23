@@ -274,7 +274,7 @@ void system_thread(void *argv)
 
 void system_start(void)
 {
-    lt_thread_create(system_thread,(char *)"system",1024,NULL,20);
+    lt_thread_create(system_thread,(char *)"system",256,NULL,20);
 }
 
 int system_main(int argc,char *argv[])

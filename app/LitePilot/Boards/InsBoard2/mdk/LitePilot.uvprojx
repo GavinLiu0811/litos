@@ -644,6 +644,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stm32f4xx_flashio.c</FilePath>
             </File>
+            <File>
+              <FileName>itm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\itm.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

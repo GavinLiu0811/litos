@@ -138,7 +138,7 @@ void gps_thread(void *argv)
 {
     int i;
     int len;
-    uint8_t buffer[64];
+    uint8_t buffer[128];
     ubx_decoder_t decoder;    
     int gps_baudrate_list[] = {9600,9600,57600,57600,115200,115200};
     
@@ -173,7 +173,7 @@ void gps_thread(void *argv)
     
     while(1){
         if(decoder.uart_fd > -1){
-            len = lt_dev_read(decoder.uart_fd, buffer, 64, 0);
+            len = lt_dev_read(decoder.uart_fd, buffer, 128, 0);
 
             if (len > 0)
             {
@@ -191,6 +191,7 @@ void gps_thread(void *argv)
             }
             
         }
+        lt_msleep(40);
         
     }
 }
@@ -198,7 +199,7 @@ void gps_thread(void *argv)
 
 void gps_start(void)
 {
-    lt_thread_create(gps_thread,(char *)"GPS",1024,NULL,15);
+    lt_thread_create(gps_thread,(char *)"GPS",512,NULL,15);
 }
 
 

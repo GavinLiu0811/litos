@@ -169,7 +169,7 @@ void manual_thread(void *argv)
 
 void manual_start(void)
 {
-    lt_thread_create(manual_thread,(char *)"manual",1024,NULL,20);
+    lt_thread_create(manual_thread,(char *)"manual",512,NULL,20);
 }
 
 int manual_main(int argc,char *argv[])

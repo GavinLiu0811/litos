@@ -42,7 +42,7 @@ void monitor_thread(void *argv)
 
 void monitor_start(void)
 {
-    lt_thread_create(monitor_thread,(char *)"monitor",512,NULL,10);
+    lt_thread_create(monitor_thread,(char *)"monitor",256,NULL,10);
 }
 
 int monitor_main(int argc,char *argv[])

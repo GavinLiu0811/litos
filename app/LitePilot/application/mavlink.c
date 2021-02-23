@@ -149,6 +149,8 @@ void mavlink_thread(void *argv)
     mavlink_instance_add_stream(&mavlink_instance1,"ATTITUDE");
     mavlink_instance_add_stream(&mavlink_instance1,"MANUAL");
     mavlink_instance_add_stream(&mavlink_instance1,"SETPOINT");
+    mavlink_instance_add_stream(&mavlink_instance1,"LOCAL_POSITION_NED");
+    mavlink_instance_add_stream(&mavlink_instance1,"ALTITUDE");
     
     while(1){
         mavlink_receive(&mavlink_instance1);
@@ -159,7 +161,7 @@ void mavlink_thread(void *argv)
 
 void mavlink_start(void)
 {
-    lt_thread_create(mavlink_thread,(char *)"mavlink",1024,NULL,10);
+    lt_thread_create(mavlink_thread,(char *)"mavlink",512,NULL,16);
 }
 
 int mavlink_main(int argc,char *argv[])

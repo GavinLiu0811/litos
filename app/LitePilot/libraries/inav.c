@@ -2,53 +2,53 @@
 #include "string.h"
 
 
-void inav_init(inav_estimator *est, inav_estimator_params *param)
+void inav_init(struct inav_estimator_s *est, struct inav_estimator_params_s *param)
 {
-	memset(est,0x00,sizeof(inav_estimator));
-	memcpy(&(est->params),param,sizeof(inav_estimator_params));
+	memset(est,0x00,sizeof(struct inav_estimator_s));
+	memcpy(&(est->params),param,sizeof(struct inav_estimator_params_s));
 
 	est->eph      = GPS_EPH_EPV_MAX;
 	est->epv      = GPS_EPH_EPV_MAX;
 }
 
-void inav_apply_att(inav_estimator *est,struct quaternion_s q)
+void inav_apply_att(struct inav_estimator_s *est,struct quaternion_s q)
 {
 	est->qacc = q;
 	est->q_updated = true;
 }
 
-void inav_apply_acc(inav_estimator *est,struct vector3f_s acc)
+void inav_apply_acc(struct inav_estimator_s *est,struct vector3f_s acc)
 {
 	est->acc_body = acc;
 	est->acc_updated = true;
 }
 
-void inav_apply_gps(inav_estimator *est,inav_gps_report gps)
+void inav_apply_gps(struct inav_estimator_s *est,struct inav_gps_report_s gps)
 {
 	est->gps = gps;
 	est->gps_updated = true;
 }
 
-void inav_apply_baro(inav_estimator *est,float baro_alt)
+void inav_apply_baro(struct inav_estimator_s *est,float baro_alt)
 {
 	est->baro_alt = baro_alt;
 	est->baro_updated = true;
 }
 
-void inav_apply_flow(inav_estimator *est,inav_flow_report flow)
+void inav_apply_flow(struct inav_estimator_s *est,struct inav_flow_report_s flow)
 {
 	est->flow = flow;
 	est->flow_updated = true;
 }
 
-void inav_apply_lidar(inav_estimator *est,float distance)
+void inav_apply_lidar(struct inav_estimator_s *est,float distance)
 {
 	est->lidar_distance = distance;
 	est->lidar_updated = true;
 }
 
 
-static void inav_predict(inav_estimator *est,struct vector3f_s acc,float dt)
+static void inav_predict(struct inav_estimator_s *est,struct vector3f_s acc,float dt)
 { 
 	if (isfinite(dt)) {
         
@@ -59,7 +59,7 @@ static void inav_predict(inav_estimator *est,struct vector3f_s acc,float dt)
 	}
 }
 
-static void inav_pos_correct(inav_estimator *est, int channel,float e, float w,float dt)
+static void inav_pos_correct(struct inav_estimator_s *est, int channel,float e, float w,float dt)
 {
     if (isfinite(e) && isfinite(w) && isfinite(dt)) {
         float ewdt = e * w * dt;
@@ -68,7 +68,7 @@ static void inav_pos_correct(inav_estimator *est, int channel,float e, float w,f
     }
 }
 
-static void inav_vel_correct(inav_estimator *est, int channel,float e, float w,float dt)
+static void inav_vel_correct(struct inav_estimator_s *est, int channel,float e, float w,float dt)
 {
     if (isfinite(e) && isfinite(w) && isfinite(dt)) {
         float ewdt = e * w * dt;
@@ -76,14 +76,14 @@ static void inav_vel_correct(inav_estimator *est, int channel,float e, float w,f
     }
 }
 
-void inav_update(inav_estimator *est,float dt)
+void inav_update(struct inav_estimator_s *est,float dt)
 {
 	int i;
 	int est_i;
 
     /*  check if estimation of acc bias goes wrong */
 	float acc_bias_length = vector3f_length(est->acc_bias_body);
-	if(acc_bias_length > 1.0f){
+	if(acc_bias_length > 10.0f){
 		if(est->vel_xy_est_valid == true){
 			INAV_DEBUG("[INAV] fatal error: accel bias [%f] is too large!\r\n",acc_bias_length);
 		}
@@ -135,7 +135,8 @@ void inav_update(inav_estimator *est,float dt)
 			}
 		}
 
-		est->baro_vel = -(est->baro_alt - est->baro_alt_last) / est->baro_corr_dt;
+		est->baro_vel  = -(est->baro_alt - est->baro_alt_last);
+        est->baro_vel /= est->baro_corr_dt;
 		est->baro_alt_last = est->baro_alt;
 		est_i = est->buf_w_ptr - 1 - min(INAV_EST_BUF_SIZE - 1, max(0, (int)(est->params.delay_baro / INAV_UPDATE_INTERVAL)));
 		if (est_i < 0) {
@@ -338,6 +339,8 @@ void inav_update(inav_estimator *est,float dt)
 		accel_bias_corr.data[2]  = -est->gps_pos_corr.data[2] * w_z_gps_p * w_z_gps_p;
 		accel_bias_corr.data[2] -=  est->gps_vel_corr.data[2] * w_z_gps_v;
 	}
+    
+    accel_bias_corr = vector3f_scale(accel_bias_corr,est->params.w_acc_bias);
 
 	/* transform error vector from NED frame to body frame */
     
@@ -345,7 +348,9 @@ void inav_update(inav_estimator *est,float dt)
 
 	if (use_flow_xy) {
         accel_bias_corr = vector3f_scale(est->flow_corr,-est->params.w_xy_flow_v);
-	}
+        accel_bias_corr = vector3f_scale(accel_bias_corr,est->params.w_acc_bias);
+    }
+    
 
 	est->acc_bias_body = vector3f_add(est->acc_bias_body,Q_rotate(accel_bias_corr,est->qacc));
 
@@ -356,6 +361,7 @@ void inav_update(inav_estimator *est,float dt)
 	} else {
 		accel_bias_corr.data[2] -= est->baro_corr_p * est->params.w_z_p_baro * est->params.w_z_p_baro;
 	}
+    accel_bias_corr = vector3f_scale(accel_bias_corr,est->params.w_acc_bias);
 	
 	est->acc_bias_body = vector3f_add(est->acc_bias_body,Q_rotate(accel_bias_corr,est->qacc));
     
@@ -410,7 +416,7 @@ void inav_update(inav_estimator *est,float dt)
             
 			if (est->gps.vel_valid ) {
                 inav_vel_correct(est,0,est->gps_vel_corr.data[0],est->params.w_xy_gps_v,dt);
-                inav_vel_correct(est,0,est->gps_vel_corr.data[0],est->params.w_xy_gps_v,dt);
+                inav_vel_correct(est,1,est->gps_vel_corr.data[1],est->params.w_xy_gps_v,dt);
 			}
 
 			if (isfinite(est->pos_est_ned.data[0]) && isfinite(est->pos_est_ned.data[1]) && isfinite(est->vel_est_ned.data[0]) && isfinite(est->vel_est_ned.data[1])) {
@@ -448,7 +454,7 @@ void inav_update(inav_estimator *est,float dt)
 	}
 }
 
-void inav_get_local_pos(inav_estimator *est,inav_local_pos *lp)
+void inav_get_local_pos(struct inav_estimator_s *est,struct inav_local_pos_s *lp)
 {
 	lp->pos = est->pos_est_ned;
 	lp->vel = est->vel_est_ned;

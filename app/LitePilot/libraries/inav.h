@@ -16,17 +16,17 @@
 #define GPS_EPH_EPV_VALID      2.5f
 
 
-#define BARO_INIT_NUM          200
+#define BARO_INIT_NUM          50
 
 #define INAV_CONSTANTS_ONE_G		  9.80665f		/*  m/s^2 */
 
-#define INAV_UPDATE_INTERVAL          0.0025f   /* second */
+#define INAV_UPDATE_INTERVAL          0.005f   /* second */
 #define INAV_GPS_TIMEOUT              1.0f
 #define INAV_FLOW_TIMEOUT             0.2f
 #define INAV_FLOW_QUALITY             0.5f
 #define INAV_MIN_VALID_WEIGHT         0.00001f
 
-typedef struct  {
+struct inav_estimator_params_s{
 	float w_z_p_baro;
 	float w_z_v_baro;
 	float w_z_gps_p;
@@ -56,9 +56,9 @@ typedef struct  {
 	float flow_module_offset_x;
 	float flow_module_offset_y;
 	int32_t disable_mocap;
-} inav_estimator_params;
+} ;
 
-typedef struct{
+struct inav_local_pos_s{
 	struct vector3f_s pos;
 	struct vector3f_s vel;
 	struct vector3f_s acc;
@@ -72,9 +72,10 @@ typedef struct{
 	bool pos_z_valid;
 
 	map_projection_reference_s ref;
-}inav_local_pos;
+    uint64_t timestamp;
+};
 
-typedef struct{
+struct inav_gps_report_s{
 	double lat;
 	double lon;
 	float  alt;
@@ -85,17 +86,17 @@ typedef struct{
 
 	bool vel_valid;
 	int fix_type;
-}inav_gps_report;
+};
 
-typedef struct{
+struct inav_flow_report_s{
 	struct vector3f_s    vel_body;
 	struct quaternion_s  q;
 	float  xy_quality;
 	float  z_quality;
-}inav_flow_report;
+};
 
 
-typedef struct{
+struct inav_estimator_s{
     
     struct vector3f_s pos_est_ned;
     struct vector3f_s vel_est_ned;
@@ -122,7 +123,7 @@ typedef struct{
 	float eph;
 	float epv;
 	
-	inav_gps_report gps;
+	struct inav_gps_report_s gps;
 	struct vector3f_s gps_in_ned;
     struct vector3f_s gps_pos_corr;
     struct vector3f_s gps_vel_corr;
@@ -134,7 +135,7 @@ typedef struct{
 	float gps_check_timer;
 	struct quaternion_s qgps; 
 
-	inav_flow_report flow;
+	struct inav_flow_report_s flow;
 	float flow_check_timer;
 	struct vector3f_s flow_vel_ned;
 	struct vector3f_s flow_corr;
@@ -151,7 +152,7 @@ typedef struct{
 	float dis_groud;
 	float lidar_corr;
 	
-	inav_estimator_params params;
+	struct inav_estimator_params_s params;
 	float baro_corr_p;
 	float baro_vel;
 	float baro_corr_v;
@@ -163,15 +164,15 @@ typedef struct{
 	bool  baro_inited;
 	int   baro_init_cnt;
 	bool  baro_valid;
-}inav_estimator;
+};
 
-void inav_init(inav_estimator *est, inav_estimator_params *param);
-void inav_apply_att(inav_estimator *est,struct quaternion_s q);
-void inav_apply_acc(inav_estimator *est,struct vector3f_s acc);
-void inav_apply_baro(inav_estimator *est,float baro_alt);
-void inav_apply_gps(inav_estimator *est,inav_gps_report gps);
-void inav_apply_flow(inav_estimator *est,inav_flow_report flow);
-void inav_update(inav_estimator *est,float dt);
-void inav_get_local_pos(inav_estimator *est,inav_local_pos *lp);
+void inav_init(struct inav_estimator_s *est, struct inav_estimator_params_s *param);
+void inav_apply_att(struct inav_estimator_s *est,struct quaternion_s q);
+void inav_apply_acc(struct inav_estimator_s *est,struct vector3f_s acc);
+void inav_apply_baro(struct inav_estimator_s *est,float baro_alt);
+void inav_apply_gps(struct inav_estimator_s *est,struct inav_gps_report_s gps);
+void inav_apply_flow(struct inav_estimator_s *est,struct inav_flow_report_s flow);
+void inav_update(struct inav_estimator_s *est,float dt);
+void inav_get_local_pos(struct inav_estimator_s *est,struct inav_local_pos_s *lp);
 
 #endif

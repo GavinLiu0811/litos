@@ -85,7 +85,7 @@ void mag_thread(void *argv)
 
 void mag_start(void)
 {
-    lt_thread_create(mag_thread,(char *)"mag",1024,NULL,20);
+    lt_thread_create(mag_thread,(char *)"mag",256,NULL,20);
 }
 
 int mag_main(int argc,char *argv[])
