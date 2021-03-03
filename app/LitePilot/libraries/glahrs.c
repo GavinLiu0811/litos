@@ -35,43 +35,42 @@ void glahrs_init(struct glahrs_estimator_s *est,struct vector3f_s acc,struct vec
 void glahrs_update(struct glahrs_estimator_s *est,float dt)
 {
     struct vector3f_s gravity;
-    struct vector3f_s north;
+    struct vector3f_s mag_earth;
     
-    struct vector3f_s acc_err;
-    struct vector3f_s mag_err;
+    struct vector3f_s acc_corr;
+    struct vector3f_s mag_corr;
     struct vector3f_s corr ;
  
     if(est->gyro_updated == true){         
         if(est->acc_updated == true && vector3f_length(est->accel) > 0.1f){
             gravity = vector3f_init(0,0,1.f);
             gravity = Q_rotate(gravity,Q_inverse(est->q));
-            
             est->accel = vector3f_normlize(est->accel);
             
-            acc_err = vector3f_cross(gravity,est->accel);
+            acc_corr = vector3f_cross(gravity,est->accel);
             est->acc_updated = false;
         }else{
-            acc_err = vector3f_init(0,0,0);
+            acc_corr = vector3f_init(0,0,0);
         }
         
         if(est->mag_updated && vector3f_length(est->magnetic) > 0.1f){
-            north = vector3f_init(1.f,0,0.f);
-            north = Q_rotate(north,Q_inverse(est->q));
             
             est->magnetic = vector3f_normlize(est->magnetic);
-            
-            mag_err = vector3f_cross(est->magnetic,north);
+            mag_earth = Q_rotate(est->magnetic,est->q);
+            float mag_error = wrap_pi(atan2f(mag_earth.data[1], mag_earth.data[0]));
+            mag_corr = Q_rotate(vector3f_init(0.0f, 0.0f, -mag_error),Q_inverse(est->q));
             est->mag_updated = false;
         }else{
-            mag_err = vector3f_init(0,0,0);
+            mag_corr = vector3f_init(0,0,0);
         }
         
         /* mag is only used to correct yaw */
-        acc_err.data[2] += mag_err.data[2];
+
+        acc_corr = vector3f_add(acc_corr,mag_corr);
         
-        est->gyro_bias = vector3f_add(est->gyro_bias,vector3f_scale(acc_err,est->param_w_bias * dt));
+        est->gyro_bias = vector3f_add(est->gyro_bias,vector3f_scale(acc_corr,est->param_w_bias * dt));
         corr = vector3f_add(est->gyro,est->gyro_bias);
-        corr = vector3f_add(corr,vector3f_scale(acc_err,est->param_w_corr));
+        corr = vector3f_add(corr,vector3f_scale(acc_corr,est->param_w_corr));
         
         est->q = Q_update_by_omega(est->q,corr,dt);
         est->q = Q_normlize(est->q);

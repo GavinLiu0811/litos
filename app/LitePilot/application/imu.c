@@ -53,8 +53,8 @@ void imu_thread(void *argv)
     }
     
     for(i = 0; i < 3;i++){
-        lpfilter_init(&acc_filter[i],500.f,20.f);
-        lpfilter_init(&gyro_filter[i],500.f,20.f);
+        lpfilter_init(&acc_filter[i],500.f,10.f);
+        lpfilter_init(&gyro_filter[i],500.f,10.f);
     }
     
     while(1){

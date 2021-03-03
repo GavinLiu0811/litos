@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <hal_typedef.h>
+#include "litos.h"
 
 #define IST8310_WHO_AM_I           0x00
 #define IST8310_WHO_AM_I_VALUE     0x10
@@ -77,7 +78,8 @@ int ist8310_init(struct lt_dev_s *dev)
 	msg.length = 1;
 	msg.flags  = LT_I2C_WR;
     i2c_transfer(dev,&msg,1);
-    ist8310_delay_us(5000);
+    lt_msleep(10);
+    
 	msg.buff   = &reg_val;
 	msg.length = 1;
 	msg.flags  = LT_I2C_RD;
@@ -88,7 +90,7 @@ int ist8310_init(struct lt_dev_s *dev)
 	}
 	reg_val = CTRL4_SRPD;
 	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER4, &reg_val,1);  
-	ist8310_delay_us(2000);
+	lt_msleep(10);
 	reg_val = CTRL1_MODE_SINGLE;
 	lt_i2c_write_to_addr(dev,IST8310_CONTROL_REGISTER1, &reg_val,1);  
 	reg_val = CTRL3_SAMPLEAVG_0;

@@ -65,9 +65,9 @@ void mavlink_stream_highres_imu(struct mavlink_channel_s *channle,struct mavlink
             fields_updated |= 0x01C0; 
                 mavlink_msg_highres_imu_pack(SYSTEM_ID,COMPONENT_ID,\
                     &msg,imu.timestamp,\
-                    imu.acc.data[0],imu.acc.data[1],imu.acc.data[2],\
-                    imu.gyro.data[0],imu.gyro.data[1],imu.gyro.data[2],\
                     mag.data.data[0],mag.data.data[1],mag.data.data[2],\
+                    imu.gyro.data[0],imu.gyro.data[1],imu.gyro.data[2],\
+                    mag.caled.data[0],mag.caled.data[1],mag.caled.data[2],\
                     0,0,0,0,fields_updated,0);
 
             mavlink_stream_send_msg(channle->fd,&msg);
@@ -183,13 +183,11 @@ void mavlink_stream_altitude(struct mavlink_channel_s *channle,struct mavlink_st
         alt_stream->baro_id = orb_subscribe("baro");
     }else{
         if(orb_copy(alt_stream->baro_id,&baro,sizeof(baro),0) > 0){
-             mavlink_msg_altitude_pack(SYSTEM_ID,COMPONENT_ID, &msg,hrtimer_get_us(),
+            mavlink_msg_altitude_pack(SYSTEM_ID,COMPONENT_ID, &msg,hrtimer_get_us(),
                         baro.pressure * 0.001f,baro.alt,baro.temperature,0, 0, 0);
             mavlink_stream_send_msg(channle->fd,&msg);
         }
     }
-    
-   
 }
 
 struct mavlink_highres_imu_stream_s highres_imu_stream  = {{"HIGHRES IMU",mavlink_stream_highres_imu,20,0},NULL,NULL};

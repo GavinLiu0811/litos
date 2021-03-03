@@ -37,6 +37,7 @@
 #include "system.h"
 #include "calibrator.h"
 #include "events.h"
+#include "flightmode_manager.h"
 
 void mag_start(void);
 void baro_start(void);
@@ -69,6 +70,7 @@ void application_initialize(void *param)
     manual_start();
     controller_start();
     system_start();
+    flightmode_start();
     calibrator_start();
     
     lt_msleep(1000);

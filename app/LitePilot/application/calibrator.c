@@ -10,7 +10,7 @@
 #include "events.h"
 #include "sphere_fit.h"
 
-#define MAG_SAMPLES_NUM  1000
+#define MAG_SAMPLES_NUM  2000
 #define ACC_SAMPLES_NUM  100
 #define GYRO_SAMPLES_NUM 100
 
@@ -33,9 +33,11 @@ struct calibrator_data_s{
 
     int      mag_samples_counter;
     uint64_t mag_update_timestamp;
-    float    mag_radius;
-    struct vector3f_s *mag_samples;
+    
+    struct vector3f_s mag_value_max;
+    struct vector3f_s mag_value_min;
     struct vector3f_s mag_offset;
+    struct vector3f_s mag_radius;
     
 };
 
@@ -186,6 +188,8 @@ void gyro_calib_update(struct calibrator_data_s *calibrator)
 
 int mag_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s mag,struct vector3f_s gyro)
 {
+    int i;
+    
     if(vector3f_length(gyro) < 0.3f){
         return 0;
     }
@@ -193,20 +197,39 @@ int mag_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s mag,s
     calibrator->calib_status.mag_progress = calibrator->mag_samples_counter * 100 / MAG_SAMPLES_NUM;
 
 	if(calibrator->mag_samples_counter >= MAG_SAMPLES_NUM){
-		sphere_fit_least_squares(calibrator->mag_samples,MAG_SAMPLES_NUM,
-		    1000,0.0f,&calibrator->mag_offset,&calibrator->mag_radius);
+        
+        calibrator->mag_offset = vector3f_add(calibrator->mag_value_max,calibrator->mag_value_min);
+        calibrator->mag_offset = vector3f_scale(calibrator->mag_offset,0.5f);
+        
+        calibrator->mag_radius = vector3f_minus(calibrator->mag_value_max,calibrator->mag_value_min);
+        calibrator->mag_radius = vector3f_scale(calibrator->mag_radius,0.5f);
+
 		lsh_printf("[MCAL] magnetmeter calibration end ...\r\n");
-		lsh_printf("[MCAL] new offset:%-8.3f,  %-8.3f,  %-8.3f,  %-8.3f\r\n",
-		    calibrator->mag_offset.data[0],calibrator->mag_offset.data[1],calibrator->mag_offset.data[1],calibrator->mag_radius);
+		lsh_printf("[MCAL] new offset:%-8.3f,  %-8.3f,  %-8.3f\r\n",
+		    calibrator->mag_offset.data[0],calibrator->mag_offset.data[1],calibrator->mag_offset.data[2]);
+        
+        lsh_printf("[MCAL] new radius:%-8.3f,  %-8.3f,  %-8.3f\r\n",
+		    calibrator->mag_radius.data[0],calibrator->mag_radius.data[1],calibrator->mag_radius.data[2]);
 		lsh_printf("please hold the plane on level ...\r\n");
 	    return 1;
 	}else{
-	    if(calibrator->mag_samples != NULL){
-    	    calibrator->mag_samples[calibrator->mag_samples_counter] = mag;
-		    calibrator->mag_samples_counter++;
-		}else{
-            return -1;
-		}
+	    for(i = 0;i < 3;i++){
+            if(mag.data[i] > calibrator->mag_value_max.data[i]){
+                if(mag.data[i] - calibrator->mag_value_max.data[i] < 2000.f){
+                    calibrator->mag_value_max.data[i] = mag.data[i] * 0.5f + calibrator->mag_value_max.data[i] * 0.5f;
+                }
+            }
+            
+            if(mag.data[i] < calibrator->mag_value_min.data[i]){
+                if(calibrator->mag_value_max.data[i] - mag.data[i] < 2000.f){
+                    calibrator->mag_value_min.data[i] = mag.data[i] * 0.5f + calibrator->mag_value_min.data[i] * 0.5f;
+                }
+            }
+            
+        }
+        
+        calibrator->mag_samples_counter++;
+        
 		return 0;
 	}
 
@@ -220,7 +243,7 @@ void mag_calib_param_save(struct calibrator_data_s *calibrator)
     param_set(MAG_OFFSET_X_NAME,calibrator->mag_offset.data[0]);
 	param_set(MAG_OFFSET_Y_NAME,calibrator->mag_offset.data[1]);
 	param_set(MAG_OFFSET_Z_NAME,calibrator->mag_offset.data[2]);
-	param_set(MAG_RADIUS_NAME,calibrator->mag_radius);
+	param_set(MAG_RADIUS_NAME,calibrator->mag_radius.data[0]);
 	param_set(MAG_CALIB_STATUS_NAME,(float)calibrator->calib_status.mag);
 
     param_save();
@@ -235,13 +258,6 @@ void mag_calib_update(struct calibrator_data_s *calibrator)
 	switch(calibrator->calib_status.mag){
         case CALIB_STATUS_START:
 		    calibrator->mag_samples_counter = 0; 
-		    calibrator->mag_samples = lt_malloc(sizeof(struct vector3f_s) * MAG_SAMPLES_NUM);
-        	
-		    if(calibrator->mag_samples == NULL){
-    	        lsh_printf("Failed to start mag calibration,out of memory!\r\n");
-                calibrator->calib_status.mag = CALIB_STATUS_UNCAL;
-                return;
-    	    }
             
     	    lsh_printf("mag calibration started\r\n");
     	    event_send("MAG CAL START",0);
@@ -255,7 +271,6 @@ void mag_calib_update(struct calibrator_data_s *calibrator)
 
                     mag_calib_param_save(calibrator);
                     event_send("MAG CAL DONE",0);
-                    lt_free(calibrator->mag_samples);
                 }else if(ret < 0){
                     calibrator->calib_status.mag = CALIB_STATUS_UNCAL;
                 }

@@ -2,9 +2,9 @@
 #define _BOARD_H_
 
 
-#define  MAVLINK_DEVICE   "ttyS3"
+#define  MAVLINK_DEVICE   "ttyS1"
 #define  SBUS_DEVICE      "ttyS2"
-#define  SHELL_DEVICE     "ttyS1"
+#define  SHELL_DEVICE     "ttyS3"
 #define  GPS_DEVICE       "ttyS8"
 
 #define  ATT_ROLL_P_VAL          6.5f
@@ -13,18 +13,18 @@
 
 #define  RATE_ROLL_P_VAL         0.08f
 #define  RATE_ROLL_I_VAL         0.1f
-#define  RATE_ROLL_D_VAL         0.004f
+#define  RATE_ROLL_D_VAL         0.003f
 #define  RATE_ROLL_DW_VAL        0.5f
 #define  RATE_ROLL_IMAX_VAL      0.4f
 
 #define  RATE_PITCH_P_VAL        0.08f
 #define  RATE_PITCH_I_VAL        0.1f
-#define  RATE_PITCH_D_VAL        0.004f
+#define  RATE_PITCH_D_VAL        0.003f
 #define  RATE_PITCH_DW_VAL       0.5f
 #define  RATE_PITCH_IMAX_VAL     0.4f
 
-#define  RATE_YAW_P_VAL          0.4f
-#define  RATE_YAW_I_VAL          0.1f
+#define  RATE_YAW_P_VAL          0.6f
+#define  RATE_YAW_I_VAL          0.2f
 #define  RATE_YAW_D_VAL          0.f
 #define  RATE_YAW_DW_VAL         0.5f
 #define  RATE_YAW_IMAX_VAL       0.5f
@@ -41,7 +41,7 @@
 
 #define  VEL_Z_P                 0.3f
 #define  VEL_Z_I                 0.5f
-#define  VEL_Z_D                 0.2f
+#define  VEL_Z_D                 0.1f
 #define  VEL_Z_DW                0.3f
 #define  VEL_Z_IMAX              1.0f
 

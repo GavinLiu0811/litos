@@ -11,7 +11,7 @@
 #include "lsh.h"
 
 struct inav_estimator_params_s inav_params = {
-	.w_z_p_baro     = 0.9f,
+	.w_z_p_baro     = 0.6f,
 	.w_z_v_baro     = 0.1f,
 	.w_z_gps_p      = 0.0001f,
 	.w_z_gps_v      = 0.01f,
@@ -64,7 +64,6 @@ void pos_est_thread(void *argv)
     orb_id_t gps_id;
     
     orb_topic_t local_pos_topic;
-
 
     imu_id  = orb_subscribe("imu");
     baro_id = orb_subscribe("baro");

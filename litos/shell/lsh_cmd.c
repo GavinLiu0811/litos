@@ -165,7 +165,7 @@ void lt_lsh_set_console(lsh *_shell,char* device)
         }
         _shell->console_fd = new_device;
         
-        cfg.buad_rate = 460800;
+        cfg.buad_rate = 115200;
         lt_dev_ioctl(_shell->console_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
     }else{
 		/* console device not not found */

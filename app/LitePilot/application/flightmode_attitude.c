@@ -1,5 +1,5 @@
 #include "controller.h"
-#include "system.h"
+#include "flightmode_manager.h"
 #include "lsh.h"
 #include "uorb.h"
 #include "manual.h"
@@ -35,7 +35,7 @@ void attitude_mode_update(float dt)
     
     setpoint.att = vector3f_init(data.manual.channel[0] * 1.2f,data.manual.channel[1] * 1.2f,0);
     setpoint.rate.data[2]   = data.manual.channel[3] * 0.8f;
-    setpoint.force.data[2]  = data.manual.channel[2] * 0.5f + 0.5f;
+    setpoint.force.data[2]  = -(data.manual.channel[2] * 0.5f + 0.5f);
     
     flightmode_set_setpoint(&setpoint);
 }

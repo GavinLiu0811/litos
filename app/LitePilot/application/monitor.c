@@ -58,24 +58,39 @@ int monitor_main(int argc,char *argv[])
     if(argc == 3){
         if(strcmp(argv[1],"show") == 0){
             if(strcmp(argv[2],"imu") == 0){
-                lsh_printf("acc:%10.3f,%10.3f,%10.3f\r\n",mnt_imu.acc.data[0],mnt_imu.acc.data[1],mnt_imu.acc.data[2]);
+                
+                for(i = 0;i < 300;i++){
+                    lsh_printf("acc:%10.3f,%10.3f,%10.3f gyro:%10.6f,%10.6f,%10.6f\r\n",\
+                            mnt_imu.acc.data[0],mnt_imu.acc.data[1],mnt_imu.acc.data[2],\
+                            mnt_imu.gyro.data[0],mnt_imu.gyro.data[1],mnt_imu.gyro.data[2]);
+                    lt_msleep(100);
+                }
+                
                 lsh_printf("timestamp:%llu   tempareture:%6.2fC\r\n",mnt_imu.timestamp,mnt_imu.temperature);
             }
             
             if(strcmp(argv[2],"att") == 0){
-                lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.eulur.roll,mnt_att.eulur.pitch,mnt_att.eulur.yaw);
+                for(i = 0;i < 300;i++){    
+                    lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.eulur.roll * 57.3f,mnt_att.eulur.pitch * 57.3f,mnt_att.eulur.yaw * 57.3f);
+                    lt_msleep(100);
+                }
             }
             
             if(strcmp(argv[2],"mag") == 0){
-                lsh_printf("mag:%10.3f,%10.3f,%10.3f\r\n",mnt_mag.data.data[0],mnt_mag.data.data[1],mnt_mag.data.data[2]);
+                
+                for(i = 0;i < 300;i++){
+                    lsh_printf("mag:%10.3f,%10.3f,%10.3f\r\n",mnt_mag.caled.data[0],mnt_mag.caled.data[1],mnt_mag.caled.data[2]);
+                    lt_msleep(100);
+                }
             }
+            
             
             if(strcmp(argv[2],"baro") == 0){
-                lsh_printf("baro: pressure:%10.3f,   alt: %10.3f, temperature:%5.1f\r\n",mnt_baro.pressure,0.f,mnt_baro.temperature);
-            }
-            
-            if(strcmp(argv[2],"att") == 0){
-                lsh_printf("att:%10.3f,%10.3f,%10.3f\r\n",mnt_att.eulur.roll,mnt_att.eulur.pitch,mnt_att.eulur.yaw);
+                
+                for(i = 0;i < 300;i++){
+                    lsh_printf("baro: pressure:%10.3f,   alt: %10.3f, temperature:%5.1f\r\n",mnt_baro.pressure,0.f,mnt_baro.temperature);
+                    lt_msleep(100);
+                }
             }
             
             if(strcmp(argv[2],"time") == 0){

@@ -6,10 +6,14 @@
 #include "mc_pos_control.h"
 #include "imu.h"
 #include "att_est.h"
+#include "pos_est.h"
 #include "hrtimer.h"
 #include "lsh.h"
 #include "string.h"
 #include "board.h"
+
+
+
 
 struct mc_controller_s{
     struct mc_att_controller_s att_controller;
@@ -21,6 +25,7 @@ struct mc_controller_s{
     
     struct imu_data_s imu;
     struct attitude_s att;
+    struct inav_local_pos_s pos;
     
     
     orb_id_t param_id;
@@ -166,6 +171,12 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     orb_copy(controller->control_mode_id,&controller->control_mode,sizeof(controller->control_mode),0);
     orb_copy(controller->control_setpoint_id,&controller->setpoint_input,sizeof(controller->setpoint_input),0);
     
+    
+    if(orb_copy(controller->local_pos_id,&controller->pos,sizeof(controller->pos),0) > 0){
+        mc_pos_controller_pos_fb_set(&controller->pos_controller,controller->pos.pos);
+        mc_pos_controller_vel_fb_set(&controller->pos_controller,controller->pos.vel);
+    }
+    
     /*update pos feedback here*/
     
     if(orb_copy(controller->attitude_id,&controller->att,sizeof(controller->att),0) > 0){
@@ -194,7 +205,6 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
     mc_pos_controller_vel_sp_set(&controller->pos_controller,controller->setpoint.vel);
     mc_pos_controller_vel_update(&controller->pos_controller,dt);
     
-    
     mc_pos_controller_output_get(&controller->pos_controller,&setpoint);
     
     for(i = 0; i < 2; i++){
@@ -204,17 +214,18 @@ void mc_controller_update(struct mc_controller_s *controller,float dt)
             controller->setpoint.att.data[i] = controller->setpoint_input.att.data[i];
         }
     }
+    
+    if(controller->control_mode.force_source[2] == SETPOINT_SOURCE_CONTROLLER){
+        controller->setpoint.force.data[2] = -setpoint.data[2];
+    }else{
+        controller->setpoint.force.data[2] = -controller->setpoint_input.force.data[2];
+    }
+    
     controller->setpoint.att.data[2] = controller->setpoint_input.att.data[2];
     
     mc_att_controller_att_sp_set(&controller->att_controller,controller->setpoint.att);
     mc_att_controller_att_update(&controller->att_controller,dt);
     mc_att_controller_attrate_sp_get(&controller->att_controller,&setpoint);
-    
-    if(controller->control_mode.force_source[2] == SETPOINT_SOURCE_CONTROLLER){
-        controller->setpoint.force.data[2] = setpoint.data[2];
-    }else{
-        controller->setpoint.force.data[2] = controller->setpoint_input.force.data[2];
-    }
     
     for(i = 0; i < 3; i++){
         if(controller->control_mode.rate_source[i] == SETPOINT_SOURCE_CONTROLLER){

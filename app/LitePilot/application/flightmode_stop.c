@@ -1,5 +1,5 @@
 #include "controller.h"
-#include "system.h"
+#include "flightmode_manager.h"
 #include "lsh.h"
 
 
@@ -25,7 +25,6 @@ int stop_mode_enter(void)
 
 void stop_mode_update(float dt)
 {
-    int i;
     struct controller_setpoint_s setpoint;
     
     setpoint.torque = vector3f_init(0,0,0);
