@@ -60,14 +60,6 @@ struct ist8310_report_s{
 	int16_t temp;
 };
 
-static void ist8310_delay_us(uint32_t ms)
-{
-    volatile int i,j;
-    for(i = ms;i > 0;i--){
-        for(j = 20;j > 0;j--);
-    }
-}
-
 int ist8310_init(struct lt_dev_s *dev)
 {
 	uint8_t reg_val;

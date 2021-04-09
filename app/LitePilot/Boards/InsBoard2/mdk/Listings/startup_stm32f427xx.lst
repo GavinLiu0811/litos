@@ -877,11 +877,12 @@ ARM Macro Assembler    Page 14
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp.sp --apcs=
 interwork --depend=.\objects\startup_stm32f427xx.d -o.\objects\startup_stm32f42
-7xx.o -IC:\Users\insta360\AppData\Local\Arm\Packs\Keil\STM32F4xx_DFP\2.14.0\Dri
-vers\CMSIS\Device\ST\STM32F4xx\Include -IC:\Keil_v5\ARM\CMSIS\Include --predefi
-ne="__UVISION_VERSION SETA 531" --predefine="STM32F427xx SETA 1" --list=.\listi
-ngs\startup_stm32f427xx.lst ..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Devi
-ce\ST\STM32F4xx\Source\Templates\arm\startup_stm32f427xx.s
+7xx.o -I.\RTE\_InsBoard2 -IC:\Users\wuguangjun\AppData\Local\Arm\Packs\Keil\STM
+32F4xx_DFP\2.14.0\Drivers\CMSIS\Device\ST\STM32F4xx\Include -IC:\Keil_v5\ARM\CM
+SIS\Include --predefine="__UVISION_VERSION SETA 530" --predefine="STM32F411xE S
+ETA 1" --predefine="_RTE_ SETA 1" --list=.\listings\startup_stm32f427xx.lst ..\
+..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Device\ST\STM32F4xx\Source\Template
+s\arm\startup_stm32f427xx.s
 
 
 
@@ -2414,4 +2415,4 @@ Symbol: __use_two_region_memory
       None
 Comment: __use_two_region_memory unused
 3 symbols
-454 symbols in table
+455 symbols in table

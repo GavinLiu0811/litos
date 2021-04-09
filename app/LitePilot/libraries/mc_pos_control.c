@@ -154,7 +154,6 @@ void mc_pos_controller_vel_update(struct mc_pos_controller_s *controller,float d
 {
     int i;
     struct eulur_s e;
-    struct vector3f_s sp_body;
 
     if(controller->vel_sp_ned.data[2] > controller->param.vel_sp_z_max){
 	    controller->vel_sp_ned.data[2] = controller->param.vel_sp_z_max;

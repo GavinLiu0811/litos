@@ -341,7 +341,7 @@ static int flash_write(struct lt_dev_s *dev, const void *buffer, int buflen,int 
 }
 
 struct flash_sector_s sector23 = {
-	.addr = 0x081E0000,
+	.addr = 0x08060000,
 	.size = 128 * 1024,
 };
 
