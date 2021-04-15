@@ -190,7 +190,7 @@
             <hadIRAM2>0</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
-            <useUlib>0</useUlib>
+            <useUlib>1</useUlib>
             <EndSel>0</EndSel>
             <uLtcg>0</uLtcg>
             <nSecure>0</nSecure>
@@ -340,7 +340,7 @@
               <MiscControls>--gnu</MiscControls>
               <Define>USE_FULL_LL_DRIVER,STM32F427xx</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\..\..\..\litos\kernel;..\..\..\..\..\litos\kernel\freertos\include;..\..\..\..\..\litos\drivers;..\..\..\..\..\litos\shell;..\..\..\..\..\litos\bsp\stm32f4xx;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\application;..\..\..\libraries;..\..\InsBoard2</IncludePath>
+              <IncludePath>..\..\..\..\..\litos\kernel;..\..\..\..\..\litos\kernel\freertos\include;..\..\..\..\..\litos\drivers;..\..\..\..\..\litos\shell;..\..\..\..\..\litos\bsp\stm32f4xx;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\inc;..\..\..\..\..\litos\bsp\stm32f4xx\stlib\CMSIS\Include;..\..\..\..\..\litos\kernel\freertos\portable\RVDS\ARM_CM4F;..\..\..\application;..\..\..\libraries;..\..\glboard</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -610,11 +610,6 @@
               <FilePath>..\..\..\..\..\litos\drivers\ringbuffer.c</FilePath>
             </File>
             <File>
-              <FileName>ICM40609d.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\..\..\litos\drivers\spi\ICM40609d.c</FilePath>
-            </File>
-            <File>
               <FileName>spl06.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\litos\drivers\spi\spl06.c</FilePath>
@@ -655,14 +650,14 @@
               <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\stm32f4xx_flashio.c</FilePath>
             </File>
             <File>
-              <FileName>itm.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\..\..\litos\bsp\stm32f4xx\itm.c</FilePath>
-            </File>
-            <File>
               <FileName>vfs.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\litos\kernel\vfs.c</FilePath>
+            </File>
+            <File>
+              <FileName>ICM40607.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\litos\drivers\spi\ICM40607.c</FilePath>
             </File>
           </Files>
         </Group>

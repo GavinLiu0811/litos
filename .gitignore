@@ -24,6 +24,7 @@
 *.axf
 *.dep
 *.lnp
+*.lst
 
 # Precompiled Headers
 *.gch

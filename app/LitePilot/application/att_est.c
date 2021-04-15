@@ -56,6 +56,7 @@ void att_est_thread(void *argv)
             att.eulur  = att_estimator.eulur;
             att.rate   = att_estimator.gyro;
             att.q      = att_estimator.q;
+            att.timestamp = now;
 
             orb_publish(att_topic,&att,sizeof(att));
             

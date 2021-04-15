@@ -155,7 +155,7 @@ void mavlink_thread(void *argv)
     while(1){
         mavlink_receive(&mavlink_instance1);
         mavlink_transmit(&mavlink_instance1);
-        lt_msleep(5);
+        lt_msleep(10);
     }
 }
 

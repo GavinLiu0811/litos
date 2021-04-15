@@ -85,17 +85,11 @@ void cpu_initialize(void)
     SystemClock_Config();
 }
 
-struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C1_SCL_PIN1;
-struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C1_SDA_PIN1;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C1_SCL_PIN2;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C1_SDA_PIN2;
 
 struct stm32f4xx_i2c_adapter  stm32f4xx_i2c1;
 struct lt_i2c_adapter_s       stm32f4xx_i2c_bus1;
-
-struct stm32f4xx_gpio_s       stm32f4xx_i2c2_scl = STM32F4XX_I2C2_SCL_PIN1;
-struct stm32f4xx_gpio_s       stm32f4xx_i2c2_sda = STM32F4XX_I2C2_SDA_PIN1;
-
-struct stm32f4xx_i2c_adapter  stm32f4xx_i2c2;
-struct lt_i2c_adapter_s       stm32f4xx_i2c_bus2;
     
 
 struct stm32f4xx_gpio_s        stm32f4xx_spi1_miso = STM32F4XX_SPI1_MISO_PIN1;
@@ -108,8 +102,6 @@ void stm32f4_spi1_cs_init(void)
     
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
-    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
-	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOD);
     
     
     GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
@@ -118,80 +110,36 @@ void stm32f4_spi1_cs_init(void)
 	GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
     
 
-	GPIO_InitStruct.Pin = LL_GPIO_PIN_10;
+	GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
 	LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
     
-    GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1;
-	LL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-    
-    GPIO_InitStruct.Pin = LL_GPIO_PIN_0 | LL_GPIO_PIN_1 | LL_GPIO_PIN_10;
-	LL_GPIO_Init(GPIOD, &GPIO_InitStruct);
-    
     GPIO_InitStruct.Pin = LL_GPIO_PIN_0;
-	LL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+	LL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+   
     
-    LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
+    LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
     LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
-    LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_1);
-
-    LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_0);
-    LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1);
-    LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
-    
-    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_0);
 }
 
 void stm32f4_spi1_cs_take(int id)
 {
 	if(id == 1){
-		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_1);
+        LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_0);
 	}
 	
 	if(id == 2){
-		LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_0);
-	}
-	
-	if(id == 3){
-		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_1);
-	}
-    
-    if(id == 4){
-		LL_GPIO_ResetOutputPin(GPIOD, LL_GPIO_PIN_10);
-	}
-    
-    if(id == 5){
-		LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_10);
+		LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_4);
 	} 
-
-    if(id == 6){
-		LL_GPIO_ResetOutputPin(GPIOC, LL_GPIO_PIN_0);
-	}     
 }
 
 void stm32f4_spi1_cs_release(int id)
 {
 	if(id == 1){
-		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_1);
+        LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
 	}
 	
 	if(id == 2){
-		LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_0);
-	}
-	
-	if(id == 3){
-		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_1);
-	}
-    
-    if(id == 4){
-		LL_GPIO_SetOutputPin(GPIOD, LL_GPIO_PIN_10);
-	}
-    
-    if(id == 5){
-		LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_10);
-	} 
-    
-    if(id == 6){
-		LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_0);
+		LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
 	}
 }
 
@@ -201,8 +149,8 @@ struct lt_spi_adapter_s stm32f4xx_spi_bus1;
 
 /***************   serial config   *************/
 
-struct stm32f4xx_gpio_s      stm32f4xx_uart1_txd  = STM32F4XX_UART1_TXD_PIN2;
-struct stm32f4xx_gpio_s      stm32f4xx_uart1_rxd  = STM32F4XX_UART1_RXD_PIN2;
+struct stm32f4xx_gpio_s      stm32f4xx_uart1_txd  = STM32F4XX_UART1_TXD_PIN1;
+struct stm32f4xx_gpio_s      stm32f4xx_uart1_rxd  = STM32F4XX_UART1_RXD_PIN1;
 struct stm32f4xx_uart_data_s stm32f4xx_uart1_data = STM32F4XX_UART1_DATA;
 struct lt_serial_s           stm32f4xx_serial1;
 
@@ -222,16 +170,12 @@ struct lt_serial_s           stm32f4xx_serial3;
 struct stm32f4xx_dma_data_s  stm32f4xx_uart3_dma_tx = STM32F4XX_UART3_TX_DMA13;
 struct stm32f4xx_dma_data_s  stm32f4xx_uart3_dma_rx = STM32F4XX_UART3_RX_DMA11;
 
-struct stm32f4xx_gpio_s      stm32f4xx_uart8_txd  = STM32F4XX_UART8_TXD_PIN1;
-struct stm32f4xx_gpio_s      stm32f4xx_uart8_rxd  = STM32F4XX_UART8_RXD_PIN1;
-struct stm32f4xx_uart_data_s stm32f4xx_uart8_data = STM32F4XX_UART8_DATA;
-struct lt_serial_s           stm32f4xx_serial8;
 
 int  stm32_spi2_init(void);
 int  oled_register(void);
 void stm32f4_serial_init(void);
 void mpu6000_register(void);
-void icm40609d_register(void);
+void icm40607_register(void);
 void lsm303d_register(void);
 int  ist8310_register(void);
 void spl06_spi_register(void);
@@ -258,9 +202,6 @@ void board_initialize(void)
     stm32f4xx_uart3_data.dma_rx = &stm32f4xx_uart3_dma_rx;
     stm32f4_serial_register("ttyS3",&stm32f4xx_serial3,&stm32f4xx_uart3_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX | O_RDWR);
     
-    stm32f4xx_uart8_data.txd = &stm32f4xx_uart8_txd;
-    stm32f4xx_uart8_data.rxd = &stm32f4xx_uart8_rxd;
-    stm32f4_serial_register("ttyS8",&stm32f4xx_serial8,&stm32f4xx_uart8_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
 
     stm32f4xx_spi1.mosi       = &stm32f4xx_spi1_mosi, 
     stm32f4xx_spi1.miso       = &stm32f4xx_spi1_miso,
@@ -273,12 +214,8 @@ void board_initialize(void)
     stm32f4xx_i2c1.delay_num  = 5;
     stm32f4xx_i2c_register(0,&stm32f4xx_i2c_bus1, &stm32f4xx_i2c1);
     
-    stm32f4xx_i2c2.scl        = &stm32f4xx_i2c2_scl;
-    stm32f4xx_i2c2.sda        = &stm32f4xx_i2c2_sda;
-    stm32f4xx_i2c2.delay_num  = 5;
-    stm32f4xx_i2c_register(1,&stm32f4xx_i2c_bus2, &stm32f4xx_i2c2);
     
-    icm40609d_register();
+    icm40607_register();
     spl06_spi_register();
     ist8310_register();
     stm32f4xx_pwm_register();
