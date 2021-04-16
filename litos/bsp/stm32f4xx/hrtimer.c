@@ -5,7 +5,9 @@
 #include "hrtimer.h"
 
 
-unsigned long long hrt_global_time;
+volatile unsigned long long hrt_global_time;
+volatile unsigned char hrt_is_reading;
+volatile unsigned char hrt_update_while_reading;
 
 void hrtimer_init(void)
 {	
@@ -38,6 +40,8 @@ void hrtimer_init(void)
   LL_TIM_EnableIT_UPDATE(TIM2);
   LL_TIM_EnableCounter(TIM2);
 
+  hrt_is_reading = 0;
+  hrt_update_while_reading = 0;
 }
 
 uint64_t hrtimer_get_us(void)
@@ -47,7 +51,13 @@ uint64_t hrtimer_get_us(void)
 
 uint64_t hrtimer_elapse_time(uint64_t start)
 {
+    hrt_is_reading = 1;
     return (hrt_global_time + TIM2->CNT) - start;    
+    hrt_is_reading  = 0;
+    if(hrt_update_while_reading){
+        hrt_global_time += 4294967295;
+        hrt_update_while_reading = 0;
+    } 
 }
 
 void mdelay(uint32_t ms)
@@ -62,7 +72,11 @@ void TIM2_IRQHandler(void)
 {
 	if(LL_TIM_IsActiveFlag_UPDATE(TIM2)){
         LL_TIM_ClearFlag_UPDATE(TIM2); 
-		hrt_global_time += 4294967295;
+        if(hrt_is_reading){
+            hrt_update_while_reading = 1;
+        }else{
+            hrt_global_time += 4294967295;
+        }
     } 
 }
 

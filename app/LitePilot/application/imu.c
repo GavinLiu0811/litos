@@ -27,7 +27,7 @@ void imu_thread(void *argv)
     struct lpfilter_s gyro_filter[3];
     
     struct imu_device_s imu_list[] = {
-        {"icm40607",ROTATION_NONE},
+        {"icm40607",ROTATION_ROLL_180_YAW_270},
         {"mpu6000",ROTATION_NONE},
         {"mpu9250",ROTATION_NONE},
         {"icm40609d",ROTATION_ROLL_180_YAW_90},

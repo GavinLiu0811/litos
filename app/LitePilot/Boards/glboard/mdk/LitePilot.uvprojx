@@ -494,6 +494,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\application\gps.c</FilePath>
             </File>
+            <File>
+              <FileName>app_pilink.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\application\app_pilink.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -748,6 +753,11 @@
               <FileName>ubx.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\libraries\ubx.c</FilePath>
+            </File>
+            <File>
+              <FileName>pilink.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\libraries\pilink.c</FilePath>
             </File>
           </Files>
         </Group>

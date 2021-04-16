@@ -241,5 +241,5 @@ void flightmode_thread(void *argv)
 
 void flightmode_start(void)
 {
-    lt_thread_create(flightmode_thread,(char *)"fmode manager",256,NULL,20);
+    lt_thread_create(flightmode_thread,(char *)"fmode manager",384,NULL,20);
 }

@@ -274,7 +274,7 @@ void controller_thread(void *argv)
 
 void controller_start(void)
 {
-    lt_thread_create(controller_thread,(char *)"controller",512,NULL,20);
+    lt_thread_create(controller_thread,(char *)"controller",1024,NULL,20);
 }
 
 int controller_main(int argc,char *argv[])

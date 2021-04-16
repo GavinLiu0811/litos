@@ -68,7 +68,7 @@ void att_est_thread(void *argv)
 
 void att_est_start(void)
 {
-    lt_thread_create(att_est_thread,(char *)"ATT EST",256,NULL,19);
+    lt_thread_create(att_est_thread,(char *)"ATT EST",384,NULL,19);
 }
 
 int att_est_main(int argc,char *argv[])

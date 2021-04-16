@@ -99,7 +99,7 @@ void manual_thread(void *argv)
     float value;
     
     uint16_t decoded[16];
-    
+    //sbus_fd = -1;
     sbus_fd = lt_dev_open(SBUS_DEVICE,O_RDONLY | LT_DEVICE_FLAG_INT_RX);
     
     if(sbus_fd > -1){
@@ -163,7 +163,7 @@ void manual_thread(void *argv)
                 }
             }
         }
-        lt_msleep(10);
+        lt_msleep(20);
     }
 }
 

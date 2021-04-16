@@ -102,8 +102,7 @@ lt_status lt_mutex_take(mutex_t lock, uint32_t millisec)
       return LT_ERR;
     }
 	portEND_SWITCHING_ISR(taskWoken);
-  } 
-  else if (xSemaphoreTake(lock, ticks) != pdTRUE) {
+  }else if (xSemaphoreTake(lock, ticks) != pdTRUE) {
     return LT_ERR;
   }
   

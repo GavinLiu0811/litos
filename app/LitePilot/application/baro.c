@@ -68,7 +68,7 @@ void baro_thread(void *argv)
 
 void baro_start(void)
 {
-    lt_thread_create(baro_thread,(char *)"baro",256,NULL,20);
+    lt_thread_create(baro_thread,(char *)"baro",384,NULL,20);
 }
 
 int baro_main(int argc,char *argv[])

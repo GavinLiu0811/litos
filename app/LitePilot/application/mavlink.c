@@ -25,7 +25,7 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int ch
     }
     
     memset(instance,0x00,sizeof(struct mavlink_instance_s));
-    instance->channel.fd = lt_dev_open(port,O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    instance->channel.fd = lt_dev_open(port,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
     
     if(instance->channel.fd < 0){
         lsh_printf("[mavlink]Can't open port %s \r\n",port);
@@ -161,7 +161,7 @@ void mavlink_thread(void *argv)
 
 void mavlink_start(void)
 {
-    lt_thread_create(mavlink_thread,(char *)"mavlink",512,NULL,16);
+    lt_thread_create(mavlink_thread,(char *)"mavlink",1024,NULL,16);
 }
 
 int mavlink_main(int argc,char *argv[])

@@ -38,6 +38,7 @@
 #include "calibrator.h"
 #include "events.h"
 #include "flightmode_manager.h"
+#include "app_pilink.h"
 
 void mag_start(void);
 void baro_start(void);
@@ -61,11 +62,11 @@ void application_initialize(void *param)
     imu_start();
     mag_start();
     baro_start();
-    gps_start();
+    //gps_start();
     att_est_start();
-    pos_est_start();
+    //pos_est_start();
     monitor_start();
-    mavlink_start();
+    pilink_start();
     actuator_start();
     manual_start();
     controller_start();

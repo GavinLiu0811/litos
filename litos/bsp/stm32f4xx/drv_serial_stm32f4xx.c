@@ -830,3 +830,56 @@ void DMA2_Stream7_IRQHandler(void)
 
 
 
+void DMA2_Stream6_IRQHandler(void)
+{
+    /* enter interrupt */
+    lt_enter_interrupt();
+    
+    if(LL_DMA_IsActiveFlag_TC6(DMA2) != RESET){
+        serial_isr(stm32_serial[5],SERIAL_INT_DMATXDONE);
+        LL_DMA_ClearFlag_TC6(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_HT6(DMA2) != RESET){
+        LL_DMA_ClearFlag_HT6(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_TE6(DMA2) != RESET){
+        LL_DMA_ClearFlag_TE6(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_DME6(DMA2) != RESET){
+        LL_DMA_ClearFlag_DME6(DMA2);
+    }
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+
+void DMA2_Stream1_IRQHandler(void)
+{
+    /* enter interrupt */
+    lt_enter_interrupt();
+    
+    if(LL_DMA_IsActiveFlag_TC1(DMA2) != RESET){
+        serial_isr(stm32_serial[5],SERIAL_INT_DMARXDONE);
+        LL_DMA_ClearFlag_TC1(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_HT1(DMA2) != RESET){
+        LL_DMA_ClearFlag_HT1(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_TE1(DMA2) != RESET){
+        LL_DMA_ClearFlag_TE1(DMA2);
+    }
+    
+    if(LL_DMA_IsActiveFlag_DME1(DMA2) != RESET){
+        LL_DMA_ClearFlag_DME1(DMA2);
+    }
+    /* exit interrupt */
+    lt_exit_interrupt();
+}
+
+
+

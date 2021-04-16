@@ -124,7 +124,7 @@ void pos_est_thread(void *argv)
             orb_publish(local_pos_topic,&local_pos,sizeof(local_pos));
         }
         
-        lt_msleep(5);
+        lt_msleep(10);
     }
 }
 
