@@ -9,20 +9,24 @@
 #define PILINK_END2    0xFD
 
 
-#define PILINK_PORT_ID_SHELL        0x01
-#define PILINK_PORT_ID_DATA         0x02  
-#define PILINK_PORT_ID_PARAM        0x03
-#define PILINK_PORT_ID_WAYPOINT     0x04
-#define PILINK_PORT_ID_CONTROL      0x05
+#define PILINK_PORT_ID_FLOAT_DATA        0x01
+#define PILINK_PORT_ID_INT_DATA          0x02
+#define PILINK_PORT_ID_CHAR_DATA         0x03
+#define PILINK_PORT_ID_STRUCT            0x04
 
-
-#define PILINK_PORT_ID_CONTROL      0x05
+#define PILINK_PORT_ID_SHELL             0x10
+#define PILINK_PORT_ID_PARAM             0x11
+#define PILINK_PORT_ID_CONTROL           0x14
 
 
 #define PILINK_MSG_ID_GENERAL_DATA1         0x01
 #define PILINK_MSG_ID_GENERAL_DATA2         0x02
 #define PILINK_MSG_ID_DATA_NAME             0x03
 #define PILINK_MSG_ID_DATA_NAME_QUERY       0x04
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 enum pilink_status_e{
     GSTATUS_IDLE = 0,
@@ -37,7 +41,6 @@ enum pilink_status_e{
 };
 
 #pragma pack(1)
-
 struct pilink_handler_s{
     enum pilink_status_e status;
     
@@ -60,19 +63,16 @@ struct pilink_general_int_s{
     unsigned char id;
     int           value;
 };
-
-struct pilink_general_char_s{
-    unsigned char module;
-    unsigned char id;
-    unsigned char value[128];
-};
-
 #pragma pack()
 
 void pilink_handler_init(struct pilink_handler_s *handler);
-int  pilink_handler_parse(struct pilink_handler_s *handler,unsigned char ch);
-unsigned char  pilink_handler_calc_checksum(struct pilink_handler_s *handler);
+int pilink_handler_parse(struct pilink_handler_s *handler,unsigned char ch);
+unsigned char pilink_handler_calc_checksum(struct pilink_handler_s *handler);
 unsigned char* pilink_handler_get_data(struct pilink_handler_s *handler);
-int pilink_msg_pack(unsigned char *buf, unsigned char sender,unsigned char port, unsigned char *dat, unsigned char len);
+int pilink_msg_pack(unsigned char *buffer,unsigned char sender,unsigned char port, unsigned char *dat, unsigned char len);
 
+
+#ifdef __cplusplus
+}
+#endif
 #endif

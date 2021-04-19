@@ -5,10 +5,14 @@
 #include "string.h"
 #include "board.h"
 #include "serial.h"
+#include "att_est.h"
+#include "uorb.h"
 
 struct pilink_instance_s{
     int device;
     struct pilink_handler_s handler;
+    
+    orb_id_t att_id;
 };
 
 void pilink_instance_init(struct pilink_instance_s *instance,char *name)
@@ -42,15 +46,53 @@ void pilink_transmit(struct pilink_instance_s *instance)
     volatile uint64_t now = hrtimer_get_us();
     volatile uint64_t eslaped;
     unsigned char buf[24];
+    
+    struct attitude_s   att;
 
     i++;
     
-    struct pilink_general_int_s gint;
+    struct pilink_general_float_s gint;
+    
+    if(instance->att_id == NULL){
+        instance->att_id = orb_subscribe("att");
+    }else{
+        orb_copy(instance->att_id,&att,sizeof(att),0);
+    }
+    
     gint.module = 10;
     gint.id     = 10;
-    gint.value  = i/10;
+    gint.value  = att.eulur.roll * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
+    lt_dev_write(instance->device,buf,len,0);
     
-    len = pilink_msg_pack(buf,0x02,0x02,(unsigned char *)&gint,sizeof(gint));
+    gint.module = 10;
+    gint.id     = 11;
+    gint.value  = att.eulur.pitch * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
+    lt_dev_write(instance->device,buf,len,0);
+    
+    gint.module = 10;
+    gint.id     = 12;
+    gint.value  = att.eulur.yaw * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
+    lt_dev_write(instance->device,buf,len,0);
+    
+    gint.module = 10;
+    gint.id     = 13;
+    gint.value  = att.rate.data[0] * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
+    lt_dev_write(instance->device,buf,len,0);
+    
+    gint.module = 10;
+    gint.id     = 14;
+    gint.value  = att.rate.data[1] * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
+    lt_dev_write(instance->device,buf,len,0);
+    
+    gint.module = 10;
+    gint.id     = 15;
+    gint.value  = att.rate.data[2] * 57.3f;
+    len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_FLOAT_DATA,(unsigned char *)&gint,sizeof(gint));
     lt_dev_write(instance->device,buf,len,0);
 }
 
@@ -61,6 +103,7 @@ void pilink_thread(void *argv)
     struct pilink_instance_s pilink_instance1;
     
     pilink_instance_init(&pilink_instance1,"ttyS3");
+    pilink_instance1.att_id = NULL;
     
     while(1){
         pilink_receive(&pilink_instance1);
