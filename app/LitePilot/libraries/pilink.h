@@ -14,9 +14,10 @@
 #define PILINK_PORT_ID_CHAR_DATA         0x03
 #define PILINK_PORT_ID_STRUCT            0x04
 
-#define PILINK_PORT_ID_SHELL             0x10
-#define PILINK_PORT_ID_PARAM             0x11
-#define PILINK_PORT_ID_CONTROL           0x14
+#define PILINK_PORT_ID_SHELL             0x0A
+#define PILINK_PORT_ID_PARAM             0x0B
+#define PILINK_PORT_ID_WAYPOINT          0x0C
+#define PILINK_PORT_ID_COMMAND           0x0D
 
 
 #define PILINK_MSG_ID_GENERAL_DATA1         0x01

@@ -47,6 +47,8 @@ void pilink_transmit(struct pilink_instance_s *instance)
     volatile uint64_t eslaped;
     unsigned char buf[24];
     
+    unsigned char name[20];
+    
     struct attitude_s   att;
 
     i++;
@@ -57,6 +59,58 @@ void pilink_transmit(struct pilink_instance_s *instance)
         instance->att_id = orb_subscribe("att");
     }else{
         orb_copy(instance->att_id,&att,sizeof(att),0);
+    }
+    
+    if(i % 200 == 0){
+        memcpy(name,"   ROLL",7);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 10;
+        
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,7);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+        
+        memcpy(name,"   PITCH",8);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 11;
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,8);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+        
+        memcpy(name,"   YAW",6);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 12;
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,6);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+        
+        memcpy(name,"   RATEX",8);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 13;
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,8);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+        
+        memcpy(name,"   RATEY",8);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 14;
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,8);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+        
+        memcpy(name,"   RATEZ",8);
+        name[0] = 0x02;
+        name[1] = 10;
+        name[2] = 15;
+        len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_PORT_ID_COMMAND,name,8);
+        lt_dev_write(instance->device,buf,len,0);
+        lt_msleep(1);
+
     }
     
     gint.module = 10;
