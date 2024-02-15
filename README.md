@@ -9,11 +9,15 @@ litos is light weight RTOS base on 3rd party RTOS kernel like FreeRTOS
 - memory management
 - device management
 - ipc support queue mutex and semaphore
-- uorb subscribe/pulish support
+- uorb subscribe/pulish massage system support
 - built-in shell
 
 
 #### contributor
 
 Gavin Liu<gavinliu0811@icloud.com>
+
+#### wishlist
+
+- I2C/SPI devices manager
 
