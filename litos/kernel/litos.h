@@ -27,7 +27,8 @@ extern "C" {
 void lt_enter_interrupt(void);
 void lt_exit_interrupt(void);
 unsigned char lt_get_interrupt_nest(void);
-int lt_in_interrupr(void);
+int  lt_in_interrupr(void);
+unsigned int  lt_get_tick_count(void);
 
 
 #ifdef __cplusplus

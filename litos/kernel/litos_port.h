@@ -1,12 +1,12 @@
 #ifndef _LITOS_TYPE_H_
 #define _LITOS_TYPE_H_
 
-#include <stdint.h>
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
 #include "list.h"
 #include "semphr.h"
+#include "timers.h"
 
 #define lt_enter_critical()       vPortEnterCritical()
 #define lt_exit_critical()        vPortExitCritical()
@@ -28,11 +28,15 @@ typedef enum{
 	Q_POS_OVERWRITE = queueOVERWRITE,
 }queue_position;
 
-typedef TaskFunction_t         thread_t;
-typedef TaskHandle_t           tid_t;
-typedef QueueHandle_t          queue_t;
-typedef QueueHandle_t          mutex_t;
-typedef SemaphoreHandle_t      sem_t;
+
+typedef TaskFunction_t          thread_t;
+typedef TaskHandle_t            tid_t;
+typedef QueueHandle_t           queue_t;
+typedef QueueHandle_t           mutex_t;
+typedef SemaphoreHandle_t       sem_t;
+typedef TimerHandle_t           timer_t;
+typedef TimerCallbackFunction_t timer_callback_t;
+
 
 typedef unsigned int           size_t;
 

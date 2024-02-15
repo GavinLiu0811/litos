@@ -2,6 +2,7 @@
 #define _LITOS_CONFIG_H_
 
 #include <stdint.h>
+#include <stdbool.h>
 
 extern uint32_t SystemCoreClock;
 
@@ -13,8 +14,8 @@ extern uint32_t SystemCoreClock;
 #define LT_CPU_CLOCK_HZ					( SystemCoreClock )
 #define LT_TICK_RATE_HZ					( 1000 )
 #define LT_MAX_PRIORITIES				( 32 )
-#define LT_MINIMAL_STACK_SIZE			( 128 )
-#define LT_TOTAL_HEAP_SIZE				( 96 * 1024 )
+#define LT_MINIMAL_STACK_SIZE			( 512 )
+#define LT_TOTAL_HEAP_SIZE				( 80 * 1024 )
 #define LT_MAX_OBJ_NAME_LEN				( 20 )
 #define LT_USE_TRACE_FACILITY			1
 #define LT_USE_16_BIT_TICKS				0
@@ -52,7 +53,9 @@ extern uint32_t SystemCoreClock;
 
 #endif
 
+#ifndef __INLINE
 #define __INLINE __inline
+#endif
 
 #endif
 

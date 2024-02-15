@@ -1,7 +1,7 @@
 #include "i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include <hal_typedef.h>
+#include <device_types.h>
 #include "litos.h"
 
 #define IST8310_WHO_AM_I           0x00
@@ -60,7 +60,7 @@ struct ist8310_report_s{
 	int16_t temp;
 };
 
-int ist8310_init(struct lt_dev_s *dev)
+int32_t ist8310_init(struct lt_dev_s *dev)
 {
 	uint8_t reg_val;
 	struct lt_i2c_msg_s msg;
@@ -91,12 +91,12 @@ int ist8310_init(struct lt_dev_s *dev)
 	return 0;
 }
 
-int ist8310_open(struct lt_dev_s *dev, uint16_t oflag)
+int32_t ist8310_open(struct lt_dev_s *dev, uint16_t oflag)
 {
 	return 0;
 }
 
-int ist8310_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
+int32_t ist8310_read(struct lt_dev_s *dev, void *buffer, int32_t size,int32_t pos)
 {
 	struct mag_report_s *data = (struct mag_report_s *)buffer;
 	uint8_t buff[6];
@@ -130,17 +130,17 @@ int ist8310_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 
 }
 
-int ist8310_write(struct lt_dev_s *dev, const void *buffer, int size,int pos)
+int32_t ist8310_write(struct lt_dev_s *dev, const void *buffer, int32_t size,int32_t pos)
 {
 	return size;
 }
 
-int ist8310_ioctl(struct lt_dev_s *dev, uint8_t cmd, void *args)
+int32_t ist8310_ioctl(struct lt_dev_s *dev, uint8_t cmd, void *args)
 {
 	return 0;
 }
 
-int ist8310_close(struct lt_dev_s *dev)
+int32_t ist8310_close(struct lt_dev_s *dev)
 {
 	/* we can sleep mpu6050 here for saving power */
 	return 0;
@@ -148,12 +148,12 @@ int ist8310_close(struct lt_dev_s *dev)
 
 struct lt_i2c_dev_s ist8310;
 	
-int ist8310_register(void)
+int32_t ist8310_register(void)
 {
 	ist8310.port	  = 0;
 	ist8310.address   = 0x0C;
 	ist8310.cfg.flags = LT_I2C_WR | LT_I2C_RD;
-	ist8310.cfg.speed = 400000;
+	ist8310.cfg.speed = 100000;
 	ist8310.cfg.width = 8;
 
 	ist8310.dev.init  = ist8310_init;
@@ -163,7 +163,6 @@ int ist8310_register(void)
 	ist8310.dev.write = ist8310_write;
 	ist8310.dev.ioctl = ist8310_ioctl;
 
-	i2c_device_register(&ist8310,"ist8310",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
-	return 0;
+	return i2c_device_register(&ist8310,"ist8310",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
 };
 

@@ -18,8 +18,6 @@
  * 2015-09-09     Gavin Liu    the first version
  */
 
-
-
 #ifndef _L_SHELL_H_
 #define _L_SHELL_H_
 
@@ -27,91 +25,85 @@
 extern "C" {
 #endif
 
-#define LSH_ENABLE  1
+#define LSH_ENABLE 1
 //#define LSH_USING_RT_THREAD
 #define LSH_USING_LITOS
 
 #ifdef LSH_USING_RT_THREAD
 #include "rtthread.h"
 
-#define LSH_CMD_NAME_MAX   16
-#define LSH_STRING_MAX     128
-#define LSH_HISTORY_DEPTH  8
+#define LSH_CMD_NAME_MAX 16
+#define LSH_STRING_MAX 128
+#define LSH_HISTORY_DEPTH 8
 
-#define LSH_HISTORY_ENABLE  1
+#define LSH_HISTORY_ENABLE 1
 
-#define LSH_PROMPT   "lsh$"
-#define LSH_ARG_MAX  10
+#define LSH_PROMPT "lsh$"
+#define LSH_ARG_MAX 10
 
 #endif
 
 #ifdef LSH_USING_LITOS
 #include "litos.h"
 
-#define LSH_CMD_NAME_MAX     LT_MAX_OBJ_NAME_LEN
-#define LSH_STRING_MAX       LT_SHELL_MAX_STRING_LEN
-#define LSH_HISTORY_DEPTH    LT_SHELL_MAX_HISTORY_DEPTH
+#define LSH_CMD_NAME_MAX LT_MAX_OBJ_NAME_LEN
+#define LSH_STRING_MAX LT_SHELL_MAX_STRING_LEN
+#define LSH_HISTORY_DEPTH LT_SHELL_MAX_HISTORY_DEPTH
 
-#define LSH_HISTORY_ENABLE   LT_SHELL_HISTORY_ENABLE
+#define LSH_HISTORY_ENABLE LT_SHELL_HISTORY_ENABLE
 
-#define LSH_PROMPT           "lsh$"
-#define LSH_ARG_MAX          LT_SHELL_MAX_ARG_NUM
+#define LSH_PROMPT "lsh$"
+#define LSH_ARG_MAX LT_SHELL_MAX_ARG_NUM
 #endif
 
+typedef enum {
+    LSH_WAIT_CHAR,
+    LSH_WAIT_SPEC_KEY,
+    LSH_WAIT_FUNC_KEY,
+} lsh_input_state;
 
-
-typedef enum 
-{
-	LSH_WAIT_CHAR,
-	LSH_WAIT_SPEC_KEY,
-	LSH_WAIT_FUNC_KEY,
-}lsh_input_state;
-
-typedef int (*cmd_func)(int argc,char* argv[]);
+typedef int (*cmd_func)(int argc, char* argv[]);
 
 typedef struct {
     char name[LSH_CMD_NAME_MAX];
-    cmd_func  cmd;
-}syscall;
-
+    cmd_func cmd;
+} syscall;
 
 typedef struct {
     char line[LSH_STRING_MAX];
     unsigned int line_length;
     unsigned int line_curpos;
     lsh_input_state state;
-    syscall  *lsh_cmd_list_begin;
-    syscall  *lsh_cmd_list_end;
+    syscall* lsh_cmd_list_begin;
+    syscall* lsh_cmd_list_end;
     unsigned char tab_count;
     char tab_old_cmd[LSH_STRING_MAX];
-	void (*kprintf)(const char *fmt, ...);
+    void (*kprintf)(const char* fmt, ...);
 #if LSH_HISTORY_ENABLE
     char history[LSH_HISTORY_DEPTH][LSH_STRING_MAX];
     unsigned int history_curpos;
     unsigned int history_wpos;
     unsigned int history_rpos;
 #endif
-    
+
 #ifdef LSH_USING_RT_THREAD
     rt_device_t console_device;
-    struct rt_semaphore  lsh_sem;
-#endif 
+    struct rt_semaphore lsh_sem;
+#endif
 
 #ifdef LSH_USING_LITOS
-	int console_fd;
-	sem_t lsh_sem;
+    int console_fd;
+    sem_t lsh_sem;
 #endif
-}lsh;
-
+} lsh;
 
 #if LSH_ENABLE
 
-void lsh_init(lsh *_shell);
-int  lsh_parse_char(lsh *_shell,char ch);
-void lsh_kprintf(lsh *_shell,const char *fmt, ...);
+void lsh_init(lsh* _shell);
+int lsh_parse_char(lsh* _shell, char ch);
+void lsh_kprintf(lsh* _shell, const char* fmt, ...);
 
 #include "lsh_cmd.h"
-
 
 #endif
 

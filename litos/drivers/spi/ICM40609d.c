@@ -1,5 +1,5 @@
 #include "spi.h"
-#include "hal_typedef.h"
+#include "device_types.h"
 #include "litos.h"
 #include "string.h"
 

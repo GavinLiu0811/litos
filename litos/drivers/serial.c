@@ -1,4 +1,5 @@
 #include "serial.h"
+#include "thread.h"
 
  struct lt_serial_cfg_s serial_default_cfg = {
 	.buad_rate   = 115200,
@@ -18,9 +19,9 @@ void serial_buffer_init(struct serial_buffer_s *buffer)
 	buffer->tail = 0;
 }
 
-int serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int size)
+int32_t serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size)
 {
-	int i;
+	int32_t i;
 	for(i = 0;i < size;i++){
 		buffer->buffer[buffer->head % SERIAL_BUFFER_LENGTH] = ch[i];
 		buffer->head++;
@@ -38,11 +39,11 @@ int serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int size)
 	return i;
 }
 
-int serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int size)
+int32_t serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size)
 {
-	int i;
-	int buffer_size = buffer->head - buffer->tail;
-	int get_size;
+	int32_t i;
+	int32_t buffer_size = buffer->head - buffer->tail;
+	int32_t get_size;
 	
 	if(buffer_size < 0){
 		buffer->head = 0;
@@ -59,14 +60,14 @@ int serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int size)
 	return get_size;
 }
 
-int serial_buffer_length(struct serial_buffer_s *buffer)
+int32_t serial_buffer_length(struct serial_buffer_s *buffer)
 {
 	return buffer->head - buffer->tail;
 }
 
-static int serial_init( struct lt_dev_s *dev)
+static int32_t serial_init( struct lt_dev_s *dev)
 {
-	int ret;
+	int32_t ret;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	
 	if(serial == NULL)
@@ -83,20 +84,14 @@ static int serial_init( struct lt_dev_s *dev)
 		if(serial->configure != NULL){
 			serial->configure(serial,&serial_default_cfg);
 		}
-		serial->tx_done_sem = lt_semaphore_create(1);
-        
-		if(serial->tx_done_sem == NULL){
-			return -1;
-		}else{
-            lt_semaphore_release(serial->tx_done_sem);
-        }
+		serial->tx_done = true;
 	}
 	return ret;
 }
 
-static int serial_open( struct lt_dev_s *dev, uint16_t oflag)
+static int32_t serial_open( struct lt_dev_s *dev, uint16_t oflag)
 {
-	int ret = 0;
+	int32_t ret = 0;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	
 	if(serial == NULL){
@@ -153,9 +148,9 @@ static int serial_open( struct lt_dev_s *dev, uint16_t oflag)
 	return ret;
 }
 
-static int serial_close(struct lt_dev_s *dev)
+static int32_t serial_close(struct lt_dev_s *dev)
 {
-	int ret = -1;
+	int32_t ret = -1;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	
 	if(serial == NULL)
@@ -166,12 +161,12 @@ static int serial_close(struct lt_dev_s *dev)
 	return ret;
 }
 
-static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
+static int32_t serial_read(struct lt_dev_s *dev, void *buffer, int32_t buflen,int32_t pos)
 {   
-	int ret = -1;
-    int i,j;
-    int length;
-    int dma_write_ptr;
+	int32_t ret = -1;
+    int32_t i,j;
+    int32_t length;
+    int32_t dma_write_ptr;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
 	
@@ -213,49 +208,48 @@ static int serial_read(struct lt_dev_s *dev, void *buffer, int buflen,int pos)
 	return ret;
 }
 
-static int serial_write(struct lt_dev_s *dev, const void *buffer, int buflen,int pos)
+static int32_t serial_write(struct lt_dev_s *dev, const void *buffer, int32_t buflen,int32_t pos)
 {   
-	int ret = -1;
+	int32_t ret = -1;
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	unsigned char *chbuf = (unsigned char*)buffer;
 	unsigned char ch;
-    int dma_size;
+    int32_t dma_size;
     
-	
 	if(serial == NULL)
 		return -1;
 	
     if(serial->dev.open_flag & LT_DEVICE_FLAG_DMA_TX){
         if(serial->dma_tx_start != NULL){
-            if(lt_semaphore_wait(serial->tx_done_sem,2000) == LT_OK){
-                serial_buffer_put(&serial->send_buffer,chbuf,buflen);
-                dma_size = buflen > SERIAL_DMA_TX_BUFFER_LENGTH ? SERIAL_DMA_TX_BUFFER_LENGTH : buflen;
-                serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,dma_size);
-                serial->dma_tx_start(serial,dma_size);
-                ret = buflen;
-            }else{
-                ret = -1;
-            }
+            while(serial->tx_done == false){
+				lt_msleep(1);
+			}
+			serial->tx_done = false;
+			serial_buffer_put(&serial->send_buffer,chbuf,buflen);
+			dma_size = buflen > SERIAL_DMA_TX_BUFFER_LENGTH ? SERIAL_DMA_TX_BUFFER_LENGTH : buflen;
+			serial_buffer_get(&serial->send_buffer,serial->dma_tx_buffer,dma_size);
+			serial->dma_tx_start(serial,dma_size);
+			ret = buflen;
         }
     }else if(serial->dev.open_flag & LT_DEVICE_FLAG_INT_TX){
-        if(lt_semaphore_wait(serial->tx_done_sem,2000) == LT_OK){
-            serial_buffer_put(&serial->send_buffer,chbuf,buflen);
-            serial->enable_irq(serial,SERIAL_INT_TXDONE);
-            serial_buffer_get(&serial->send_buffer,&ch,1);
-            ret = serial->putc(serial,ch);
-        }else{
-            ret = -1;
-        }
+        while(serial->tx_done == false){
+			lt_msleep(1);
+		}
+		serial->tx_done = false;
+		serial_buffer_put(&serial->send_buffer,chbuf,buflen);
+		serial->enable_irq(serial,SERIAL_INT_TXDONE);
+		serial_buffer_get(&serial->send_buffer,&ch,1);
+		ret = serial->putc(serial,ch);
     }
 
 	return ret;
 }
 
-static int serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
+static int32_t serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
 {
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	struct lt_serial_cfg_s *cfg;
-	int ret = -1;
+	int32_t ret = -1;
 	
 	if(serial == NULL){
 		return ret;
@@ -286,10 +280,10 @@ static int serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
 	return ret;
 }
 
-void serial_isr(struct lt_serial_s *serial,int event)
+void serial_isr(struct lt_serial_s *serial,int32_t event)
 {
 	unsigned char ch;
-	int len;
+	int32_t len;
 	
 	switch(event){
 		case SERIAL_INT_TXDONE:
@@ -298,7 +292,7 @@ void serial_isr(struct lt_serial_s *serial,int event)
 			}else{
 				/* all bytes in buffer are send by TC interrupt */
                 serial->disable_irq(serial,SERIAL_INT_TXDONE);
-				lt_semaphore_release(serial->tx_done_sem);
+				serial->tx_done = true;
 			}
 			break;
 		case SERIAL_INT_RXDONE:
@@ -310,7 +304,7 @@ void serial_isr(struct lt_serial_s *serial,int event)
             if(len > 0){
                 serial->dma_tx_start(serial,len);
             }else{
-                lt_semaphore_release(serial->tx_done_sem);  
+                serial->tx_done = true;
             }
 			
 			break;

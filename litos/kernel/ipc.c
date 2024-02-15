@@ -89,8 +89,7 @@ lt_status lt_mutex_take(mutex_t lock, uint32_t millisec)
   ticks = 0;
   if (millisec == LT_WAIT_FOREVER) {
     ticks = portMAX_DELAY;
-  }
-  else if (millisec != 0) {
+  }else if (millisec != 0) {
     ticks = millisec / portTICK_PERIOD_MS;
     if (ticks == 0) {
       ticks = 1;
@@ -101,7 +100,7 @@ lt_status lt_mutex_take(mutex_t lock, uint32_t millisec)
     if (xSemaphoreTakeFromISR(lock, &taskWoken) != pdTRUE) {
       return LT_ERR;
     }
-	portEND_SWITCHING_ISR(taskWoken);
+	  portEND_SWITCHING_ISR(taskWoken);
   }else if (xSemaphoreTake(lock, ticks) != pdTRUE) {
     return LT_ERR;
   }
@@ -119,9 +118,7 @@ lt_status lt_mutex_release (mutex_t lock)
       return LT_ERR;
     }
     portEND_SWITCHING_ISR(taskWoken);
-  }
-  else if (xSemaphoreGive(lock) != pdTRUE) 
-  {
+  }else if (xSemaphoreGive(lock) != pdTRUE) {
     result = LT_ERR;
   }
   return result;
@@ -182,9 +179,8 @@ lt_status lt_semaphore_wait (sem_t sem, uint32_t timeout)
     if (xSemaphoreTakeFromISR(sem, &taskWoken) != pdTRUE) {
       return LT_ERR;
     }
-	portEND_SWITCHING_ISR(taskWoken);
-  }  
-  else if (xSemaphoreTake(sem, ticks) != pdTRUE) {
+	  portEND_SWITCHING_ISR(taskWoken);
+  }else if (xSemaphoreTake(sem, ticks) != pdTRUE) {
     return LT_ERR;
   }
   

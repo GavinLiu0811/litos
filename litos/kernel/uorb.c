@@ -149,6 +149,7 @@ int orb_topic_add_subcriber(struct orb_topic_s *topic, struct orb_subscriber_s *
     if(lt_mutex_take(topic->lock,1000) == LT_OK){
         if(topic->subscribers == NULL){
             topic->subscribers = subscriber;
+            topic->subscriber_num = 1;
             ret = 1;
         }else{
             sub_ptr = topic->subscribers;
@@ -157,6 +158,7 @@ int orb_topic_add_subcriber(struct orb_topic_s *topic, struct orb_subscriber_s *
                 sub_ptr = sub_ptr->next;
             }
             sub_ptr->next = subscriber;
+            topic->subscriber_num++;
             ret = 1;
         }
         lt_mutex_release(topic->lock);
@@ -181,7 +183,6 @@ orb_id_t  orb_subscribe(char *name)
 {
     orb_id_t new_id;
     struct orb_topic_s *topic;
-    
     
     new_id = lt_malloc(sizeof(struct orb_id_s));
 	if(new_id == NULL){
@@ -225,6 +226,7 @@ int32_t  orb_publish(orb_topic_t topic,void *buffer,int size)
     lt_enter_critical();
     memcpy(tpc->data,buffer,size);
     subscriber = tpc->subscribers;
+    tpc->updated_num++;
     lt_exit_critical();
     
     if(lt_mutex_take(tpc->lock,0) == LT_OK){
@@ -274,11 +276,61 @@ int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout)
     }
     
     if(lt_semaphore_wait(id->subscriber.sem,timeout) == LT_OK){
-        lt_enter_critical();
-        memcpy(buffer,id->subscriber.data,size);
-        lt_exit_critical();
+        if(buffer != NULL){
+            lt_enter_critical();
+            memcpy(buffer,id->subscriber.data,size);
+            lt_exit_critical();
+        }
     }else{
         return 0;
     }
+    
     return size;
+}
+
+
+int32_t orb_get_topic_info(int index,struct orb_topic_s *info,int size)
+{
+    int i;
+    struct orb_topic_s *ptr = &orb_nodes;
+    struct orb_topic_s *dst = NULL;
+    int ret = 0;
+
+    if(index < 0){
+        return -2;
+    }
+
+    if(size < sizeof(struct orb_topic_s)){
+        return -1;
+    }
+
+    if(lt_mutex_take(orb_nodes_lock,1000) == LT_OK){
+        i = 0;
+
+        while(1){
+            if(i < index){
+                ptr = ptr->next;
+                if(ptr == NULL){
+                    ret = -3;
+                    break;
+                }
+            }else if(i == index){
+                dst = ptr;
+                break;
+            }else{
+                ret = -4;
+                break;
+            }
+            i++;
+        }
+
+        if(dst != NULL){
+            memcpy(info,dst,sizeof(struct orb_topic_s));
+            ret = sizeof(struct orb_topic_s);
+        }
+
+        lt_mutex_release(orb_nodes_lock);
+    }
+
+    return ret;
 }

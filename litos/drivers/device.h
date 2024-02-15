@@ -44,12 +44,9 @@ extern "C" {
 #define LT_DEVICE_CTRL_BLK_GETGEOME   	(uint16_t)0x0010
 #define LT_DEVICE_CTRL_FIFOFLUSH        (uint16_t)0x0020
 
-
 #define O_RDONLY    LT_DEVICE_FLAG_RDONLY  
 #define O_WRONLY    LT_DEVICE_FLAG_WRONLY  
 #define O_RDWR      LT_DEVICE_FLAG_RDWR	
-
-typedef QueueHandle_t dev_lock_t;
 	
 enum lt_device_class_type
 {
@@ -73,17 +70,23 @@ struct lt_dev_s
     uint8_t                	   ref_count;                /**< reference count */
     uint8_t                	   device_id;                /**< 0 - 255 */
 
-    dev_lock_t                 mutex;
-
     /* common device interface */
     int32_t  (*init)   (struct lt_dev_s *dev);
     int32_t  (*open)   (struct lt_dev_s *dev, uint16_t oflag);
     int32_t  (*close)  (struct lt_dev_s *dev);
-    int32_t  (*read)   (struct lt_dev_s *dev, void *buffer, int size,int pos);
-    int32_t  (*write)  (struct lt_dev_s *dev, const void *buffer, int size,int pos);
-    int32_t  (*ioctl)  (struct lt_dev_s *dev, uint8_t cmd, void *args);
+    int32_t  (*read)   (struct lt_dev_s *dev, void *buffer, int32_t size,int32_t pos);
+    int32_t  (*write)  (struct lt_dev_s *dev, const void *buffer, int32_t size,int32_t pos);
+    int32_t  (*ioctl)  (struct lt_dev_s *dev, uint32_t cmd, void *args);
 
     void                     *priv_data;                /**<  private data */
+};
+
+struct lt_dev_info_s{
+    char       name[LT_MAX_OBJ_NAME_LEN];
+    uint16_t   flag;                     /**< device flag */
+    uint16_t   open_flag;                /**< device open flag */
+
+    uint8_t    ref_count;                /**< reference count */
 };
 
 /**
@@ -106,21 +109,17 @@ struct lt_dev_block_sectors_s
 };
 
 
-dev_lock_t dev_lock_create(void);
-lt_status dev_lock(dev_lock_t lock,uint32_t milisec);
-lt_status dev_unlock(dev_lock_t lock);
+int32_t  lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags);
+int32_t  lt_dev_unregister(struct lt_dev_s *dev);
 
-
-int  lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags);
-int  lt_dev_unregister(struct lt_dev_s *dev);
-
-void lt_dev_init(void);
-int  lt_dev_open(char *name,uint16_t oflag);
-int  lt_dev_close(int fd);
-int  lt_dev_read(int fd, void *buffer, int size,int pos);
-int  lt_dev_write(int fd, const void *buffer, int size,int pos);
-int  lt_dev_ioctl(int fd, uint8_t cmd, void *args);
-
+void     lt_dev_init(void);
+int32_t  lt_dev_open(char *name,uint16_t oflag);
+int32_t  lt_dev_close(int32_t fd);
+int32_t  lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos);
+int32_t  lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos);
+int32_t  lt_dev_ioctl(int32_t fd, uint32_t cmd, void *args);
+int32_t  lt_dev_get_info(struct lt_dev_info_s *info,int num);
+int32_t  lt_dev_get_num(void);
 
 #ifdef __cplusplus
 }

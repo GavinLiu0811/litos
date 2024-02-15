@@ -28,7 +28,13 @@ void lt_sleep(unsigned int sec)
 
 void lt_msleep(unsigned int msec)
 {
-	vTaskDelay((msec * LT_TICK_RATE_HZ / 1000) > 0 ? (msec * LT_TICK_RATE_HZ / 1000) : 1);
+	TickType_t ticks = msec * LT_TICK_RATE_HZ / 1000;
+	vTaskDelay(ticks > 0 ? ticks : 1);
+}
+
+void lt_delay(unsigned int ticks)
+{
+	vTaskDelay(ticks);
 }
 
 unsigned int lt_thread_priority_get(tid_t handle)

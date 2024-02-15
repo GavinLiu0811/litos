@@ -40,7 +40,7 @@ struct orb_topic_s
     tid_t     advertiser;
     void     *data;
     struct    orb_subscriber_s *subscribers;
-      mutex_t   lock;
+    mutex_t   lock;
     struct    orb_topic_s *next;
 };
 
@@ -99,6 +99,17 @@ orb_id_t  orb_subscribe(char *name);
   * @retval the operation status, RT_EOK on OK, -RT_ERROR on error
   */
 int32_t   orb_copy(orb_id_t id,void *buffer,int size,int timeout);
+
+
+/**
+  * @name   orb_copy
+  * @brief  copy a data after a orb topic is updated 
+  * @param      *id      : the pointer to connection id between subscribed topic and self.
+  *              buffer  : the pointer to data need to be published.
+  *              timeout : maximum waiting time when topic is not updated,0 means no waiting.
+  * @retval the operation status, RT_EOK on OK, -RT_ERROR on error
+  */
+int32_t orb_get_topic_info(int index,struct orb_topic_s *info,int size);
 
 #ifdef __cplusplus
 }

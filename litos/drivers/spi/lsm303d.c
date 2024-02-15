@@ -1,5 +1,5 @@
 #include "spi.h"
-#include "hal_typedef.h"
+#include "device_types.h"
 
 /* SPI protocol address bits */
 #define DIR_READ			    (1<<7)

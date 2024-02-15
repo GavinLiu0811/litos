@@ -1,6 +1,6 @@
 #include "spi.h"
 #include "litos.h"
-#include "hal_typedef.h"
+#include "device_types.h"
 
 #define SPL06_ADDR_PSR_B2	0x00
 #define SPL06_ADDR_PSR_B1	0x01
@@ -88,7 +88,7 @@ static const uint32_t SPL06_kScaleFactors[]= {524288, 1572864, 3670016, 7864320,
 
 
 
-int spl06_register_write(struct lt_dev_s *dev,uint8_t reg,uint8_t val)
+int32_t spl06_register_write(struct lt_dev_s *dev,uint8_t reg,uint8_t val)
 {
 	struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
@@ -106,9 +106,9 @@ int spl06_register_write(struct lt_dev_s *dev,uint8_t reg,uint8_t val)
 	return spi_transfer(dev,&msg);
 }
 
-int spl06_register_read(struct lt_dev_s *dev,uint8_t reg,uint8_t *val)
+int32_t spl06_register_read(struct lt_dev_s *dev,uint8_t reg,uint8_t *val)
 {
-    int ret;
+    int32_t ret;
 	struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
     uint8_t recv_buffer[2];
@@ -129,7 +129,7 @@ int spl06_register_read(struct lt_dev_s *dev,uint8_t reg,uint8_t *val)
     return ret;
 }
 
-int spl06_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, int num)
+int32_t spl06_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, int32_t num)
 {
 	uint8_t cmd = (0x80 | reg);
 	struct lt_spi_msg_s msg;
@@ -151,15 +151,15 @@ int spl06_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, int num)
 	return spi_transfer(dev,&msg);
 }
 
-int spl06_read_coef(struct lt_dev_s *dev)
+int32_t spl06_read_coef(struct lt_dev_s *dev)
 {
-    int i;
+    int32_t i;
     struct spl06_data_t *_spl06_data = (struct spl06_data_t *)dev->priv_data;
 
 	uint8_t coef_or = 0;
 	uint8_t coef_buf[18] = { 0};
 
-	int ret = spl06_read_multi(dev,SPL06_ADDR_COEF, coef_buf, sizeof(coef_buf));
+	int32_t ret = spl06_read_multi(dev,SPL06_ADDR_COEF, coef_buf, sizeof(coef_buf));
 	if(ret < 1)
 	{
 		return -1;
@@ -202,9 +202,9 @@ int spl06_read_coef(struct lt_dev_s *dev)
 	return ret;
 }
 
-int spl06_set_rate(struct lt_dev_s *dev,uint8_t type, MeasurementRate_e smpl_rate, CversamplingRate_e oversmpl_rate)
+int32_t spl06_set_rate(struct lt_dev_s *dev,uint8_t type, MeasurementRate_e smpl_rate, CversamplingRate_e oversmpl_rate)
 {
-	int res = 0;
+	int32_t res = 0;
 	uint8_t reg = 0;
 	uint8_t temp_reg = 0;
 	uint32_t temp_kpkt = SPL06_kScaleFactors[OR_1_TIMES]; // default voersampling
@@ -240,17 +240,19 @@ int spl06_set_rate(struct lt_dev_s *dev,uint8_t type, MeasurementRate_e smpl_rat
 	return res;
 }
 
-int spl06_open(struct lt_dev_s *dev,uint16_t oflag)
+int32_t spl06_open(struct lt_dev_s *dev,uint16_t oflag)
 {
   return 0;
 }
 
-int spl06_init(struct lt_dev_s *dev)
+int32_t spl06_init(struct lt_dev_s *dev)
 {
-	int ret = 0;
+	int32_t ret = 0;
 	uint8_t reg = 0, i = 0;
 
-	lt_msleep(20);
+	lt_msleep(1000);
+	spl06_register_write(dev,SPL06_ADDR_RESET, 0x89);	
+	lt_msleep(200);
 	spl06_register_read(dev,SPL06_ADDR_ID, &reg); 
 	if (reg != 0x10){
 		return -1;
@@ -269,10 +271,10 @@ int spl06_init(struct lt_dev_s *dev)
 		{
 			return -1;
 		}
-		lt_msleep(5);
+		lt_msleep(50);
 	}
 
-    lt_msleep(40);							//Wait 40ms for Measurement Configuration register ready.
+    lt_msleep(100);							//Wait 40ms for Measurement Configuration register ready.
     ret = spl06_read_coef(dev);
 
     if(ret < 1){
@@ -287,9 +289,9 @@ int spl06_init(struct lt_dev_s *dev)
 	return 0;
 }
 
-int spl06_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
+int32_t spl06_read(struct lt_dev_s *dev, void *buffer, int32_t size,int32_t pos)
 {
-    int ret;
+    int32_t ret;
     uint8_t status = 0;
     uint8_t buf[6] = {0};
     int32_t adc_t = 0, adc_p = 0;
@@ -402,12 +404,12 @@ int spl06_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
 struct lt_spi_dev_s spl06;
 struct spl06_data_t spl06_data;
 
-void spl06_spi_register(void)
+int32_t spl06_spi_register(void)
 {
     spl06.port      = 1;
-    spl06.cs_id     = 5;
+    spl06.cs_id     = 2;
     spl06.cfg.mode  = LT_SPI_MODE_1 | LT_SPI_MSB;
-    spl06.cfg.speed = 1200000;
+    spl06.cfg.speed = 2000000;
     spl06.cfg.width = 8;
 
 	spl06.dev.init  = spl06_init;
@@ -418,6 +420,6 @@ void spl06_spi_register(void)
     spl06.dev.close = NULL;
     spl06.dev.priv_data = &spl06_data;
 	
-	spi_device_register(&spl06,"spl06",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
+	return spi_device_register(&spl06,"spl06",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
 }
 

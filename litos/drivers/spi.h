@@ -82,7 +82,7 @@ struct lt_spi_adapter_s{
 	struct lt_spi_dev_s *owner;
 	void *user_data;
 	int   max_speed;
-	dev_lock_t lock;
+	mutex_t lock;
 };
 
 /*  for spi adapter drivers */

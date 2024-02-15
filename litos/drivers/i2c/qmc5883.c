@@ -1,42 +1,62 @@
-#include <linux/i2c.h>
-#include <linux/delay.h>
-#include <linux/device.h>
-#include <linux/module.h>
-#include <linux/fs.h>
-#include <linux/cdev.h>
-#include <asm/uaccess.h>
+#include "i2c.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include <device_types.h>
+#include "litos.h"
 
-#define SENSOR_NAME "qmc5883"
-#define SENSOR_I2C_SLAVE_ADDRESS 0x0D
-
+#define QMC5883_I2C_ADDRESS     0x0D
 #define QMC5883_DATA_X_LSB_REG	0x00
 #define QMC5883_CONTROL_REG		0x09
 #define QMC5883_RESET_REG		0x0B
 #define QMC5883_ID_REG			0x0D
+#define QMC5883_ID_VAL	        0xFF
 
-#define QMC5883_ID_VAL	0xFF
+int32_t qmc5883_init(struct lt_dev_s *dev)
+{
+	int i;
+	unsigned char id,reg_val;
 
-static struct i2c_client *qmc5883_i2c_client = NULL;
+	lt_msleep(50);
+	lt_i2c_read_from_addr(dev,QMC5883_ID_REG,&id,1);
+	lt_msleep(50);
+	lt_i2c_read_from_addr(dev,QMC5883_ID_REG,&id,1);
+	lt_msleep(50);
+	lt_i2c_read_from_addr(dev,QMC5883_ID_REG,&id,1);
+	lsh_printf("[QMC5883]ID = 0x%02x(%d)\r\n",id,id);
+	if(id != QMC5883_ID_VAL){
+		return -1;
+	}
 
-struct qmc5883_report_s{
-	int16_t x;
-	int16_t y;
-	int16_t z;
-};
+	reg_val = 0x01;
+	lt_i2c_write_to_addr(dev,QMC5883_RESET_REG,&reg_val,1);
+	reg_val = 0x40;
+	lt_i2c_write_to_addr(dev,0x20,&reg_val,1);
 
-static const unsigned short normal_i2c[2] = {SENSOR_I2C_SLAVE_ADDRESS, I2C_CLIENT_END};
+	reg_val = 0x01;
+	lt_i2c_write_to_addr(dev,0x21,&reg_val,1);
 
-static dev_t devno;
-static struct cdev * cdev; 
-static struct device *device;
-static struct class *cls;
+	//OSR=512,RNG=+/-2G,ODR=200Hz,MODE= continuous
+	reg_val = 0x0D;
+	lt_i2c_write_to_addr(dev,QMC5883_CONTROL_REG,&reg_val,1);
+	
+	for(i = 0, reg_val = 0; i < 20; i++){
+		lt_msleep(5);
+		lt_i2c_read_from_addr(dev,QMC5883_CONTROL_REG,&reg_val,1);
+		if(reg_val == 0x0D){
+			lsh_printf("[QMC5883] device inited\r\n");
+			return 0;
+		}
+	}
+		
+	return -1;
+}
 
-static int qmc5883_i2c_test(struct i2c_client * client)
+int32_t qmc5883_open(struct lt_dev_s *dev, uint16_t oflag)
 {
 	unsigned char id;
 
-	id = i2c_smbus_read_byte_data(client,QMC5883_ID_REG);
-	printk("ID=%x(%d)\r\n",id,id);
+	lt_i2c_read_from_addr(dev,QMC5883_ID_REG,&id,1);
+
 	if(id != QMC5883_ID_VAL){
 		return -1;
 	}
@@ -44,197 +64,63 @@ static int qmc5883_i2c_test(struct i2c_client * client)
 	return 0;
 }
 
-static int qmc5883_detect(struct i2c_client *client, struct i2c_board_info *info)
+int32_t qmc5883_read(struct lt_dev_s *dev, void *buffer, int32_t size,int32_t pos)
 {
-	pr_info("%s: addr=0x%x\n",__func__,client->addr);
-	strlcpy(info->type, SENSOR_NAME, I2C_NAME_SIZE);
-
-	//if(qmc5883_i2c_test(client) != 0){
-	//	return -1;
-	//}
+	struct mag_report_s *report = (struct mag_report_s *)buffer;
+	uint8_t buf[6];
+	int16_t temp;
 	
-	return 0;
-}
-
-static int qmc5883_init_client(struct i2c_client *client)
-{
-	uint8_t data = 0;
-
-	i2c_smbus_write_byte_data(client,QMC5883_RESET_REG,0x01);
-	i2c_smbus_write_byte_data(client,0x20,0x40);
-	i2c_smbus_write_byte_data(client,0x21,0x01);
-	//OSR=512,RNG=+/-2G,ODR=200Hz,MODE= continuous
-	i2c_smbus_write_byte_data(client,QMC5883_CONTROL_REG,0x0D);
-	
-	mdelay(5);
-	
-	while(data != 0x0D){
-		mdelay(2);
-		data = i2c_smbus_read_byte_data(client,QMC5883_CONTROL_REG);
+	if(size < sizeof(struct mag_report_s)){
+		return -1;
 	}
+
+	if(lt_i2c_read_from_addr(dev,QMC5883_DATA_X_LSB_REG,&buf,6) > 0){
+		temp = ((int16_t)buf[1] << 8) | buf[0];
+		report->data[0] = (float)temp * 0.12207f;
+		temp = ((int16_t)buf[3] << 8) | buf[2];
+		report->data[1] = (float)temp * 0.12207f;
+		temp = ((int16_t)buf[5] << 8) | buf[4];
+		report->data[2] = (float)temp * 0.12207f;
 		
-	printk("==%s==\r\n",__func__);
+		return size;
+	}	
 
 	return 0;
 }
 
-static int qmc5883_measure(struct i2c_client *client,struct qmc5883_report_s *pf)
+int32_t qmc5883_write(struct lt_dev_s *dev, const void *buffer, int32_t size,int32_t pos)
 {
-	int ret = -1;
-	char buf[6];
-
-	ret = i2c_smbus_read_i2c_block_data(client,QMC5883_DATA_X_LSB_REG,6,buf);
-	if(ret < 0){
-		return -1;
-	}else{
-		pf->x = ((int16_t)buf[1] << 8) | buf[0];
-		pf->y = ((int16_t)buf[3] << 8) | buf[2];
-		pf->z = ((int16_t)buf[5] << 8) | buf[4];
-		
-		//printk("qmc5883_measure:%d %d %d\r\n",pf->x,pf->y,pf->z);
-		
-		return 0;
-	}
+	return size;
 }
 
-int qmc5883_open(struct inode *inode, struct file *filp)
+int32_t qmc5883_ioctl(struct lt_dev_s *dev, uint8_t cmd, void *args)
 {
-	printk("==%s==\r\n",__func__);
-	
-	if(qmc5883_i2c_test(qmc5883_i2c_client) < 0){
-		return -1;
-	}
-	
-	if(qmc5883_init_client(qmc5883_i2c_client) < 0){
-		return -1;
-	}
-	
-	return 0; 
-}
-
-int qmc5883_release(struct inode *inode, struct file *filp)
-{
-	printk("==%s==\r\n",__func__);
 	return 0;
 }
 
-static ssize_t qmc5883_read(struct file *filp, char __user *buf, size_t size, loff_t *ppos)
+int32_t qmc5883_close(struct lt_dev_s *dev)
 {
-	struct qmc5883_report_s data;
-	int ret;
-	
-	ret = qmc5883_measure(qmc5883_i2c_client,&data);
-	if(ret < 0){
-		return -1;
-	}
-	
-	copy_to_user(buf,(void *)&data,sizeof(data));
-	
-	return 1;
+	/* we can sleep mpu6050 here for saving power */
+	return 0;
 }
 
-static const struct file_operations qmc5883_fops =
+struct lt_i2c_dev_s qmc5883;
+	
+int32_t qmc5883_register(void)
 {
-	.owner = THIS_MODULE,
-	.read = qmc5883_read,
-	.open = qmc5883_open,
-	.release = qmc5883_release,
+	qmc5883.port	  = 1;
+	qmc5883.address   = QMC5883_I2C_ADDRESS;
+	qmc5883.cfg.flags = LT_I2C_WR | LT_I2C_RD;
+	qmc5883.cfg.speed = 100000;
+	qmc5883.cfg.width = 8;
+
+	qmc5883.dev.init  = qmc5883_init;
+	qmc5883.dev.open  = qmc5883_open;
+	qmc5883.dev.close = qmc5883_close;
+	qmc5883.dev.read  = qmc5883_read;
+	qmc5883.dev.write = qmc5883_write;
+	qmc5883.dev.ioctl = qmc5883_ioctl;
+
+	return i2c_device_register(&qmc5883,"qmc5883",O_RDWR | LT_DEVICE_FLAG_STANDALONE);
 };
-
-static int qmc5883_probe(struct i2c_client *client,const struct i2c_device_id *id)
-{
-	printk("==%s==\r\n",__func__);
-	if(qmc5883_i2c_client == NULL){
-		client->max_speed = 400 * 1000;
-		qmc5883_i2c_client = client;
-	}
-
-	if(qmc5883_i2c_client == NULL){
-		printk("==%s== failed\r\n",__func__);
-	}
-
-	return 0;
-}
-
-static int qmc5883_remove(struct i2c_client *client)
-{
-	return 0;
-}
-
-
-static const struct i2c_device_id qmc5883_id[] = {
-	{ SENSOR_NAME, 1 },
-	{ }
-};
-MODULE_DEVICE_TABLE(i2c, qmc5883_id);
-
-static struct i2c_driver qmc5883_driver = {
-	.class = I2C_CLASS_HWMON,
-	.driver = {
-		.name	= SENSOR_NAME,
-		.owner	= THIS_MODULE,
-	},
-	.probe	= qmc5883_probe,
-	.remove	= qmc5883_remove,
-	.id_table = qmc5883_id,
-	.detect = qmc5883_detect,
-	.address_list	= normal_i2c,
-};
-
-static int __init qmc5883_init(void)
-{
-	int ret = -1;
-	int result;
-
-	printk("==%s==\r\n",__func__);
-
-	ret = i2c_add_driver(&qmc5883_driver);
-	if (ret < 0) {
-		printk(KERN_INFO "add qmc5883 i2c driver failed\n");
-		return -ENODEV;
-	}
-
-	result = alloc_chrdev_region(&devno, 0, 1, "qmc5883");
-	if (result < 0)
-		return result;
-
-	cdev = cdev_alloc();  
-	cdev_init(cdev, &qmc5883_fops);
-	cdev->owner = THIS_MODULE;
-	result = cdev_add(cdev,devno,1);
-
-    cls = class_create(THIS_MODULE, "qmc5883");
-    if(IS_ERR(cls)){
-		ret = PTR_ERR(cls);
-		printk("==%s== class_create failed:%d\r\n",__func__,ret);
-		
-    }
-	
-	device = device_create(cls,NULL,devno,NULL,"qmc5883");
-	if(IS_ERR(device)){
-		ret = PTR_ERR(device);
-		printk("==%s== device_create failed:%d\r\n",__func__,ret);
-	}
-
-	printk("==%s== done:%d\r\n",__func__,result);
-
-	return ret;
-}
-
-static void __exit qmc5883_exit(void)
-{
-	printk(KERN_INFO "remove qmc5883 i2c driver.\n");
-	device_destroy(cls,devno);
-	class_destroy(cls);
-	cdev_del(cdev);
-	unregister_chrdev_region(devno,1);
-	i2c_del_driver(&qmc5883_driver);
-}
-
-module_init(qmc5883_init);
-module_exit(qmc5883_exit);
-
-MODULE_DESCRIPTION("qmc5883 mag Sensor driver");
-MODULE_LICENSE("GPL");
-MODULE_VERSION("1.1");
 

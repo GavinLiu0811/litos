@@ -1,5 +1,5 @@
 #include "spi.h"
-#include "hal_typedef.h"
+#include "device_types.h"
 #include "stm32f4xx.h"
 
 // RA = Register Address

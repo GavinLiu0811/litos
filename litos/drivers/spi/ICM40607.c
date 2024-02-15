@@ -1,9 +1,11 @@
 #include "spi.h"
-#include "hal_typedef.h"
+#include "device_types.h"
 #include "litos.h"
 #include "string.h"
+#include "lsh.h"
 
 #define ICM_40607_WHOAMI_VALUE                   0x38
+#define ICM_42688_WHOAMI_VALUE                   71U
 
 #define TEMPERATURE_SENSITIVITY                   132.48f
 #define TEMPERATURE_OFFSET                        25.f
@@ -172,7 +174,7 @@ void icm40607_configure_gyro(struct lt_dev_s *dev,uint32_t range)
     
 }
 
-void icm40607_configure_sample_rate(struct lt_dev_s *dev,int sample_rate)
+void icm40607_configure_sample_rate(struct lt_dev_s *dev,int32_t sample_rate)
 {
 	
 }
@@ -216,7 +218,7 @@ void icm40607_register_read(struct lt_dev_s *dev,uint8_t reg,uint8_t *val)
     *val = recv_buffer[1];
 }
 
-void icm40607_multibytes_read(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, int num)
+void icm40607_multibytes_read(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, int32_t num)
 {
 	uint8_t cmd = (0x80 | reg);
 	struct lt_spi_msg_s msg;
@@ -256,10 +258,10 @@ void icm40607_FIFO_reset(struct lt_dev_s *dev)
     icm40607_register_write(dev,ICM_BANK0_REG_SIGNAL_PATH_RESET,val);
 }
 
-int icm40607_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, uint16_t samples)
+int32_t icm40607_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, uint16_t samples)
 {
-    int i;
-    volatile unsigned int transferd_size;
+    int32_t           i;
+    volatile int32_t  transferd_size;
     volatile uint16_t valid_samples = 0;
     transferd_size = samples * sizeof(struct icm_fifo_buffer_s) + 3;
 
@@ -289,14 +291,20 @@ int icm40607_FIFO_read(struct lt_dev_s *dev,struct icm_fifo_buffer_s *buffer, ui
 	return valid_samples;
 }
 
-int icm40607_init(struct lt_dev_s *dev)
+int32_t icm40607_init(struct lt_dev_s *dev)
 {
     uint8_t val = 0x00;
 	icm40607_register_write(dev,ICM_BANK0_REG_DEVICE_CONFIG,0x01);
     lt_msleep(20);
     
     icm40607_register_read(dev,ICM_BANK0_REG_WHO_AM_I,&val);
-    if(val != ICM_40607_WHOAMI_VALUE){
+
+    if(val == ICM_40607_WHOAMI_VALUE){
+        lsh_printf("[DRV]ICM40607\r\n");
+    }else if(val == ICM_42688_WHOAMI_VALUE){
+        lsh_printf("[DRV]ICM42688\r\n");
+    }else{
+        lsh_printf("[DRV]id error:0x%02x\r\n",val);
         return -1;
     }
     
@@ -306,8 +314,8 @@ int icm40607_init(struct lt_dev_s *dev)
     //icm40607_register_write(dev,ICM_BANK0_REG_INTF_CONFIG0,0x70);
     
     icm40607_register_write(dev,ICM_BANK0_REG_PWR_MGMT0,0x0F);
-    icm40607_register_write(dev,ICM_BANK0_REG_GYRO_CONFIG0, ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_1KHZ);
-    icm40607_register_write(dev,ICM_BANK0_REG_ACCEL_CONFIG0,ICM40607_ACC_FS_16G | ICM_GYRO_ODR_1KHZ);
+    icm40607_register_write(dev,ICM_BANK0_REG_GYRO_CONFIG0, ICM_GYRO_FS_2000DPS | ICM_GYRO_ODR_2KHZ);
+    icm40607_register_write(dev,ICM_BANK0_REG_ACCEL_CONFIG0,ICM40607_ACC_FS_16G | ICM_ACC_ODR_2KHZ);
     
     /* keep acc and gyro config1 reg val as default value: 
           temperature filter bw is 4kHz
@@ -322,17 +330,17 @@ int icm40607_init(struct lt_dev_s *dev)
     return 0;
 }
 
-int icm40607_open(struct lt_dev_s *dev,uint16_t oflag)
+int32_t icm40607_open(struct lt_dev_s *dev,uint16_t oflag)
 {
     icm40607_FIFO_reset(dev);
 	return 0;
 }
 
-int icm40607_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
+int32_t icm40607_read(struct lt_dev_s *dev, void *buffer, int32_t size,int32_t pos)
 {
-    int i;
-    int transferd_size;
-    int samples,valided_samples;
+    int32_t i;
+    int32_t transferd_size;
+    int32_t samples,valided_samples;
     struct imu_config_s *config = (struct imu_config_s *)dev->priv_data;
 	struct imu_report_s *report = (struct imu_report_s *)buffer;
     struct icm_fifo_buffer_s icm_fifo;
@@ -387,8 +395,7 @@ int icm40607_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
         return sizeof(struct imu_report_s);
     }
 
-    return 0;
-    
+    return 0; 
 }
 
 struct lt_spi_dev_s  icm40607_spi_dev;
@@ -402,7 +409,7 @@ void icm40607_register(void)
     icm40607_spi_dev.port      = 1;
     icm40607_spi_dev.cs_id     = 1;
     icm40607_spi_dev.cfg.mode  = LT_SPI_MODE_3 | LT_SPI_MSB;
-    icm40607_spi_dev.cfg.speed = 1000000;
+    icm40607_spi_dev.cfg.speed = 20000000;
     icm40607_spi_dev.cfg.width = 8;
     
     icm40607_spi_dev.dev.init  = icm40607_init;

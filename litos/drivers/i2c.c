@@ -1,35 +1,29 @@
 #include "i2c.h"
 
 static struct lt_i2c_adapter_s *i2c_adapter_list[I2C_ADAPTER_NUM_MAX];
-static dev_lock_t  i2c_adapter_list_lock;
-
 
 void i2c_init(void)
 {
     int i;
-    i2c_adapter_list_lock = dev_lock_create();
-
-    if(dev_lock(i2c_adapter_list_lock,1000000) == LT_OK){
-        for(i = 0;i < I2C_ADAPTER_NUM_MAX;i++){
-            i2c_adapter_list[i] = (struct lt_i2c_adapter_s *)0;
-        }
-        dev_unlock(i2c_adapter_list_lock);
+    lt_enter_critical();
+    for(i = 0;i < I2C_ADAPTER_NUM_MAX;i++){
+        i2c_adapter_list[i] = (struct lt_i2c_adapter_s *)0;
     }
+    lt_exit_critical();
 }
 
 int i2c_adapter_register(struct lt_i2c_adapter_s *adpt,int port)
 {
     int ret = -1;
-    if(dev_lock(i2c_adapter_list_lock,1000000) == LT_OK){
-        if(i2c_adapter_list[port] == 0){
-            adpt->lock = dev_lock_create();
-            ret = adpt->init(adpt);
-            i2c_adapter_list[port] = adpt;
-        }else{
-            ret = -1;
-        }
-        dev_unlock(i2c_adapter_list_lock);
+    lt_enter_critical();
+    if(i2c_adapter_list[port] == 0){
+        adpt->lock = lt_mutex_create();
+        ret = adpt->init(adpt);
+        i2c_adapter_list[port] = adpt;
+    }else{
+        ret = -1;
     }
+    lt_exit_critical();
     return ret;
 }
 
@@ -62,10 +56,9 @@ int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int num)
       return -1;
     }
     
-    if(dev_lock(i2c_adapter_list_lock,1000000) == LT_OK){
-        adpt = i2c_adapter_list[i2c_dev->port];
-        dev_unlock(i2c_adapter_list_lock);
-    }
+    lt_enter_critical();
+    adpt = i2c_adapter_list[i2c_dev->port];
+    lt_exit_critical();
       
     if(adpt == NULL){
       return -1;
@@ -75,7 +68,7 @@ int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int num)
       return -1;
     }
 
-    if(dev_lock(adpt->lock,10) == LT_OK){
+    if(lt_mutex_take(adpt->lock,10) == LT_OK){
         if(adpt->owner != i2c_dev){
             adpt->owner = i2c_dev;
             if(adpt->configure != NULL){
@@ -89,7 +82,7 @@ int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int num)
         
         transferd = adpt->transfer(adpt,msg,num);
         
-        dev_unlock(adpt->lock);
+        lt_mutex_release(adpt->lock);
         return transferd;
     }
     return -1;
@@ -105,16 +98,17 @@ lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg)
     if(i2c_dev->port < -1 && i2c_dev->port > I2C_ADAPTER_NUM_MAX){
         return LT_ERR;
     }
-    if(dev_lock(i2c_adapter_list_lock,1000000) == LT_OK){
-        adpt = i2c_adapter_list[i2c_dev->port];
-        dev_unlock(i2c_adapter_list_lock);
-    }
-    if(dev_lock(adpt->lock,10) == LT_OK){
+
+    lt_enter_critical();
+    adpt = i2c_adapter_list[i2c_dev->port];
+    lt_exit_critical();
+
+    if(lt_mutex_take(adpt->lock,10) == LT_OK){
         adpt->configure(adpt,&(i2c_dev->cfg));
         if(adpt->owner != i2c_dev){
             adpt->owner = i2c_dev;
         }
-        dev_unlock(adpt->lock);
+        lt_mutex_release(adpt->lock);
         return LT_OK;
     }
     return LT_ERR;

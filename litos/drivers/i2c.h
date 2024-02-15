@@ -52,7 +52,7 @@ struct lt_i2c_adapter_s{
     int  (*transfer)(struct lt_i2c_adapter_s *adpt,struct lt_i2c_msg_s *msg,int num);
     struct lt_i2c_dev_s *owner;
     void *user_data;
-    dev_lock_t lock;
+    mutex_t lock;
 };
 
 /*  for i2c adapter drivers */
