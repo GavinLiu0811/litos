@@ -9,6 +9,8 @@
 #include "drv_serial.h"
 #include "drv_i2c.h"
 
+#include "board.h"
+
 #ifndef NVIC_PRIORITYGROUP_0
 #define NVIC_PRIORITYGROUP_0         ((uint32_t)0x00000007) /*!< 0 bit  for pre-emption priority,
                                                                  4 bits for subpriority */
@@ -74,6 +76,7 @@ void SystemClock_Config(void)
   LL_Init1msTick(168000000);
   LL_SetSystemCoreClock(168000000);
 }
+
 
 void cpu_initialize(void)
 {
@@ -185,22 +188,25 @@ struct stm32f4xx_dma_data_s  stm32f4xx_uart6_dma_tx = STM32F4XX_UART6_TX_DMA26;
 struct stm32f4xx_dma_data_s  stm32f4xx_uart6_dma_rx = STM32F4XX_UART6_RX_DMA21;
 
 
-void mpu6000_register(void);
-void icm40607_register(void);
-void lsm303d_register(void);
+void     mpu6000_register(void);
+void     icm40607_register(void);
+void     lsm303d_register(void);
 int32_t  ist8310_register(void);
 int32_t  qmc5883_register(void);
 int32_t  spl06_spi_register(void);
 int32_t  stm32f4xx_pwm_register(void);
 int32_t  flash_dev_register(void);
 int32_t  bmp280_register(void);
-int32_t  stm32f4xx_rgbled_register(void);
+int32_t  stm32f4xx_rgbled2_register(void);
 int32_t  stm32f4xx_keys_register(void);
+
 
 void board_initialize(void)
 {
-    cpu_initialize();
-    
+    lt_dev_init();
+    spi_init();
+    i2c_init();
+
     stm32f4xx_uart1_data.txd = &stm32f4xx_uart1_txd;
     stm32f4xx_uart1_data.rxd = &stm32f4xx_uart1_rxd;
     stm32f4xx_uart1_data.dma_tx = &stm32f4xx_uart1_dma_tx;
@@ -240,10 +246,38 @@ void board_initialize(void)
     stm32f4xx_i2c_register(1,&stm32f4xx_i2c_bus2, &stm32f4xx_i2c2);
     
     icm40607_register();
-    spl06_spi_register();
-    qmc5883_register();
+    //spl06_spi_register();
+    //qmc5883_register();
     stm32f4xx_pwm_register();
-    flash_dev_register();
+    //flash_dev_register();
     stm32f4xx_rgbled_register();
-    stm32f4xx_keys_register();
 }
+
+
+/*   
+ *   0      1
+ *    \    /
+ *     \  /
+ *     /  \
+ *    /    \
+ *   3      2
+ */
+const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000, -0.500000,  1.000000},
+    {  0.000000, -0.500000, -1.000000},
+    {  1.000000,  0.500000,  0.000000},
+    { -1.000000,  0.500000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};
+
+const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};

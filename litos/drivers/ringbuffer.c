@@ -59,3 +59,10 @@ int ring_buffer_length(struct ring_buffer_s *buffer)
 	return buffer->head - buffer->tail;
 }
 
+int ring_buffer_clear(struct ring_buffer_s *buffer)
+{
+	buffer->tail = 0;
+	buffer->head = 0;
+}
+
+

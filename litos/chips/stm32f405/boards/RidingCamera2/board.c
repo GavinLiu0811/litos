@@ -87,6 +87,18 @@ void cpu_initialize(void)
     SystemClock_Config();
 }
 
+
+/***************   virtual serial config   *************/
+#include "ptty.h"
+
+
+/* virtual serial pair:  ptty1 <---> ptty2 */
+struct ptty_device_s ptty1;
+struct ptty_device_s ptty2;
+
+
+/***************   i2c config   *************/
+
 struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C2_SCL_PIN1;
 struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C2_SDA_PIN1;
 
@@ -146,6 +158,8 @@ void board_initialize(void)
     spi_init();
     i2c_init();
 
+    ptty_register(&ptty1, "ttyP1", &ptty2, "ttyP2");
+
     stm32f4xx_uart1_data.txd = &stm32f4xx_uart1_txd;
     stm32f4xx_uart1_data.rxd = &stm32f4xx_uart1_rxd;
     stm32f4xx_uart1_data.dma_tx = &stm32f4xx_uart1_dma_tx;
@@ -174,33 +188,3 @@ void board_initialize(void)
     lm75bd_register();
     veml6040_register();
 }
-
-
-
-/*   
- *   3      1
- *    \    /
- *     \  /
- *     /  \
- *    /    \
- *   2      0
- */
-const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
-{
-    { -1.000000, -1.000000, -1.000000},
-    { -1.000000,  1.000000,  1.000000},
-    {  1.000000, -1.000000,  1.000000},
-    {  1.000000,  1.000000, -1.000000},
-    {  0.000000,  0.000000,  0.000000},
-    {  0.000000,  0.000000,  0.000000},
-};
-
-const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
-{
-    {  0.000000,  0.000000,  1.000000},
-    {  0.000000,  0.000000,  1.000000},
-    {  0.000000,  0.000000,  1.000000},
-    {  0.000000,  0.000000,  1.000000},
-    {  0.000000,  0.000000,  0.000000},
-    {  0.000000,  0.000000,  0.000000},
-};

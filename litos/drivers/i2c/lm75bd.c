@@ -65,7 +65,7 @@ int32_t lm75bd_register(void)
 	lm75bd.port	     = 0;
 	lm75bd.address   = LM75BD_I2C_ADDRESS;
 	lm75bd.cfg.flags = LT_I2C_WR | LT_I2C_RD;
-	lm75bd.cfg.speed = 15000;
+	lm75bd.cfg.speed = 10000;
 	lm75bd.cfg.width = 8;
 
 	lm75bd.dev.init  = lm75bd_init;

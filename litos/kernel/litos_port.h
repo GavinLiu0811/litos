@@ -34,7 +34,6 @@ typedef TaskHandle_t            tid_t;
 typedef QueueHandle_t           queue_t;
 typedef QueueHandle_t           mutex_t;
 typedef SemaphoreHandle_t       sem_t;
-typedef TimerHandle_t           timer_t;
 typedef TimerCallbackFunction_t timer_callback_t;
 
 

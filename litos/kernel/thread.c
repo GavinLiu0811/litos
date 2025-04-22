@@ -4,81 +4,145 @@
 extern "C" {
 #endif
 
+#include "thread.h"
+#include "irq.h"      // for lt_in_isr()
+#include "FreeRTOS.h"
+#include "task.h"
+#include "timers.h"
+#include "portmacro.h"
 
-/*  thread  */
-tid_t lt_thread_create(thread_t thread_entry, const char * const name, const uint16_t stack_size, void * const parameters, int priority)
+// Helper macro for milliseconds to ticks conversion
+#ifndef pdMS_TO_TICKS
+#define pdMS_TO_TICKS(x) ((TickType_t)(((x) + portTICK_PERIOD_MS - 1) / portTICK_PERIOD_MS))
+#endif
+
+// Create a new thread; stack_bytes is converted to words internally.
+tid_t lt_thread_create(thread_t thread_entry,
+                       const char * const name,
+                       uint32_t stack_words,
+                       void * const parameters,
+                       UBaseType_t priority)
 {
-	TaskHandle_t thread_handle;
-	if( xTaskCreate( ( thread_entry ), ( name ), ( stack_size ), ( parameters ), ( priority ), ( &thread_handle )) == pdPASS){
-		return (tid_t)thread_handle;
-	}else{
+    TaskHandle_t thread_handle = NULL;
+    // stop creating thread when in imterrupt
+	if ( __get_IPSR() != 0U ) {
 		return NULL;
 	}
+
+    if (xTaskCreate(thread_entry, name,
+                    (uint16_t)stack_words,
+                    parameters, priority,
+                    &thread_handle) == pdPASS) {
+        return (tid_t)thread_handle;
+    }
+    return NULL;
 }
 
+// Delete a thread
 void lt_thread_delete(tid_t handle)
 {
-	vTaskDelete(handle);
+    if (lt_in_interrupt() || handle == NULL) {
+        return;
+    }
+    vTaskDelete((TaskHandle_t)handle);
 }
 
-void lt_sleep(unsigned int sec)
+// Delay by seconds
+void lt_sleep(uint32_t sec)
 {
-	vTaskDelay(sec * LT_TICK_RATE_HZ);
+    if (lt_in_interrupt()) {
+        return;
+    }
+    TickType_t ticks = pdMS_TO_TICKS(sec * 1000UL);
+    vTaskDelay((ticks > 0) ? ticks : 1);
 }
 
-void lt_msleep(unsigned int msec)
+// Delay by milliseconds
+void lt_msleep(uint32_t msec)
 {
-	TickType_t ticks = msec * LT_TICK_RATE_HZ / 1000;
-	vTaskDelay(ticks > 0 ? ticks : 1);
+    if (lt_in_interrupt()) {
+        return;
+    }
+    TickType_t ticks = pdMS_TO_TICKS(msec);
+    vTaskDelay((ticks > 0) ? ticks : 1);
 }
 
-void lt_delay(unsigned int ticks)
+// Delay by Raw ticks
+void lt_delay(TickType_t ticks)
 {
-	vTaskDelay(ticks);
+    if (lt_in_interrupt()) {
+        return;
+    }
+    vTaskDelay((ticks > 0) ? ticks : 1);
 }
 
-unsigned int lt_thread_priority_get(tid_t handle)
+// Get current tick count
+TickType_t lt_thread_get_tick(void)
 {
-	if(lt_get_interrupt_nest() > 0){
-		return uxTaskPriorityGetFromISR(handle);
-	}else{
-		return uxTaskPriorityGet(handle);
-	}
-	
+    return xTaskGetTickCount();
 }
 
+// Get thread priority; safe in ISR
+UBaseType_t lt_thread_priority_get(tid_t handle)
+{
+    if (handle == NULL) {
+        return 0;
+    }
+    if (lt_in_interrupt()) {
+        return uxTaskPriorityGetFromISR((TaskHandle_t)handle);
+    }
+    return uxTaskPriorityGet((TaskHandle_t)handle);
+}
+
+// Set thread priority; not supported in ISR
+void lt_thread_priority_set(tid_t handle, UBaseType_t prio)
+{
+    if (lt_in_interrupt() || handle == NULL) {
+        return;
+    }
+    vTaskPrioritySet((TaskHandle_t)handle, prio);
+}
+
+// Suspend thread; not supported in ISR
+void lt_thread_suspend(tid_t handle)
+{
+    if (lt_in_interrupt() || handle == NULL) {
+        return;
+    }
+    vTaskSuspend((TaskHandle_t)handle);
+}
+
+// Resume thread; safe in ISR
+lt_status lt_thread_resume(tid_t handle)
+{
+    BaseType_t xYieldRequired = pdFALSE;
+    if (handle == NULL) {
+        return LT_ERR;
+    }
+    if (lt_in_interrupt()) {
+        if (xTaskResumeFromISR((TaskHandle_t)handle) == pdPASS) {
+            portYIELD_FROM_ISR(xYieldRequired);
+            return LT_OK;
+        }
+        return LT_ERR;
+    }
+    vTaskResume((TaskHandle_t)handle);
+    return LT_OK;
+}
+
+// Get current thread handle
 tid_t lt_thread_self(void)
 {
     return (tid_t)xTaskGetCurrentTaskHandle();
 }
 
-void lt_thread_priority_set(tid_t handle,int prio)
-{
-	vTaskPrioritySet(handle,prio);
-}
-
-void lt_thread_suspend(tid_t handle)
-{
-	vTaskSuspend(handle);
-}
-
-lt_status lt_thread_resume(tid_t handle)
-{
-	if(lt_get_interrupt_nest() > 0){
-		if(xTaskResumeFromISR(handle) == pdTRUE){
-			portYIELD_FROM_ISR(pdTRUE);
-		}
-	}else{
-		vTaskResume(handle);
-	}
-	return LT_OK;
-}
-
+// Start the RTOS scheduler
 void lt_os_start(void)
 {
-	vTaskStartScheduler();
+    vTaskStartScheduler();
+    // Should never reach here
+    for (;;);
 }
 
-#ifdef __cplusplus
-}
-#endif
+
+

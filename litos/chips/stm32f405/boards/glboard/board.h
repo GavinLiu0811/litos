@@ -4,14 +4,22 @@
 #define  PILINK_BOARD_ID   0x02
 
 #define  PILINK_DEVICE    "ttyS6"
-#define  SBUS_DEVICE      "ttyS5"
-#define  SHELL_DEVICE     "ttyS4"
-#define  GPS_DEVICE       "ttyS1"
+#define  SBUS_DEVICE      "ttyS4"
+#define  SHELL_DEVICE     "ttyS1"
+#define  GPS_DEVICE       "ttyS5"
+
 
 #define  IMU1_ROTATION           ROTATION_ROLL_180_YAW_90
 #define  IMU2_ROTATION           ROTATION_NONE
 #define  IMU3_ROTATION           ROTATION_NONE
 #define  IMU4_ROTATION           ROTATION_NONE
+
+
+#define PWM_OUTPUT_CHANNEL_NUM   6
+
+extern const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3];
+extern const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3];
+
 
 #define  MANUAL_ATT_MAX          (45.f / 57.29f)
 
@@ -19,15 +27,15 @@
 #define  PITCH_ROLL_P_VAL        6.5f
 #define  YAW_ROLL_P_VAL          3.5f
 
-#define  RATE_ROLL_P_VAL         0.02f
+#define  RATE_ROLL_P_VAL         0.04f
 #define  RATE_ROLL_I_VAL         0.02f
-#define  RATE_ROLL_D_VAL         0.0005f
+#define  RATE_ROLL_D_VAL         0.001f
 #define  RATE_ROLL_DW_VAL        0.5f
 #define  RATE_ROLL_IMAX_VAL      0.4f
 
-#define  RATE_PITCH_P_VAL        0.02f
+#define  RATE_PITCH_P_VAL        0.04f
 #define  RATE_PITCH_I_VAL        0.02f
-#define  RATE_PITCH_D_VAL        0.0005f
+#define  RATE_PITCH_D_VAL        0.001f
 #define  RATE_PITCH_DW_VAL       0.5f
 #define  RATE_PITCH_IMAX_VAL     0.4f
 

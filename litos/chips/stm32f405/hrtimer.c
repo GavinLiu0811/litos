@@ -36,14 +36,12 @@ void hrtimer_init(void)
   LL_TIM_SetTriggerOutput(TIM2, LL_TIM_TRGO_RESET);
   LL_TIM_DisableMasterSlaveMode(TIM2);
 
-  hrt_global_time = 0;
-  hrt_is_reading = 0;
-  hrt_update_while_reading = 0;
-
   LL_TIM_ClearFlag_UPDATE(TIM2);
-  LL_TIM_SetCounter(TIM2,0);
   LL_TIM_EnableIT_UPDATE(TIM2);
   LL_TIM_EnableCounter(TIM2);
+
+  hrt_is_reading = 0;
+  hrt_update_while_reading = 0;
 }
 
 uint64_t hrtimer_get_us(void)

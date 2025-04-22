@@ -5,8 +5,8 @@
 
 #define  PILINK_DEVICE    "ttyS1"
 #define  SBUS_DEVICE      "ttyS5"
-#define  SHELL_DEVICE     "ttyS4"
-#define  GPS_DEVICE       "ttyS6"
+#define  SHELL_DEVICE     "ttyP1"
+#define  GPS_DEVICE       "ttyS4"
 
 #define  IMU1_ROTATION           ROTATION_ROLL_180_YAW_90
 #define  IMU2_ROTATION           ROTATION_NONE

@@ -12,7 +12,7 @@ void soft_timer_manager_init(struct soft_timer_manager_s *man)
     man->timer = 0;
 }
 
-int soft_timer_manager_add_timer(struct soft_timer_manager_s *man, char *name, unsigned int period, bool auto_reload, stimer_callback_t cb)
+int soft_timer_manager_add_timer(struct soft_timer_manager_s *man, char *name, unsigned int period, bool auto_reload, stimer_callback_t cb, int param)
 {
     struct soft_timer_s *new_timer = NULL;
     int timer_id = -6;
@@ -45,6 +45,7 @@ int soft_timer_manager_add_timer(struct soft_timer_manager_s *man, char *name, u
         new_timer->callback = cb;
         new_timer->auto_reload = auto_reload;
         new_timer->enable = false;
+        new_timer->param  = param;
 
         lt_mutex_release(man->lock);
     }
@@ -135,7 +136,7 @@ int soft_timer_manager_run(struct soft_timer_manager_s *man, unsigned int time)
         if(timer->enable == true){
             if(timer->exec_time <= man->timer){
                 if(timer->callback != NULL){
-                    timer->callback(timer);
+                    timer->callback(timer->param);
                 }
 
                 if(timer->auto_reload == true){

@@ -5,7 +5,6 @@ src_files=(
 # kernels
  ${LITOS_PROJECT_DIR}/litos/kernel/ipc.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/irq.c \
- ${LITOS_PROJECT_DIR}/litos/kernel/litos.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/mm.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/stimer.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/thread.c \
@@ -32,8 +31,9 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/drivers/serial.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/spi.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/i2c.c \
- ${LITOS_PROJECT_DIR}/litos/drivers/i2c/lm75bd.c \
- ${LITOS_PROJECT_DIR}/litos/drivers/i2c/VEML6040.c \
+ ${LITOS_PROJECT_DIR}/litos/drivers/spi/ICM40607.c \
+ ${LITOS_PROJECT_DIR}/litos/drivers/spi/spl06.c \
+ ${LITOS_PROJECT_DIR}/litos/drivers/general/ptty.c \
 
 #main
  ${LITOS_PROJECT_DIR}/litos/main.c \

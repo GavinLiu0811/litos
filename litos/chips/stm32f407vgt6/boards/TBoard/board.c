@@ -1,0 +1,264 @@
+#include "stm32f4xx_ll_rcc.h"
+#include "stm32f4xx_ll_bus.h"
+#include "stm32f4xx_ll_system.h"
+#include "stm32f4xx_ll_utils.h"
+#include "stm32f4xx_ll_pwr.h"
+#include "stm32f4xx.h"
+
+#include "drv_spi.h"
+#include "drv_serial.h"
+#include "drv_i2c.h"
+
+#include "board.h"
+
+#ifndef NVIC_PRIORITYGROUP_0
+#define NVIC_PRIORITYGROUP_0         ((uint32_t)0x00000007) /*!< 0 bit  for pre-emption priority,
+                                                                 4 bits for subpriority */
+#define NVIC_PRIORITYGROUP_1         ((uint32_t)0x00000006) /*!< 1 bit  for pre-emption priority,
+                                                                 3 bits for subpriority */
+#define NVIC_PRIORITYGROUP_2         ((uint32_t)0x00000005) /*!< 2 bits for pre-emption priority,
+                                                                 2 bits for subpriority */
+#define NVIC_PRIORITYGROUP_3         ((uint32_t)0x00000004) /*!< 3 bits for pre-emption priority,
+                                                                 1 bit  for subpriority */
+#define NVIC_PRIORITYGROUP_4         ((uint32_t)0x00000003) /*!< 4 bits for pre-emption priority,
+                                                                 0 bit  for subpriority */
+#endif
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
+void Error_Handler(void)
+{
+  /* USER CODE BEGIN Error_Handler_Debug */
+  /* User can add his own implementation to report the HAL error return state */
+
+  
+}
+
+/**
+  * @brief System Clock Configuration
+  * @retval None
+  */
+void SystemClock_Config(void)
+{
+  LL_FLASH_SetLatency(LL_FLASH_LATENCY_5);
+  while(LL_FLASH_GetLatency()!= LL_FLASH_LATENCY_5)
+  {
+  }
+  LL_PWR_SetRegulVoltageScaling(LL_PWR_REGU_VOLTAGE_SCALE1);
+  LL_RCC_HSI_SetCalibTrimming(16);
+  LL_RCC_HSI_Enable();
+
+   /* Wait till HSI is ready */
+  while(LL_RCC_HSI_IsReady() != 1)
+  {
+
+  }
+  LL_RCC_PLL_ConfigDomain_SYS(LL_RCC_PLLSOURCE_HSI, LL_RCC_PLLM_DIV_8, 168, LL_RCC_PLLP_DIV_2);
+  LL_RCC_PLL_Enable();
+
+   /* Wait till PLL is ready */
+  while(LL_RCC_PLL_IsReady() != 1)
+  {
+
+  }
+  LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);
+  LL_RCC_SetAPB1Prescaler(LL_RCC_APB1_DIV_4);
+  LL_RCC_SetAPB2Prescaler(LL_RCC_APB2_DIV_2);
+  LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_PLL);
+
+   /* Wait till System clock is ready */
+  while(LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_PLL)
+  {
+
+  }
+  LL_Init1msTick(168000000);
+  LL_SetSystemCoreClock(168000000);
+}
+
+
+void cpu_initialize(void)
+{
+    NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4);
+    
+    LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SYSCFG);
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_PWR);
+    
+    SystemClock_Config();
+}
+
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C2_SCL_PIN1;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C2_SDA_PIN1;
+
+struct stm32f4xx_i2c_adapter  stm32f4xx_i2c1;
+struct lt_i2c_adapter_s       stm32f4xx_i2c_bus1;
+
+struct stm32f4xx_gpio_s       stm32f4xx_i2c2_scl = STM32F4XX_I2C1_SCL_PIN1;
+struct stm32f4xx_gpio_s       stm32f4xx_i2c2_sda = STM32F4XX_I2C1_SDA_PIN1;
+
+struct stm32f4xx_i2c_adapter  stm32f4xx_i2c2;
+struct lt_i2c_adapter_s       stm32f4xx_i2c_bus2;
+    
+
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_miso = STM32F4XX_SPI1_MISO_PIN1;
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_mosi = STM32F4XX_SPI1_MOSI_PIN1;
+struct stm32f4xx_gpio_s        stm32f4xx_spi1_sck  = STM32F4XX_SPI1_SCK_PIN1;
+
+void stm32f4_spi1_cs_init(void)
+{
+  LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);
+  LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOC);
+
+
+  GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
+  GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+  GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
+    
+
+	GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
+	LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    
+    GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
+	LL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+   
+    
+  LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
+  LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_4);
+}
+
+void stm32f4_spi1_cs_take(int32_t id)
+{
+	if(id == 1){
+    LL_GPIO_ResetOutputPin(GPIOC, LL_GPIO_PIN_4);
+	}
+	
+	if(id == 2){
+		LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_4);
+	} 
+}
+
+void stm32f4_spi1_cs_release(int32_t id)
+{
+	if(id == 1){
+    LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_4);
+	}
+	
+	if(id == 2){
+		LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
+	}
+}
+
+struct stm32f4xx_spi_adapter_s stm32f4xx_spi1 = STM32F4XX_SPI1_DATA;
+struct lt_spi_adapter_s stm32f4xx_spi_bus1;
+
+/***************   serial config   *************/
+
+struct stm32f4xx_gpio_s      stm32f4xx_uart1_txd  = STM32F4XX_UART1_TXD_PIN1;
+struct stm32f4xx_gpio_s      stm32f4xx_uart1_rxd  = STM32F4XX_UART1_RXD_PIN1;
+struct stm32f4xx_uart_data_s stm32f4xx_uart1_data = STM32F4XX_UART1_DATA;
+struct lt_serial_s           stm32f4xx_serial1;
+
+struct stm32f4xx_gpio_s      stm32f4xx_uart2_txd  = STM32F4XX_UART2_TXD_PIN2;
+struct stm32f4xx_gpio_s      stm32f4xx_uart2_rxd  = STM32F4XX_UART2_RXD_PIN2;
+struct stm32f4xx_uart_data_s stm32f4xx_uart2_data = STM32F4XX_UART2_DATA;
+struct lt_serial_s           stm32f4xx_serial2;
+
+struct stm32f4xx_gpio_s      stm32f4xx_uart4_txd  = STM32F4XX_UART4_TXD_PIN2;
+struct stm32f4xx_gpio_s      stm32f4xx_uart4_rxd  = STM32F4XX_UART4_RXD_PIN2;
+struct stm32f4xx_uart_data_s stm32f4xx_uart4_data = STM32F4XX_UART4_DATA;
+struct lt_serial_s           stm32f4xx_serial4;
+
+struct stm32f4xx_gpio_s      stm32f4xx_uart6_txd  = STM32F4XX_UART6_TXD_PIN2;
+struct stm32f4xx_gpio_s      stm32f4xx_uart6_rxd  = STM32F4XX_UART6_RXD_PIN2;
+struct stm32f4xx_uart_data_s stm32f4xx_uart6_data = STM32F4XX_UART6_DATA;
+struct lt_serial_s           stm32f4xx_serial6;
+
+void     mpu6000_register(void);
+void     icm40607_register(void);
+void     lsm303d_register(void);
+int32_t  ist8310_register(void);
+int32_t  qmc5883_register(void);
+int32_t  spl06_spi_register(void);
+int32_t  stm32f4xx_pwm_register(void);
+int32_t  flash_dev_register(void);
+int32_t  bmp280_register(void);
+int32_t  stm32f4xx_rgbled2_register(void);
+int32_t  stm32f4xx_keys_register(void);
+
+void board_initialize(void)
+{
+    lt_dev_init();
+    spi_init();
+    i2c_init();
+
+    stm32f4xx_uart1_data.txd = &stm32f4xx_uart1_txd;
+    stm32f4xx_uart1_data.rxd = &stm32f4xx_uart1_rxd;
+    stm32f4_serial_register("ttyS1",&stm32f4xx_serial1,&stm32f4xx_uart1_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+
+    stm32f4xx_uart2_data.txd = &stm32f4xx_uart2_txd;
+    stm32f4xx_uart2_data.rxd = &stm32f4xx_uart2_rxd;
+    stm32f4_serial_register("ttyS2",&stm32f4xx_serial2,&stm32f4xx_uart2_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+    
+    stm32f4xx_uart4_data.txd = &stm32f4xx_uart4_txd;
+    stm32f4xx_uart4_data.rxd = &stm32f4xx_uart4_rxd;
+    stm32f4_serial_register("ttyS4",&stm32f4xx_serial4,&stm32f4xx_uart4_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+    
+    stm32f4xx_uart6_data.txd = &stm32f4xx_uart6_txd;
+    stm32f4xx_uart6_data.rxd = &stm32f4xx_uart6_rxd;
+    stm32f4_serial_register("ttyS6",&stm32f4xx_serial6,&stm32f4xx_uart6_data,LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+
+    stm32f4xx_spi1.mosi       = &stm32f4xx_spi1_mosi, 
+    stm32f4xx_spi1.miso       = &stm32f4xx_spi1_miso,
+    stm32f4xx_spi1.sck        = &stm32f4xx_spi1_sck, 
+    stm32f4xx_spi_register(1,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
+    spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
+    
+    stm32f4xx_i2c1.scl        = &stm32f4xx_i2c1_scl;
+    stm32f4xx_i2c1.sda        = &stm32f4xx_i2c1_sda;
+    stm32f4xx_i2c1.delay_num  = 5;
+    stm32f4xx_i2c_register(0,&stm32f4xx_i2c_bus1, &stm32f4xx_i2c1);
+
+    stm32f4xx_i2c2.scl        = &stm32f4xx_i2c2_scl;
+    stm32f4xx_i2c2.sda        = &stm32f4xx_i2c2_sda;
+    stm32f4xx_i2c2.delay_num  = 5;
+    stm32f4xx_i2c_register(1,&stm32f4xx_i2c_bus2, &stm32f4xx_i2c2);
+    
+    icm40607_register();
+    spl06_spi_register();
+    qmc5883_register();
+    stm32f4xx_pwm_register();
+    flash_dev_register();
+    stm32f4xx_rgbled2_register();
+}
+
+/*   
+ *   0      1
+ *    \    /
+ *     \  /
+ *     /  \
+ *    /    \
+ *   3      2
+ */
+const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000, -0.500000,  1.000000},
+    {  0.000000, -0.500000, -1.000000},
+    {  1.000000,  0.500000,  0.000000},
+    { -1.000000,  0.500000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};
+
+const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};

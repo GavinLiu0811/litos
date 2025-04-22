@@ -14,6 +14,8 @@ struct ring_buffer_s
 void ring_buffer_init(struct ring_buffer_s *buffer,char *mem,int size);
 int  ring_buffer_put(struct ring_buffer_s *buffer,char *ch,int size);
 int  ring_buffer_get(struct ring_buffer_s *buffer,char *ch,int size);
+int  ring_buffer_length(struct ring_buffer_s *buffer);
+int  ring_buffer_clear(struct ring_buffer_s *buffer);
 
 
 #endif
