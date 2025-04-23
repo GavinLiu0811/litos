@@ -20,4 +20,9 @@ Gavin Liu<gavinliu0811@icloud.com>
 #### wishlist
 
 - I2C/SPI devices manager
+- bootloader
+- ICM45686 driver 
+- Cortex-M7 core support
+- Model Predicting Control for UAV 
+- ANN/non-liner optimating based Modeling for UAV
 
