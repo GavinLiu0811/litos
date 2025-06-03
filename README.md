@@ -24,5 +24,5 @@ Gavin Liu<gavinliu0811@icloud.com>
 - ICM45686 driver 
 - Cortex-M7 core support
 - Model Predicting Control for UAV 
-- ANN/non-liner optimating based Modeling for UAV
+- ANN/non-liner optimizing based Modeling for UAV
 

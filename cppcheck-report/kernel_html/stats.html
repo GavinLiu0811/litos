@@ -1,0 +1,223 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Cppcheck - HTML report - [project name]</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+
+    </style>
+    <script>
+      function getStyle(el, styleProp) {
+        var y;
+
+        if (el.currentStyle) {
+          y = el.currentStyle[styleProp];
+        } else if (window.getComputedStyle) {
+          y = document.defaultView.getComputedStyle(el, null).getPropertyValue(styleProp);
+        }
+
+        return y;
+      }
+
+      function toggle() {
+        var el = this.expandable_content;
+        var mark = this.expandable_marker;
+
+        if (el.style.display === "block") {
+          el.style.display = "none";
+          mark.textContent = "[+]";
+        } else {
+          el.style.display = "block";
+          mark.textContent = "[-]";
+        }
+      }
+
+      function initExpandables() {
+        var elements = document.querySelectorAll(".expandable");
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          var el = elements[i];
+          var clickable = el.querySelector("span");
+          var marker = clickable.querySelector(".marker");
+          var content = el.querySelector(".content");
+          var width = clickable.clientWidth - parseInt(getStyle(content, "padding-left")) - parseInt(getStyle(content, "padding-right"));
+          content.style.width = width + "px";
+          clickable.expandable_content = content;
+          clickable.expandable_marker = marker;
+          clickable.addEventListener("click", toggle);
+        }
+      }
+
+      function toggleDisplay(cb) {
+        var elements = document.querySelectorAll("." + cb.id);
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          elements[i].classList.toggle("id-filtered", !cb.checked);
+        }
+
+        updateFileRows();
+      }
+
+      function toggleSeverity(cb) {
+        cb.parentElement.classList.toggle("unchecked", !cb.checked);
+        var elements = document.querySelectorAll(".sev_" + cb.id);
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          elements[i].classList.toggle("severity-filtered", !cb.checked);
+        }
+
+        updateFileRows();
+      }
+
+      function toggleTool(cb) {
+        cb.parentElement.classList.toggle("unchecked", !cb.checked);
+
+        var elements;
+        if (cb.id == "clang-tidy")
+            elements = document.querySelectorAll("[class^=clang-tidy-]");
+        else
+            elements = document.querySelectorAll(".issue:not([class^=clang-tidy-])");
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          elements[i].classList.toggle("tool-filtered", !cb.checked);
+        }
+
+        updateFileRows();
+      }
+
+      function toggleAll() {
+        var elements = document.querySelectorAll(".idToggle");
+
+        // starting from 1 since 0 is the "toggle all" input
+        for (var i = 1, len = elements.length; i < len; i++) {
+          var changed = elements[i].checked != elements[0].checked;
+          if (changed) {
+            elements[i].checked = elements[0].checked;
+            toggleDisplay(elements[i]);
+          }
+        }
+      }
+
+      function filterFile(filter) {
+        var elements = document.querySelectorAll(".fileEntry");
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          var visible = elements[i].querySelector("tr").querySelector("td").textContent.toLowerCase().includes(filter.toLowerCase());
+          elements[i].classList.toggle("text-filtered", !visible);
+        }
+      }
+
+      function filterText(text) {
+        filter = text.toLowerCase();
+        var elements = document.querySelectorAll(".issue");
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          var visible = false;
+          var fields = elements[i].querySelectorAll("td");
+          for (var n = 0, num = fields.length; n < num; n++) {
+            if (fields[n].textContent.toLowerCase().includes(filter)) {
+              visible = true;
+              break;
+            }
+          }
+          elements[i].classList.toggle("text-filtered", !visible);
+        }
+
+        updateFileRows();
+      }
+
+      function updateFileRows(element) {
+        var elements = document.querySelectorAll(".fileEntry");
+
+        for (var i = 0, len = elements.length; i < len; i++) {
+          var visible = elements[i].querySelector(".issue:not(.id-filtered):not(.severity-filtered):not(.tool-filtered):not(.text-filtered)");
+          elements[i].classList.toggle("file-filtered", !visible);
+        }
+      }
+
+      window.addEventListener("load", initExpandables);
+    </script>
+  </head>
+  <body>
+    <div id="wrapper">
+    <div id="header" class="header">
+      <h1>Cppcheck report - [project name]: Statistics</h1>
+
+    </div>
+
+    <div id="menu_index">
+     <p><a href="index.html">Back to summary</a> </p>
+
+    </div>
+    <div id="content_index">
+<p><span class="statHeader">Top 10 files for error severity, total findings: 91</span><br>
+&#160;&#160;&#160;3&#160;<a href="868.html">  litos/drivers/device.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="913.html">  litos/kernel/vfs.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="881.html">  litos/drivers/serial.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="880.html">  litos/drivers/ringbuffer.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="870.html">  litos/drivers/general/oled.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="716.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/transform_tests/rfft_tests.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="715.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/transform_tests/rfft_fast_tests.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="714.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/transform_tests/dct4_tests.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="713.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/transform_tests/cfft_tests.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="712.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/transform_tests/cfft_family_tests.c</a><br>
+</p>
+<p><span class="statHeader">Top 10 files for warning severity, total findings: 15</span><br>
+&#160;&#160;&#160;4&#160;<a href="882.html">  litos/drivers/spi.c</a><br>
+&#160;&#160;&#160;4&#160;<a href="871.html">  litos/drivers/i2c.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="902.html">  litos/kernel/freertos/portable/GCC/ARM_CM33/secure/secure_context.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="897.html">  litos/kernel/freertos/portable/GCC/ARM_CM23/secure/secure_context.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="873.html">  litos/drivers/i2c/dps280.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="868.html">  litos/drivers/device.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="348.html">  litos/chips/stm32f407vgt6/drv_gpio.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="174.html">  litos/chips/stm32f407/drv_gpio.c</a><br>
+&#160;&#160;&#160;1&#160;<a href="0.html">  litos/chips/stm32f405/drv_gpio.c</a><br>
+</p>
+<p><span class="statHeader">Top 10 files for portability severity, total findings: 125</span><br>
+&#160;&#160;&#160;6&#160;<a href="709.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;6&#160;<a href="536.html">  litos/chips/stm32f411/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;6&#160;<a href="363.html">  litos/chips/stm32f407vgt6/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;6&#160;<a href="189.html">  litos/chips/stm32f407/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;6&#160;<a href="15.html">  litos/chips/stm32f405/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;3&#160;<a href="760.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/Examples/ARM/arm_signal_converge_example/math_helper.c</a><br>
+&#160;&#160;&#160;3&#160;<a href="759.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/Examples/ARM/arm_matrix_example/math_helper.c</a><br>
+&#160;&#160;&#160;3&#160;<a href="757.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/Examples/ARM/arm_linear_interp_example/math_helper.c</a><br>
+&#160;&#160;&#160;3&#160;<a href="756.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/Examples/ARM/arm_graphic_equalizer_example/math_helper.c</a><br>
+&#160;&#160;&#160;3&#160;<a href="755.html">  litos/chips/stm32f415/stlib/CMSIS/DSP/Examples/ARM/arm_fir_example/math_helper.c</a><br>
+</p>
+<p><span class="statHeader">Top 10 files for style severity, total findings: 4246</span><br>
+&#160;&#160;&#160;79&#160;<a href="172.html">  litos/chips/stm32f405/stlib/src/stm32f4xx_ll_usb.c</a><br>
+&#160;&#160;&#160;64&#160;<a href="893.html">  litos/kernel/freertos/CMSIS_RTOS_V2/cmsis_os2.c</a><br>
+&#160;&#160;&#160;40&#160;<a href="866.html">  litos/chips/stm32f415/stlib/src/stm32f4xx_ll_usb.c</a><br>
+&#160;&#160;&#160;40&#160;<a href="693.html">  litos/chips/stm32f411/stlib/src/stm32f4xx_ll_usb.c</a><br>
+&#160;&#160;&#160;40&#160;<a href="520.html">  litos/chips/stm32f407vgt6/stlib/src/stm32f4xx_ll_usb.c</a><br>
+&#160;&#160;&#160;40&#160;<a href="346.html">  litos/chips/stm32f407/stlib/src/stm32f4xx_ll_usb.c</a><br>
+&#160;&#160;&#160;36&#160;<a href="168.html">  litos/chips/stm32f405/stlib/src/stm32f4xx_ll_sdmmc.c</a><br>
+&#160;&#160;&#160;33&#160;<a href="160.html">  litos/chips/stm32f405/stlib/src/stm32f4xx_ll_fmc.c</a><br>
+&#160;&#160;&#160;29&#160;<a href="15.html">  litos/chips/stm32f405/stlib/CMSIS/DSP/DSP_Lib_TestSuite/Common/src/math_helper.c</a><br>
+&#160;&#160;&#160;29&#160;<a href="1.html">  litos/chips/stm32f405/drv_serial.c</a><br>
+</p>
+<p><span class="statHeader">Top 10 files for information severity, total findings: 4004</span><br>
+&#160;&#160;&#160;200&#160;<a href="860.html">  litos/chips/stm32f415/stlib/src/stm32f4xx_ll_rcc.c</a><br>
+&#160;&#160;&#160;200&#160;<a href="687.html">  litos/chips/stm32f411/stlib/src/stm32f4xx_ll_rcc.c</a><br>
+&#160;&#160;&#160;200&#160;<a href="514.html">  litos/chips/stm32f407vgt6/stlib/src/stm32f4xx_ll_rcc.c</a><br>
+&#160;&#160;&#160;200&#160;<a href="340.html">  litos/chips/stm32f407/stlib/src/stm32f4xx_ll_rcc.c</a><br>
+&#160;&#160;&#160;200&#160;<a href="166.html">  litos/chips/stm32f405/stlib/src/stm32f4xx_ll_rcc.c</a><br>
+&#160;&#160;&#160;196&#160;<a href="864.html">  litos/chips/stm32f415/stlib/src/stm32f4xx_ll_tim.c</a><br>
+&#160;&#160;&#160;196&#160;<a href="691.html">  litos/chips/stm32f411/stlib/src/stm32f4xx_ll_tim.c</a><br>
+&#160;&#160;&#160;196&#160;<a href="518.html">  litos/chips/stm32f407vgt6/stlib/src/stm32f4xx_ll_tim.c</a><br>
+&#160;&#160;&#160;196&#160;<a href="344.html">  litos/chips/stm32f407/stlib/src/stm32f4xx_ll_tim.c</a><br>
+&#160;&#160;&#160;196&#160;<a href="170.html">  litos/chips/stm32f405/stlib/src/stm32f4xx_ll_tim.c</a><br>
+</p>
+
+    </div>
+    <div id="footer" class="footer">
+      <p>
+        Created by Cppcheck 2.7 (<a href="https://cppcheck.sourceforge.io">Sourceforge</a>, <a href="irc://irc.freenode.net/cppcheck">IRC</a>)
+      </p>
+    </div>
+    </div>
+  </body>
+</html>

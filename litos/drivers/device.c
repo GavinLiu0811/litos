@@ -237,11 +237,11 @@ int32_t lt_dev_read(int32_t fd, void* buffer, int32_t size, int32_t pos)
 
 int32_t lt_dev_write(int32_t fd, const void* buffer, int32_t size, int32_t pos)
 {
-    int32_t ret;
+    int32_t ret = -1;
     struct lt_dev_s* dev = NULL;
 
     if (fd >= LT_DEV_NUM_MAX || fd < 0) {
-        return -1;
+        return ret;
     }
 
     lt_enter_critical();
@@ -249,7 +249,7 @@ int32_t lt_dev_write(int32_t fd, const void* buffer, int32_t size, int32_t pos)
     lt_exit_critical();
 
     if (dev == NULL) {
-        return -1;
+        return ret;
     }
 
     if (dev->ref_count > 0) {
