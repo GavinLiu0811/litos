@@ -227,14 +227,14 @@ int actuator_main(int argc,char *argv[])
 
             if(strcmp(argv[2],(char *)"standby") == 0){
 
-                pilink_log_and_print("[ACTUATOR] set mode to STANDBY mode\r\n");
+                lsh_printf("[ACTUATOR] set mode to STANDBY mode\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_STANDBY;
                 cmd_handled = true;
             }
 
 			if(strcmp(argv[2],(char *)"disable") == 0){
 
-                pilink_log_and_print("[ACTUATOR] set mode to DISABLE mode\r\n");
+                lsh_printf("[ACTUATOR] set mode to DISABLE mode\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_DISABLE;
                 cmd_handled = true;
             }

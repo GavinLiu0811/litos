@@ -41,7 +41,7 @@ static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
 }
 
 
-static int  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
+static int32_t  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 {
 	struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
@@ -147,7 +147,7 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
     LL_SPI_Enable(adpt->SPIx);
 }
 
-static int stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
+static int32_t stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
 {
    struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
 
@@ -213,7 +213,7 @@ static int stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_
     return message->length;
 };
 
-int stm32f4xx_spi_register(int bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data)
+int32_t stm32f4xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data)
 {
 	adapter->init 		= stm32f4_spi_init;
 	adapter->configure 	= stm32f4_spi_configure;

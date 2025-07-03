@@ -43,13 +43,13 @@ void baro_thread(void *argv)
     for(i = 0; i < sizeof(baro_info_list) / sizeof(struct baro_device_info); i++){
         _baro_fd = lt_dev_open(baro_info_list[i].name,O_RDONLY);
         if(_baro_fd > -1){
-            pilink_log_and_print("[BARO]barometer [%s] found\r\n",baro_info_list[i].name);
+            lsh_printf("[BARO]barometer [%s] found\r\n",baro_info_list[i].name);
             break;
         }
     }
 
     if(_baro_fd < 0){
-        pilink_log_and_print("[BARO]can't found any barometer \r\n");
+        lsh_printf("[BARO]can't found any barometer \r\n");
     }
     
     baro_topic = orb_advertise((char *)"baro",sizeof(struct baro_data_s));
@@ -96,7 +96,7 @@ void baro_thread(void *argv)
                     baro_data.alt_last = baro_pressure_to_altitude(report.pressure,pressure_ref);
                     baro_data.timestamp = hrtimer_get_us();
                     pressure_ref_init = true;
-                    pilink_log_and_print("[BARO] pressure reference is %.1f pa\r\n",pressure_ref);
+                    lsh_printf("[BARO] pressure reference is %.1f pa\r\n",pressure_ref);
                 }
             }
         }

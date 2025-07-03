@@ -88,6 +88,11 @@ void cpu_initialize(void)
     SystemClock_Config();
 }
 
+void board_reboot(void)
+{
+
+}
+
 struct stm32f4xx_gpio_s       stm32f4xx_i2c1_scl = STM32F4XX_I2C2_SCL_PIN1;
 struct stm32f4xx_gpio_s       stm32f4xx_i2c1_sda = STM32F4XX_I2C2_SDA_PIN1;
 
@@ -233,7 +238,7 @@ void board_initialize(void)
     stm32f4xx_spi1.miso       = &stm32f4xx_spi1_miso,
     stm32f4xx_spi1.sck        = &stm32f4xx_spi1_sck, 
     stm32f4xx_spi_register(1,&stm32f4xx_spi_bus1,&stm32f4xx_spi1);
-    spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init,stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
+    spi_adapter_attach_cs(&stm32f4xx_spi_bus1,stm32f4_spi1_cs_init, stm32f4_spi1_cs_take,stm32f4_spi1_cs_release);
     
     stm32f4xx_i2c1.scl        = &stm32f4xx_i2c1_scl;
     stm32f4xx_i2c1.sda        = &stm32f4xx_i2c1_sda;
@@ -250,7 +255,6 @@ void board_initialize(void)
     qmc5883_register();
     stm32f4xx_pwm_register();
     flash_dev_register();
-    stm32f4xx_rgbled2_register();
 }
 
 

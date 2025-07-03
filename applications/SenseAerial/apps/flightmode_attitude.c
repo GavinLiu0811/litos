@@ -7,6 +7,7 @@
 #include "vector.h"
 #include "system.h"
 #include "board.h"
+#include <string.h>
 
 int attitude_mode_init(void)
 {
@@ -26,7 +27,7 @@ int attitude_mode_enter(void)
 	flightmode_get_current(curr_mode);
     if(strncmp(curr_mode,"STOP",4) != 0){
      	if(data.manual.channel[2] > -0.8f){
-			pilink_log_and_print("ATT Rejected! throttle is not low\r\n");
+			lsh_printf("ATT Rejected! throttle is not low\r\n");
 			return -1;
 		}
     }

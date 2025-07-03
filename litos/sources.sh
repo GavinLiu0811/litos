@@ -9,6 +9,7 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/kernel/stimer.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/thread.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/uorb.c \
+ ${LITOS_PROJECT_DIR}/litos/kernel/syscall.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/croutine.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/event_groups.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/list.c \
@@ -33,6 +34,7 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/drivers/i2c.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/spi/ICM40607.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/spi/spl06.c \
+ ${LITOS_PROJECT_DIR}/litos/drivers/i2c/qmc5883.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/general/ptty.c \
 
 #main

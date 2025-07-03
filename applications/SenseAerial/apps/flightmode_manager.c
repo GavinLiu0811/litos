@@ -295,11 +295,11 @@ void flightmode_thread(void *argv)
         if(lt_mutex_take(flightmode_mutex,1000) == LT_OK){
             result_mode_switch = flightmode_switch_mode();
             if(result_mode_switch > 0){
-                pilink_log_and_print("[FMODE]Switch to new mode %s\r\n",flight_mode_current->name);
+                lsh_printf("[FMODE]Switch to new mode %s\r\n",flight_mode_current->name);
             }
 
             if(result_mode_switch < 0){
-                pilink_log_and_print("[FMODE]Failed to switch mode %s, reason is %d\r\n",flight_mode_new_mode_name,result_mode_switch);
+                lsh_printf("[FMODE]Failed to switch mode %s, reason is %d\r\n",flight_mode_new_mode_name,result_mode_switch);
             }
 
             if(flight_mode_current != NULL){

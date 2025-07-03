@@ -104,7 +104,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_MSG, t_buf.raw, sizeof(t_buf.payload_tx_cfg_msg));
     lt_dev_write(decoder->uart_fd, cbuf, len, 0);
 	if(gps_module_wait_ack(decoder,50) == 0){
-		pilink_log_and_print("[GPS] configure GPS PVT message failed!\r\n");
+		lsh_printf("[GPS] configure GPS PVT message failed!\r\n");
 		return 0;
 	}
 
@@ -115,7 +115,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_NAV5, t_buf.raw, sizeof(t_buf.payload_tx_cfg_nav5));
     lt_dev_write(decoder->uart_fd, cbuf, len, 0);
 	if(gps_module_wait_ack(decoder,50) == 0){
-		pilink_log_and_print("[GPS] configure GPS dynamic mode failed!\r\n");
+		lsh_printf("[GPS] configure GPS dynamic mode failed!\r\n");
 		return 0;
 	}
 
@@ -127,7 +127,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_RATE, t_buf.raw, sizeof(t_buf.payload_tx_cfg_rate));
     lt_dev_write(decoder->uart_fd, cbuf, len, 0);
 	if(gps_module_wait_ack(decoder,50) == 0){
-		pilink_log_and_print("[GPS] Configure GPS output rate failed!\r\n");
+		lsh_printf("[GPS] Configure GPS output rate failed!\r\n");
 		return 0;
 	}
 
@@ -149,26 +149,26 @@ void gps_thread(void *argv)
     
     decoder.uart_fd = lt_dev_open(GPS_DEVICE,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
     if(decoder.uart_fd < 0){
-        pilink_log_and_print("[GPS]can't open port %s\r\n",GPS_DEVICE);
+        lsh_printf("[GPS]can't open port %s\r\n",GPS_DEVICE);
     }
     
     for(i = 0;i < sizeof(gps_baudrate_list) / sizeof(int);i++){
-        pilink_log_and_print("[GNSS]Detecting GPS module at buadrate %d\r\n",gps_baudrate_list[i]);
+        lsh_printf("[GNSS]Detecting GPS module at buadrate %d\r\n",gps_baudrate_list[i]);
         
 		if(gps_module_detect(&decoder,gps_baudrate_list[i],200) > 0){
 			decoder._module_existed = true;
-            pilink_log_and_print("[GPS] GPS module found ,configing...!\r\n");
+            lsh_printf("[GPS] GPS module found ,configing...!\r\n");
             if(gps_module_config(&decoder) > 0){
-                pilink_log_and_print("[GPS] GPS module config successful!\r\n");
+                lsh_printf("[GPS] GPS module config successful!\r\n");
             }else{
-                pilink_log_and_print("[GPS] GPS module config falied!\r\n");
+                lsh_printf("[GPS] GPS module config falied!\r\n");
             }
 			break;
 		}
 	}
     
 	if(decoder._module_existed == false){
-		pilink_log_and_print("[GPS] GPS module NOT found!!\r\n");
+		lsh_printf("[GPS] GPS module NOT found!!\r\n");
     }
     
     gps_topic = orb_advertise("gps",sizeof(gps_info_s));

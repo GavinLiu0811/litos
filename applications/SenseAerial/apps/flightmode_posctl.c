@@ -6,7 +6,7 @@
 #include "system.h"
 #include "board.h"
 #include "app_pilink.h"
-
+#include <string.h>
 
 struct controller_setpoint_s posctl_setpoint;
 
@@ -29,12 +29,12 @@ int posctl_mode_enter(void)
     float pos_accuracy = vector3f_length(fdata.local_pos.position_accuracy);
 
     if(pos_accuracy > 4.f){
-        pilink_log_and_print("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
+        lsh_printf("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
         return -1;
     }
 
     if(vector3f_length(fdata.local_pos.vel) > 2.f){
-        pilink_log_and_print("[POSCTL]velocity is unvalid now\r\n");
+        lsh_printf("[POSCTL]velocity is unvalid now\r\n");
         return -1;
     }
 
@@ -62,7 +62,7 @@ int posctl_mode_enter(void)
     posctl_setpoint.vel = vector3f_init(0,0,0);
     posctl_setpoint.att.data[2] = fdata.att.eulur.data[2];
 
-    pilink_log_and_print("[POSCTL]set pos sp to:%f %f %f\r\n",posctl_setpoint.pos.data[0],posctl_setpoint.pos.data[1],posctl_setpoint.pos.data[2]);
+    lsh_printf("[POSCTL]set pos sp to:%f %f %f\r\n",posctl_setpoint.pos.data[0],posctl_setpoint.pos.data[1],posctl_setpoint.pos.data[2]);
     
     flightmode_set_setpoint(&posctl_setpoint);
 
@@ -81,7 +81,7 @@ void posctl_mode_update(float dt)
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[POSCTL]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
 
     /* generate velocity setpoint in ned frame by manual command */

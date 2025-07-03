@@ -50,14 +50,14 @@ void imu_thread(void *argv)
     for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
         _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
         if(_imu_fd > -1){
-            pilink_log_and_print("imu device [%s] found\r\n",imu_list[i].name);
+            lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
             imu_rotation = imu_list[i].rotation;
             break;
         }
     }
     
     if(_imu_fd < 0){
-        pilink_log_and_print("[IMU]Can't found any imu device\r\n");
+        lsh_printf("[IMU]Can't found any imu device\r\n");
     }
     
     for(i = 0; i < 3;i++){
@@ -91,11 +91,11 @@ void imu_thread(void *argv)
 				}
 			}else{
 				lt_sleep(5);
-				pilink_log_and_print("refind imu\r\n");
+				lsh_printf("refind imu\r\n");
 				for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
 					_imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
 					if(_imu_fd > -1){
-						pilink_log_and_print("imu device [%s] found\r\n",imu_list[i].name);
+						lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
 						break;
 					}
 					lt_msleep(10);

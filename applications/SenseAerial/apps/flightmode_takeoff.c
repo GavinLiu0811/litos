@@ -56,7 +56,7 @@ int takeoff_mode_enter(void)
 
     flightmode_get_current(curr_mode);
     if(strncmp(curr_mode,"STOP",4) != 0){
-     	pilink_log_and_print("Rejected,Drone is already in the air\r\n");
+     	lsh_printf("Rejected,Drone is already in the air\r\n");
     	return -1;
     }
 
@@ -86,15 +86,15 @@ int takeoff_mode_enter(void)
     takeoff_timer = 0.0f;
 
     if(fdata.system.armed == true){
-        pilink_log_and_print("[FMODE]Takeoff start\r\n");
-        pilink_log_and_print("[FMODE]Takeoff to %6.2f %6.2f %6.2f\r\n", \
+        lsh_printf("[FMODE]Takeoff start\r\n");
+        lsh_printf("[FMODE]Takeoff to %6.2f %6.2f %6.2f\r\n", \
                 takeoff_setpoint.pos.data[0], takeoff_setpoint.pos.data[1], takeoff_setpoint.pos.data[2]);
         flightmode_reset_att_controller();
         flightmode_reset_throttle(30.f);
         lt_msleep(50);
         return 0;
     }else{
-        pilink_log_and_print("[FMODE] Rejected, Arm first\r\n");
+        lsh_printf("[FMODE] Rejected, Arm first\r\n");
         return -1;
     }
 
@@ -112,7 +112,7 @@ void takeoff_mode_update(float dt)
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[POSCTL]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
 
     takeoff_setpoint.vel = vector3f_minus(takeoff_setpoint.pos,fdata.local_pos.pos);
@@ -133,7 +133,7 @@ void takeoff_mode_update(float dt)
     }
 
     if(abort_takeoff){
-        pilink_log_and_print("Takeoff Aborted\r\n");
+        lsh_printf("Takeoff Aborted\r\n");
         flightmode_set("POSCTL");
     }
 }

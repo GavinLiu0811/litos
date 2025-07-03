@@ -193,7 +193,13 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  
+  /* 自定义 shell 命令表 */
+  .cmdlist :
+  {
+      __start_cmdlist = .;
+      KEEP(*(.cmdlist))   /* 保证收录所有 cmdlist 节 */
+      __stop_cmdlist = .;
+  } >FLASH
 
   /* Remove information from the standard libraries */
   /DISCARD/ :

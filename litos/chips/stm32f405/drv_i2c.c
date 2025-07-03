@@ -157,7 +157,7 @@ uint8_t IIC_Read_Byte(struct stm32f4xx_i2c_adapter *adpt,unsigned char ack)
 }
 
 
-int stm32f4xx_soft_i2c_adapter_init(struct lt_i2c_adapter_s *hal_adpt)
+int32_t stm32f4xx_soft_i2c_adapter_init(struct lt_i2c_adapter_s *hal_adpt)
 {
 	struct stm32f4xx_i2c_adapter *adpt = (struct stm32f4xx_i2c_adapter *)hal_adpt->user_data;
 	
@@ -178,13 +178,13 @@ int stm32f4xx_soft_i2c_adapter_init(struct lt_i2c_adapter_s *hal_adpt)
 	stm32f4xx_set_gpio(adpt->scl);
 	stm32f4xx_set_gpio(adpt->sda);
 
-	lsh_printf("iic init\r\n");
+	//lsh_printf("iic init\r\n");
 	//lt_msleep(5);
 
     return 0;
 }
 
-int stm32f4xx_soft_i2c_adapter_configure(struct lt_i2c_adapter_s *adpt,struct lt_i2c_cfg_s *cfg)
+int32_t stm32f4xx_soft_i2c_adapter_configure(struct lt_i2c_adapter_s *adpt,struct lt_i2c_cfg_s *cfg)
 {
 	struct stm32f4xx_i2c_adapter  *stm_adpt =(struct stm32f4xx_i2c_adapter *)adpt->user_data;
 
@@ -205,9 +205,9 @@ int stm32f4xx_soft_i2c_adapter_configure(struct lt_i2c_adapter_s *adpt,struct lt
     return 0;
 }
 
-int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct lt_i2c_msg_s *msg,int num)
+int32_t stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct lt_i2c_msg_s *msg,int32_t num)
 {
-    int i,j;
+    int32_t i,j;
     struct stm32f4xx_i2c_adapter *adpt = (struct stm32f4xx_i2c_adapter *)hal_adpt->user_data;
 
     vTaskSuspendAll();
@@ -252,7 +252,7 @@ int stm32f4xx_soft_i2c_adapter_transfer(struct lt_i2c_adapter_s *hal_adpt,struct
 
 
 
-int stm32f4xx_i2c_register(int bus_id,struct lt_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c)
+int32_t stm32f4xx_i2c_register(int32_t bus_id,struct lt_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c)
 {	
 	
 	i2c->delay_num = 1;

@@ -13,7 +13,6 @@
 #include "pilink_stream.h"
 #include "kserver.h"
 
-int  pilink_log_and_print(const char* fmt, ...);
 
 struct pilink_instance_s{
     int device;
@@ -197,33 +196,6 @@ void pilink_thread(void *argv)
         pilink_transmit(&pilink_instance1);
         lt_msleep(2);
     }
-}
-
-int  pilink_log(const char* fmt, ...)
-{
-    unsigned int length;
-    int8_t buf[256];
-    va_list ap;
-
-    va_start(ap, fmt);
-    length = lt_vsprintf(buf, fmt, ap);
-    va_end(ap);
-
-    pilink_put_message(buf,length);
-}
-
-int  pilink_log_and_print(const char* fmt, ...)
-{
-    unsigned int length;
-    int8_t buf[256];
-    va_list ap;
-
-    va_start(ap, fmt);
-    length = lt_vsprintf(buf, fmt, ap);
-    va_end(ap);
-
-    pilink_put_message(buf,length);
-    lsh_puts(buf,length);
 }
 
 void pilink_start(void)

@@ -6,7 +6,7 @@
 #include "system.h"
 #include "board.h"
 #include "app_pilink.h"
-
+#include "events.h"
 
 unsigned long long land_status_timestamp;
 struct controller_setpoint_s land_setpoint;
@@ -28,7 +28,7 @@ int land_mode_enter(void)
     float pos_accuracy = vector3f_length(fdata.local_pos.position_accuracy);
 
     if(pos_accuracy > 4.f){
-        pilink_log_and_print("[LAND]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
+        lsh_printf("[LAND]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
         return -1;
     }
 	
@@ -45,7 +45,7 @@ int land_mode_enter(void)
     land_setpoint.vel         = vector3f_init(0,0,0);
     land_setpoint.att.data[2] = fdata.att.eulur.data[2];
 
-    pilink_log_and_print("[POSCTL]set pos sp to:%f %f %f\r\n",land_setpoint.pos.data[0],land_setpoint.pos.data[1],land_setpoint.pos.data[2]);
+    lsh_printf("[POSCTL]set pos sp to:%f %f %f\r\n",land_setpoint.pos.data[0],land_setpoint.pos.data[1],land_setpoint.pos.data[2]);
     
     flightmode_set_controller_mode(&mode);
     flightmode_set_setpoint(&land_setpoint);
@@ -67,7 +67,7 @@ void land_mode_update(float dt)
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[POSCTL]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
     /* generate velocity setpoint in ned frame by manual command */
 

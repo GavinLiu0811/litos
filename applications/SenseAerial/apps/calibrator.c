@@ -57,7 +57,7 @@ int acc_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s acc)
 		calibrator->accel_offset = vector3f_scale(calibrator->acc_samples,1.0f / (float)calibrator->acc_samples_counter);
         calibrator->accel_offset.data[2] += 9.79f;
 
-		pilink_log_and_print("\r\nacc offset:%3.3f,%3.3f,%3.3f\r\n",
+		lsh_printf("\r\nacc offset:%3.3f,%3.3f,%3.3f\r\n",
 		    calibrator->accel_offset.data[0],calibrator->accel_offset.data[1],calibrator->accel_offset.data[2]);
 		
 	    return 1;
@@ -91,7 +91,7 @@ void acc_calib_update(struct calibrator_data_s *calibrator)
     	    calibrator->acc_samples = vector3f_init(0,0,0);
     	    event_send("ACC CAL START",0);
             
-    	    pilink_log_and_print("acc calibration started\r\n");
+    	    lsh_printf("acc calibration started\r\n");
     	    calibrator->calib_status.acc = CALIB_STATUS_DOING;
     	    break;
     	case CALIB_STATUS_DOING:
@@ -99,7 +99,7 @@ void acc_calib_update(struct calibrator_data_s *calibrator)
                 if(acc_calib_apply(calibrator,imu.acc) == 1){
                     event_send("ACC CAL DONE",0);
                     lt_msleep(100);
-                    pilink_log_and_print("acc calibration done\r\n");
+                    lsh_printf("acc calibration done\r\n");
                     calibrator->calib_status.acc = CALIB_STATUS_CALIBED;
                     acc_calib_param_save(calibrator);
                 }
@@ -136,11 +136,11 @@ int gyro_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s gyro
         float gyro_off_length = vector3f_length(calibrator->gyro_offset);
 
         if(gyro_off_length > 0.5f){
-            pilink_log_and_print("[WARNING]gyro offset is to large!\r\n");
-            pilink_log_and_print("offset:%5.3f,%5.3f,%5.3f , length: %f\r\n",
+            lsh_printf("[WARNING]gyro offset is to large!\r\n");
+            lsh_printf("offset:%5.3f,%5.3f,%5.3f , length: %f\r\n",
 		    calibrator->gyro_offset.data[0],calibrator->gyro_offset.data[1],calibrator->gyro_offset.data[2],gyro_off_length);
         }else{
-            pilink_log_and_print("gyro offset:%3.3f,%3.3f,%3.3f\r\n",
+            lsh_printf("gyro offset:%3.3f,%3.3f,%3.3f\r\n",
 		    calibrator->gyro_offset.data[0],calibrator->gyro_offset.data[1],calibrator->gyro_offset.data[2]);
         }
 	
@@ -169,7 +169,7 @@ void gyro_calib_update(struct calibrator_data_s *calibrator)
         case CALIB_STATUS_START:
 		    calibrator->gyro_samples_counter = 0; 	
     	    calibrator->gyro_samples = vector3f_init(0,0,0);
-    	    pilink_log_and_print("gyro calibration started\r\n");
+    	    lsh_printf("gyro calibration started\r\n");
     	    calibrator->calib_status.gyro = CALIB_STATUS_DOING;
     	    break;
     	case CALIB_STATUS_DOING:
@@ -209,13 +209,13 @@ int mag_calib_apply(struct calibrator_data_s *calibrator,struct vector3f_s mag,s
         calibrator->mag_radius = vector3f_minus(calibrator->mag_value_max,calibrator->mag_value_min);
         calibrator->mag_radius = vector3f_scale(calibrator->mag_radius,0.5f);
 
-		pilink_log_and_print("[MCAL] magnetmeter calibration end ...\r\n");
-		pilink_log_and_print("[MCAL] new offset:%-8.3f,  %-8.3f,  %-8.3f\r\n",
+		lsh_printf("[MCAL] magnetmeter calibration end ...\r\n");
+		lsh_printf("[MCAL] new offset:%-8.3f,  %-8.3f,  %-8.3f\r\n",
 		    calibrator->mag_offset.data[0],calibrator->mag_offset.data[1],calibrator->mag_offset.data[2]);
         
-        pilink_log_and_print("[MCAL] new radius:%-8.3f,  %-8.3f,  %-8.3f\r\n",
+        lsh_printf("[MCAL] new radius:%-8.3f,  %-8.3f,  %-8.3f\r\n",
 		    calibrator->mag_radius.data[0],calibrator->mag_radius.data[1],calibrator->mag_radius.data[2]);
-		pilink_log_and_print("please hold the plane on level ...\r\n");
+		lsh_printf("please hold the plane on level ...\r\n");
 	    return 1;
 	}else{
 	    for(i = 0;i < 3;i++){
@@ -267,7 +267,7 @@ void mag_calib_update(struct calibrator_data_s *calibrator)
             calibrator->mag_value_max = vector3f_init(-2000.f,-2000.f,-2000.f);
             calibrator->mag_value_min = vector3f_init(2000.f,2000.f,2000.f);
             
-    	    pilink_log_and_print("mag calibration started, rotate the drone please! \r\n");
+    	    lsh_printf("mag calibration started, rotate the drone please! \r\n");
     	    event_send("MAG CAL START",0);
     	    calibrator->calib_status.mag = CALIB_STATUS_DOING;
     	    break;

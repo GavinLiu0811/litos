@@ -1,5 +1,6 @@
 #include "stimer.h"
 #include "litos.h"
+#include <string.h>
 
 void soft_timer_manager_init(struct soft_timer_manager_s *man)
 {

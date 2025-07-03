@@ -6,25 +6,30 @@
  * Change Logs:
  * Date           Author       Notes
  * 2015-09-09     Gavin Liu    the first version
- * 2015-09-10     Gavin Liu    add tab auto complete function
+ * 2015-09-10     Gavin Liu    add tab auto complete feature
  */
 
 #include "lsh_cmd.h"
 #include "board.h"
 #include "kserver.h"
 #include <stdarg.h>
+#include "hrtimer.h"
 
 #if LSH_ENABLE
 
+extern const lsh_command_s __start_cmdlist;
+extern const lsh_command_s __stop_cmdlist;
+
 int lsh_help(int argc, char* argv[])
 {
-    syscall* index;
+    lsh_command_s* index;
     lsh_printf("LSH V0.3\r\n");
     lsh_printf("A lightweight shell!\r\n");
 
     lsh_printf("\r\nbuiltin commands:\r\n");
-    for (index = cmd_list_begin; index < cmd_list_end; index++)
+    for (index = &__start_cmdlist; index < &__stop_cmdlist; index++){
         lsh_printf("%s\r\n", index->name);
+    }
 
     return 0;
 }
@@ -32,6 +37,13 @@ int lsh_help(int argc, char* argv[])
 int lsh_hello(int argc, char* argv[])
 {
     lsh_printf("\r\nhello lsh!\r\n\r\n");
+    return 0;
+}
+
+int lsh_date(int argc, char* argv[])
+{
+    struct dateval date = hrtimer_get_date();
+    lsh_printf("%4d-%02d-%02d %02d:%02d:%02d\r\n", date.year, date.month, date.day, date.hour, date.min, date.sec);
     return 0;
 }
 
@@ -51,23 +63,37 @@ int list_device(int argc, char* argv[])
 
     infoArraySize = device_num * sizeof(struct lt_dev_info_s);
 
-    info = (struct lt_dev_info_s*)pvPortMalloc(infoArraySize);
+    info = (struct lt_dev_info_s *)lt_malloc(infoArraySize);
 
     if (info != NULL) {
         device_num = lt_dev_get_info(info, device_num);
         lsh_printf("----------------------------------------------------------\r\n");
+        lt_msleep(10);
         lsh_printf("name                flag        open flag       reference \r\n");
+        lt_msleep(10);
         lsh_printf("----------------------------------------------------------\r\n");
-
+        lt_msleep(10);
+        
         for (i = 0; i < device_num; i++) {
             lsh_printf("%-18s  0x%08x  0x%08x         %2d\r\n", \
                 info[i].name,info[i].flag,info[i].open_flag,info[i].ref_count);
+            lt_msleep(10);
         }
 
         lsh_printf("----------------------------------------------------------\r\n");
 
         vPortFree(info);
     }
+}
+
+void board_reboot(void);
+
+int reboot(int argc, char* argv[])
+{
+    lsh_printf("System will reboot in 3 seconds\r\n");
+    lt_msleep(3000);
+    board_reboot();
+    return 0;
 }
 
 #include "task.h"
@@ -85,12 +111,12 @@ int list_thread(int argc, char* argv[])
 
     char* status_string[eInvalid + 1];
 
-    status_string[eRunning] = "Runing";
-    status_string[eReady] = "Ready";
-    status_string[eBlocked] = "Blocked";
+    status_string[eRunning]   = "Runing";
+    status_string[eReady]     = "Ready";
+    status_string[eBlocked]   = "Blocked";
     status_string[eSuspended] = "Suspended";
-    status_string[eDeleted] = "Deleted";
-    status_string[eInvalid] = "Invalid";
+    status_string[eDeleted]   = "Deleted";
+    status_string[eInvalid]   = "Invalid";
 
     task_num = uxTaskGetNumberOfTasks();
 
@@ -102,12 +128,25 @@ int list_thread(int argc, char* argv[])
         task_num = uxTaskGetSystemState(task_status_array, task_num, &total_run_time);
         memory_lost = xPortGetFreeHeapSize();
 
+        struct timeval now  = hrtimer_get_time();
+        struct dateval date = hrtimer_time_to_date(now);
+        unsigned int offset = hrtimer_get_sec_offset();
+
         lsh_printf("--------------------------------------------------------------------------\r\n");
-        lsh_printf("system info: boot time: %5ds memory: %6d byte used, %6d bytes free\r\n", total_run_time / 1000000,
+        lt_msleep(10);
+        lsh_printf("-----------------------     %4d-%02d-%02d %02d:%02d:%02d     ----------------------\r\n", date.year, date.month, date.day, date.hour, date.min, date.sec);
+        lt_msleep(10);
+        lsh_printf("--------------------------------------------------------------------------\r\n");
+        lt_msleep(10);
+        lsh_printf("system info: boot time: %6ds memory: %6d byte used, %6d bytes free\r\n", (now.tv_sec - offset),
             configTOTAL_HEAP_SIZE - memory_lost, memory_lost);
+        lt_msleep(10);
         lsh_printf("--------------------------------------------------------------------------\r\n");
+        lt_msleep(10);
         lsh_printf(" id name                priority   state        stack remain    cpu usage \r\n");
+        lt_msleep(10);
         lsh_printf("--------------------------------------------------------------------------\r\n");
+        lt_msleep(10);
 
         total_run_time /= 1000;
         if (total_run_time < 1) {
@@ -123,6 +162,7 @@ int list_thread(int argc, char* argv[])
                 task_status_array[i].usStackHighWaterMark,
                 (task_status_array[i].ulRunTimeCounter / total_run_time) / 10,
                 (task_status_array[i].ulRunTimeCounter / total_run_time) % 10);
+                lt_msleep(10);
         }
 
         lsh_printf("--------------------------------------------------------------------------\r\n");
@@ -138,86 +178,12 @@ int list_thread(int argc, char* argv[])
     return 0;
 }
 
-#include "stm32f4xx.h"
-
-int reboot(int argc, char* argv[])
-{
-    lsh_printf("System will reboot in 3 seconds\r\n");
-    lt_msleep(3000);
-    NVIC_SystemReset();
-    return 0;
-}
-
-#include "uorb.h"
-
-int orbtopic(int argc, char* argv[])
-{
-    struct orb_topic_s topic_info;
-    int i;
-    int ret;
-
-    if(argc == 2){
-        if(strcmp(argv[1],"list") == 0){
-            i = 0;
-
-            lsh_printf("orb topics :\r\n");
-            lsh_printf("name                    data size    subscribers    updated time\r\n");
-            while(1){
-                i++;
-                ret = orb_get_topic_info(i,&topic_info,sizeof(struct orb_topic_s));
-                if(ret < 1){
-                    break;
-                }else{
-                    lsh_printf("%-20s    %4d           %3d             %6d\r\n",topic_info.name,
-                                                             topic_info.size,
-                                                             topic_info.subscriber_num,
-                                                             topic_info.updated_num);
-                }
-            }
-        } 
-    }
-
-    return 0;
-}
-
-#include "attitude_estimator.h"
-#include "gps.h"
-#include "imu.h"
-#include "position_estimator.h"
-
-int mavlink_main(int argc, char* argv[]);
-int monitor_main(int argc, char* argv[]);
-
-int baro_main(int argc, char* argv[]);
-int actuator_main(int argc, char* argv[]);
-int manual_main(int argc, char* argv[]);
-int param_main(int argc, char* argv[]);
-int calibrator_main(int argc, char* argv[]);
-int system_main(int argc, char *argv[]);
-
-syscall default_cmd_list[] = {
-    { "help", lsh_help },
-    { "hello", lsh_hello },
-    { "imu", imu_main },
-    { "baro", baro_main },
-
-    { "monitor", monitor_main },
-    { "ps", list_thread },
-    { "att_est", att_est_main },
-    { "actuator", actuator_main },
-    { "reboot", reboot },
-    { "manual", manual_main },
-    { "param", param_main },
-    { "calibrator", calibrator_main },
-    { "gps", gps_main },
-    { "pos", pos_est_main },
-    { "dev", list_device},
-    { "orb", orbtopic},
-	{ "system", system_main},
-};
-
-syscall* cmd_list_begin = &default_cmd_list[0];
-syscall* cmd_list_end = &default_cmd_list[sizeof(default_cmd_list) / sizeof(syscall)];
+LSH_REGISTER_CMD("help", lsh_help);
+LSH_REGISTER_CMD("hello", lsh_hello);
+LSH_REGISTER_CMD("date", lsh_date);
+LSH_REGISTER_CMD("ps", list_thread);
+LSH_REGISTER_CMD("reboot", reboot);
+LSH_REGISTER_CMD("dev", list_device);
 
 mutex_t lsh_mutex;
 lsh default_shell;
@@ -242,24 +208,26 @@ void lt_lsh_set_console(lsh* _shell, char* device)
     }
 }
 
-#include "stm32f4xx.h"
-#include "stm32f4xx_ll_bus.h"
-#include "stm32f4xx_ll_gpio.h"
-
 void lt_lsh_main(void* parameter)
 {
     char buffer[128];
     int ret;
     int i;
 
-    lsh_init(&default_shell);
+    lsh_init(&default_shell, &__start_cmdlist, &__stop_cmdlist);
     lt_lsh_set_console(&default_shell, SHELL_DEVICE);
-    if (default_shell.console_fd > -1) {
+    if (default_shell.console_fd < 0) {
+        /* console device not not found */
+
+        while(1){
+            lt_sleep(10);
+        }
+    } else {
         default_shell.kprintf("\r\n");
         default_shell.kprintf("\r\n");
 
         default_shell.kprintf("**************************\r\n");
-        default_shell.kprintf("**   SenseAerial-001    **\r\n");
+        default_shell.kprintf("**   Riding Camera v2   **\r\n");
         default_shell.kprintf("**************************\r\n");
         default_shell.kprintf("**      SenseTime       **\r\n");
         default_shell.kprintf("**************************\r\n");
@@ -280,13 +248,11 @@ void lt_lsh_main(void* parameter)
     lt_dev_close(default_shell.console_fd);
 }
 
-void lsh_puts(char* str, unsigned int len)
+void lsh_put_string_to_console(lsh* _shell, char* str, unsigned int len)
 {
-    if (default_shell.console_fd > -1){
-        lt_dev_write(default_shell.console_fd, str, len, 0);
-    }
+    if (_shell->console_fd > -1)
+        lt_dev_write(_shell->console_fd, str, len, 0);
 }
-
 
 void lsh_printf(const char* fmt, ...)
 {
@@ -302,7 +268,7 @@ void lsh_printf(const char* fmt, ...)
 
     if (length > 255)
         length = 255;
-    lsh_puts(buf, length);
+    lsh_put_string_to_console(&default_shell, buf, length);
 }
 
 #endif

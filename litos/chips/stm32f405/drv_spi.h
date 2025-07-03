@@ -26,6 +26,6 @@ struct stm32f4xx_spi_adapter_s{
 	uint32_t                    max_speed;
 };
 
-int stm32f4xx_spi_register(int bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data);
+int32_t stm32f4xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data);
 
 #endif

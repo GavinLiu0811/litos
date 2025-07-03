@@ -21,9 +21,7 @@ src_files=(
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_serial.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_spi.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_flashio.c \
-    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_rgb_led.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_gpio.c \
-    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_trigger.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/hrtimer.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/boards/${LITOS_BOARD}/board.c \
 	${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32F4xx/Source/Templates/gcc/startup_stm32f405xx.s

@@ -34,12 +34,12 @@ int auto_mode_enter(void)
     float pos_accuracy = vector3f_length(fdata.local_pos.position_accuracy);
 
     if(pos_accuracy > 4.f){
-        pilink_log_and_print("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
+        lsh_printf("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
         return -1;
     }
 
     if(vector3f_length(fdata.local_pos.vel) > 2.f){
-        pilink_log_and_print("[POSCTL]velocity is unvalid now\r\n");
+        lsh_printf("[POSCTL]velocity is unvalid now\r\n");
         return -1;
     }
 
@@ -62,7 +62,7 @@ int auto_mode_enter(void)
 
     auto_expect_setpoint = auto_actual_setpoint;
 
-    pilink_log_and_print("[AUTO]set pos sp to:%f %f %f\r\n",auto_expect_setpoint.pos.data[0],auto_expect_setpoint.pos.data[1],auto_expect_setpoint.pos.data[2]);
+    lsh_printf("[AUTO]set pos sp to:%f %f %f\r\n",auto_expect_setpoint.pos.data[0],auto_expect_setpoint.pos.data[1],auto_expect_setpoint.pos.data[2]);
 
     flightmode_set_controller_mode(&mode);
     flightmode_set_setpoint(&auto_actual_setpoint);
@@ -89,7 +89,7 @@ void auto_mode_update(float dt)
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[AUTO]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[AUTO]vel unvalid, switch to STOP mode\r\n");
     }
 
     /* update expect sp when ex sp updated */
@@ -98,10 +98,10 @@ void auto_mode_update(float dt)
         auto_expect_setpoint.pos         = vector3f_from_array(fdata.ex_pos_sp.pos);
         struct vector3f_s eulur_sp       = Q_to_eulur( Q_init( fdata.ex_pos_sp.qatt[0], fdata.ex_pos_sp.qatt[1], fdata.ex_pos_sp.qatt[2], fdata.ex_pos_sp.qatt[3]));
         auto_expect_setpoint.att.data[2] = eulur_sp.data[2];
-        pilink_log_and_print("[AUTO]set pos sp to:%f %f %f yaw is %7.2f\r\n", \
+        lsh_printf("[AUTO]set pos sp to:%f %f %f yaw is %7.2f\r\n", \
 		    auto_expect_setpoint.pos.data[0],auto_expect_setpoint.pos.data[1],auto_expect_setpoint.pos.data[2],eulur_sp.data[2]);
 
-		//pilink_log_and_print("[AUTO]set pos sp to:%7.4f %7.4f %7.4f %7.4f\r\n", fdata.ex_pos_sp.qatt[0], fdata.ex_pos_sp.qatt[1], fdata.ex_pos_sp.qatt[2], fdata.ex_pos_sp.qatt[3]);
+		//lsh_printf("[AUTO]set pos sp to:%7.4f %7.4f %7.4f %7.4f\r\n", fdata.ex_pos_sp.qatt[0], fdata.ex_pos_sp.qatt[1], fdata.ex_pos_sp.qatt[2], fdata.ex_pos_sp.qatt[3]);
     }
 
     /* rotate yaw first, set position setpoint after yaw is ok */
@@ -109,7 +109,7 @@ void auto_mode_update(float dt)
 		if( vector3f_get_distance(auto_expect_setpoint.pos, fdata.local_pos.pos) < 1.0f ){
         	auto_actual_setpoint = auto_expect_setpoint;
 		}else{
-			pilink_log_and_print("[AUTO]pos sp is too far\r\n");
+			lsh_printf("[AUTO]pos sp is too far\r\n");
 		}
     }else{
         auto_actual_setpoint.att.data[2] = auto_expect_setpoint.att.data[2];

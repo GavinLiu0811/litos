@@ -1,3 +1,3 @@
 export LITOS_APP=SenseAerial
-export LITOS_CHIP=stm32f407
-export LITOS_BOARD=Tboard
+export LITOS_CHIP=stm32f405
+export LITOS_BOARD=SenseAerial02

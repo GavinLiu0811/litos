@@ -35,7 +35,7 @@ struct led_player_s{
 };
 
 
-void led_player_init(struct led_player_s *player,struct led_status_s *queue,  int length)
+void led_player_init(struct led_player_s *player, struct led_status_s *queue,  int length)
 {
     player->queue = queue;
     player->queue_length = length;
@@ -119,7 +119,7 @@ void monitor_thread(void *argv)
     if(rgbled_fd < 0){
         lsh_printf("[MONITOR]can't open led(%d)\r\n",rgbled_fd);
     }else{
-        led_player_init(&rgbled_player,&led_queue_normal,sizeof(led_queue_normal) / sizeof(led_queue_normal[0]));
+        led_player_init(&rgbled_player, led_queue_normal, sizeof(led_queue_normal) / sizeof(led_queue_normal[0]));
     }
     
     while(1){

@@ -245,7 +245,7 @@ static int32_t serial_write(struct lt_dev_s *dev, const void *buffer, int32_t bu
 	return ret;
 }
 
-static int32_t serial_ioctl(struct lt_dev_s *dev,uint8_t cmd,void *arg)
+static int32_t serial_ioctl(struct lt_dev_s *dev,uint32_t cmd,void *arg)
 {
 	struct lt_serial_s *serial = (struct lt_serial_s *)dev;
 	struct lt_serial_cfg_s *cfg;

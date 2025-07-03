@@ -5,6 +5,7 @@
 #include "manual.h"
 #include "system.h"
 #include "board.h"
+#include <string.h>
 
 int altitude_mode_init(void)
 {
@@ -22,7 +23,7 @@ int altitude_mode_enter(void)
     flightmode_get_data(&fdata);
 
     if(fdata.local_pos.position_accuracy.data[2] > 2.f){
-        pilink_log_and_print("[ALTHOLD]Rejected! altitude is unvalid\r\n");
+        lsh_printf("[ALTHOLD]Rejected! altitude is unvalid\r\n");
         return -1;
     }
 
@@ -64,7 +65,7 @@ void altitude_mode_update(float dt)
 
     if(fdata.local_pos.position_accuracy.data[2] > 2.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[ALTHOLD]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[ALTHOLD]vel unvalid, switch to STOP mode\r\n");
     }
     
     setpoint.att = vector3f_init(fdata.manual.channel[0] * MANUAL_ATT_MAX,fdata.manual.channel[1] * MANUAL_ATT_MAX,0);

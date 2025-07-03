@@ -2,9 +2,9 @@
 
 static struct lt_spi_adapter_s *spi_adapter_list[SPI_ADAPTER_NUM_MAX];
 
-int spi_init(void)
+int32_t spi_init(void)
 {
-	int i;
+	int32_t i;
 
     
     lt_enter_critical();
@@ -16,9 +16,9 @@ int spi_init(void)
 	return 0;
 }
 
-int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port)
+int32_t spi_adapter_register(struct lt_spi_adapter_s *adpt,int32_t port)
 {
-	int ret = -1;
+	int32_t ret = -1;
 
 	lt_enter_critical();
 	if(spi_adapter_list[port] == 0){
@@ -33,7 +33,7 @@ int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port)
 	return ret;
 }
 
-int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags)
+int32_t spi_device_register(struct lt_spi_dev_s *spi_dev,char *name, uint16_t flags)
 {
 	if(spi_dev == NULL){
 		return -1;
@@ -53,9 +53,9 @@ void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_han
     }
 }
 
-int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
+int32_t spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 {
-	int transferd = 0;
+	int32_t transferd = 0;
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
 	struct lt_spi_adapter_s *adpt = NULL;
 	
@@ -133,7 +133,7 @@ lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 	return LT_ERR;
 }
 
-int spi_write_then_read(struct lt_dev_s *dev,
+int32_t spi_write_then_read(struct lt_dev_s *dev,
 		void *txbuf, unsigned n_tx,
 		void *rxbuf, unsigned n_rx)
 {
@@ -155,7 +155,7 @@ int spi_write_then_read(struct lt_dev_s *dev,
 	return spi_transfer(dev,&msg);
 }
 
-int spi_write_then_write(struct lt_dev_s *dev,
+int32_t spi_write_then_write(struct lt_dev_s *dev,
 		void *txbuf1, unsigned n_tx1,
 		void *txbuf2, unsigned n_tx2)
 {
@@ -177,7 +177,7 @@ int spi_write_then_write(struct lt_dev_s *dev,
 	return spi_transfer(dev,&msg);
 }
 
-int spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
+int32_t spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
 {
 	struct lt_spi_msg_s msg;
 	msg.cs_take      = 1;
@@ -189,7 +189,7 @@ int spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
 	return spi_transfer(dev,&msg);
 }
 
-int spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx)
+int32_t spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx)
 {
 	struct lt_spi_msg_s msg;
 	msg.cs_take      = 1;

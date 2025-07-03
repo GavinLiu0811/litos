@@ -106,7 +106,6 @@ void event_init(void)
 
 void event_send(char *name,int param)
 {
-    pilink_log_and_print("[NEW EVENT]name: %s param: %d\r\n",name,param);
     event_group_send(&event_group,name,param);
 }
 

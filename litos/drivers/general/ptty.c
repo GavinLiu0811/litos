@@ -1,7 +1,7 @@
 #include "ptty.h"
 
 
-int ptty_init(struct lt_dev_s *dev)
+int32_t ptty_init(struct lt_dev_s *dev)
 {
     struct ptty_device_s *ptty = (struct ptty_device_s *)dev;
 
@@ -29,7 +29,7 @@ int ptty_init(struct lt_dev_s *dev)
     return 0;
 }
 
-int ptty_open(struct lt_dev_s *dev, uint16_t oflag)
+int32_t ptty_open(struct lt_dev_s *dev, uint16_t oflag)
 {
 
     return 0;
@@ -55,7 +55,7 @@ int32_t  ptty_write(struct lt_dev_s *dev, const void *buffer, int32_t size,int32
     return ret;
 }
 
-int ptty_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
+int32_t ptty_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
     int ret;
     struct ptty_device_s *ptty = (struct ptty_device_s *)dev;

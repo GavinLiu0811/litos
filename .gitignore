@@ -1,9 +1,6 @@
 # mdk config file
-*.insta360
-*.scvd
-*.uvguix.*
 *.DS_Store
-*.iex
+.vscode
 
 # Prerequisites
 *.d

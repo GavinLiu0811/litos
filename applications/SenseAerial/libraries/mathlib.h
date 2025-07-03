@@ -19,9 +19,6 @@
 #define M_PI_F		(float)(M_PI)
 #endif
 
-
-
-
 static inline float complementary_filter(float input1,float input2,float filter)
 {
 	return ((input1 * filter) + (input2 * (1.0f - filter)));
@@ -72,7 +69,6 @@ static inline float length3f(float a, float b, float c)
 {
 	return sqrtf(sq(a)+sq(b)+sq(c));
 }
-
 
 static inline float included_angle(float x1,float y1,float x2,float y2)
 {

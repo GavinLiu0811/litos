@@ -7,6 +7,8 @@
 #include "board.h"
 #include "vector.h"
 #include "app_pilink.h"
+#include "events.h"
+#include <string.h>
 
 enum velctl_mode_e{
     VEL_MODE_MANUAL = 0,
@@ -31,12 +33,12 @@ int velctl_mode_enter(void)
     flightmode_get_data(&fdata);
 
     if(vector3f_length(fdata.local_pos.position_accuracy) > 3.f){
-        pilink_log_and_print("[VELCTL]Rejected! position is unvalid\r\n");
+        lsh_printf("[VELCTL]Rejected! position is unvalid\r\n");
         return -1;
     }
 
     if(vector3f_length(fdata.local_pos.vel) > 2.f){
-        pilink_log_and_print("velocity is unvalid now\r\n");
+        lsh_printf("velocity is unvalid now\r\n");
         return -1;
     }
 
@@ -89,16 +91,16 @@ void velctl_mode_update(float dt)
 
     if(vector3f_length(fdata.local_pos.position_accuracy) > 3.f){
         flightmode_set("STOP");
-        pilink_log_and_print("[VELCTL]vel unvalid, switch to STOP mode\r\n");
+        lsh_printf("[VELCTL]vel unvalid, switch to STOP mode\r\n");
     }
 
     if(event_recv("SwitchC",&eparam) != 0){
         if(eparam == MANUAL_SWITCH_POS_ON){
             velctl_sp_mode = VEL_MODE_AUTO;
-            pilink_log_and_print("vel mode switched to AUTO\r\n");
+            lsh_printf("vel mode switched to AUTO\r\n");
         }else{
             velctl_sp_mode = VEL_MODE_MANUAL;
-            pilink_log_and_print("vel mode switched to MANUAL\r\n");
+            lsh_printf("vel mode switched to MANUAL\r\n");
         }
         event_delete("SwitchC");
     }

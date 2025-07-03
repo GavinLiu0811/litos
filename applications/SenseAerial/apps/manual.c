@@ -8,6 +8,7 @@
 #include "board.h"
 #include "events.h"
 #include "app_pilink.h"
+#include "mathlib.h"
 
 typedef enum{
 	SBUS_PARSER_STATUS_HEAD = 0,
@@ -105,7 +106,7 @@ void manual_thread(void *argv)
     sbus_fd = lt_dev_open(SBUS_DEVICE,O_RDONLY | LT_DEVICE_FLAG_INT_RX);
     
     if(sbus_fd > -1){
-        pilink_log_and_print("sbus start\r\n");
+        lsh_printf("sbus start\r\n");
         
         cfg.buad_rate = 100000;
         cfg.data_bits = DATA_BITS_8;
@@ -117,7 +118,7 @@ void manual_thread(void *argv)
         manual_topic = orb_advertise("manual",sizeof(struct manual_cmd_s));
         sbus_parser_init(&sbus_parser);
     }else{
-        pilink_log_and_print("[SBUS]Can't open device\r\n");
+        lsh_printf("[SBUS]Can't open device\r\n");
     }
 
     for(j = 0; j < MANUAL_CHANNEL_NUM; j++){
@@ -178,7 +179,7 @@ void manual_thread(void *argv)
                                 manual.switchs_last_status[j] = manual.switchs[j];
                             }
                             manual.signal_valid = true;
-                            pilink_log_and_print("manual signal comfirmed\r\n");
+                            lsh_printf("manual signal comfirmed\r\n");
                         }
                     }
 
@@ -208,7 +209,7 @@ void manual_thread(void *argv)
         if(manual_lost_timer > 2.f){
             if(manual.signal_valid){
                 manual.signal_valid = false;
-                pilink_log_and_print("manual signal lost\r\n");
+                lsh_printf("manual signal lost\r\n");
             }
         }
 

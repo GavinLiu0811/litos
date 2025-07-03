@@ -77,6 +77,12 @@ void SystemClock_Config(void)
   LL_SetSystemCoreClock(168000000);
 }
 
+void board_reboot(void)
+{
+  NVIC_SystemReset();
+}
+
+
 void cpu_initialize(void)
 {
     NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4);
@@ -136,9 +142,7 @@ struct stm32f4xx_dma_data_s  stm32f4xx_uart6_dma_rx = STM32F4XX_UART6_RX_DMA21;
 
 int32_t  stm32f4xx_pwm_register(void);
 int32_t  flash_dev_register(void);
-int32_t  stm32f4xx_rgbled_register(void);
 int      stm32f4xx_gpio_register(void);
-int      stm32f4xx_trigger_register(void);
 int32_t  lm75bd_register(void);
 int32_t  veml6040_register(void);
 
@@ -176,9 +180,5 @@ void board_initialize(void)
     stm32f4xx_i2c_register(0,&stm32f4xx_i2c_bus1, &stm32f4xx_i2c1);
 
     flash_dev_register();
-    stm32f4xx_rgbled_register();
     stm32f4xx_gpio_register();
-    stm32f4xx_trigger_register();
-    lm75bd_register();
-    veml6040_register();
 }

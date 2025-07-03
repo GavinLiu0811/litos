@@ -40,14 +40,14 @@ void mag_thread(void *argv)
     for(i = 0; i < sizeof(mag_list) / sizeof(struct mag_device_s); i++){
         _mag_fd = lt_dev_open(mag_list[i].name,O_RDONLY);
         if(_mag_fd > -1){
-            pilink_log_and_print("mag device [%s] found\r\n",mag_list[i].name);
+            lsh_printf("mag device [%s] found\r\n",mag_list[i].name);
             mag_rotation = mag_list[i].rotation;
             break;
         }
     }
     
     if(_mag_fd < 0){
-        pilink_log_and_print("can't found any mag device\r\n");
+        lsh_printf("can't found any mag device\r\n");
     }
     
     

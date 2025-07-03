@@ -22,7 +22,7 @@ void param_init(void)
     
     param_flash_dev = lt_dev_open("flash",O_RDWR);
     if(param_flash_dev < 0){
-        pilink_log_and_print("[PARAM]Can't open flash device\r\n");
+        lsh_printf("[PARAM]Can't open flash device\r\n");
     }
 }
 

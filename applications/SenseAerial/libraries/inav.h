@@ -4,11 +4,10 @@
 #include "geo.h"
 #include "lpfilter.h"
 #include "quaternion.h"
-
-
+#include "lsh_cmd.h"
 #include "app_pilink.h"
 
-#define INAV_DEBUG(s,...)	{pilink_log_and_print(s,## __VA_ARGS__);}
+#define INAV_DEBUG(s,...)	{lsh_printf(s,## __VA_ARGS__);}
 
 
 #define INAV_EST_BUF_SIZE      200

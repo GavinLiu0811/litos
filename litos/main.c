@@ -1,6 +1,7 @@
 #include "litos.h"
 #include "uorb.h"
 #include "lsh_cmd.h"
+#include "hrtimer.h"
 
 void cpu_initialize(void);
 void board_initialize(void);

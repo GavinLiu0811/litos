@@ -80,7 +80,7 @@ void att_est_thread(void *argv)
             orb_publish(att_topic, &att, sizeof(att));
             
         }else{
-            pilink_log_and_print("[ATT EST]imu data lost\r\n");
+            lsh_printf("[ATT EST]imu data lost\r\n");
         }
     }
 }

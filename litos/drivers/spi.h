@@ -42,65 +42,65 @@ extern "C" {
 #define LT_SPI_READY    (1<<7)                             /* Slave pulls low to pause */
 
 typedef void (*cs_init_t)(void) ;
-typedef void (*cs_handle_t)(int) ;
+typedef void (*cs_handle_t)(int32_t) ;
 
 /**
  * SPI configuration structure
  */
 struct lt_spi_cfg_s{
-	int speed;
-	int mode;
-	int width;
+	int32_t speed;
+	int32_t mode;
+	int32_t width;
 };
 
 /**
  * SPI message
  */
 struct lt_spi_msg_s{
-	unsigned char *send_buffer;
-	unsigned char *recv_buffer;
-	unsigned int   length;
-	unsigned       cs_take:1;
-	unsigned       cs_release:1;
+	uint8_t *send_buffer;
+	uint8_t *recv_buffer;
+	uint32_t   length;
+	uint8_t       cs_take:1;
+	uint8_t       cs_release:1;
 };
 
 struct lt_spi_dev_s{
-	struct lt_dev_s dev;
-	int  port;
-    int  cs_id;
+	struct lt_dev_s     dev;
+	uint32_t            port;
+    uint32_t            cs_id;
 	struct lt_spi_cfg_s cfg;
-	void *user_data;
+	void                *user_data;
 };
 
 struct lt_spi_adapter_s{
-	int  (*init)(struct lt_spi_adapter_s *adpt);
-	void (*configure)(struct lt_spi_adapter_s *adpt,struct lt_spi_cfg_s *cfg);
-	int  (*transfer)(struct lt_spi_adapter_s *adpt,struct lt_spi_msg_s *msg);
+	int32_t  (*init)(struct lt_spi_adapter_s *adpt);
+	void     (*configure)(struct lt_spi_adapter_s *adpt,struct lt_spi_cfg_s *cfg);
+	int32_t  (*transfer)(struct lt_spi_adapter_s *adpt,struct lt_spi_msg_s *msg);
     cs_init_t   cs_init;
 	cs_handle_t cs_take;
 	cs_handle_t cs_release;
 	struct lt_spi_dev_s *owner;
 	void *user_data;
-	int   max_speed;
+	int32_t   max_speed;
 	mutex_t lock;
 };
 
 /*  for spi adapter drivers */
-int  spi_init(void);
-int  spi_adapter_register(struct lt_spi_adapter_s *adpt,int port);
+int32_t  spi_init(void);
+int32_t  spi_adapter_register(struct lt_spi_adapter_s *adpt,int32_t port);
 void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_handle_t take, cs_handle_t release);
 
 /*  for spi slave address drivers */
-int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags);
-int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg);
+int32_t spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags);
+int32_t spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg);
 lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg);
 
-int spi_write_then_read(struct lt_dev_s *dev,void *txbuf, unsigned n_tx,
+int32_t spi_write_then_read(struct lt_dev_s *dev,void *txbuf, unsigned n_tx,
 		void *rxbuf, unsigned n_rx);
-int spi_write_then_write(struct lt_dev_s *dev,void *txbuf1, unsigned n_tx1,
+int32_t spi_write_then_write(struct lt_dev_s *dev,void *txbuf1, unsigned n_tx1,
 		void *txbuf2, unsigned n_tx2);
-int spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx);
-int spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx);
+int32_t spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx);
+int32_t spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <device_types.h>
 #include "litos.h"
+#include "lsh_cmd.h"
 
 #define QMC5883_I2C_ADDRESS     0x0D
 #define QMC5883_DATA_X_LSB_REG	0x00
@@ -74,7 +75,7 @@ int32_t qmc5883_read(struct lt_dev_s *dev, void *buffer, int32_t size,int32_t po
 		return -1;
 	}
 
-	if(lt_i2c_read_from_addr(dev,QMC5883_DATA_X_LSB_REG,&buf,6) > 0){
+	if(lt_i2c_read_from_addr(dev,QMC5883_DATA_X_LSB_REG,buf,6) > 0){
 		temp = ((int16_t)buf[1] << 8) | buf[0];
 		report->data[0] = (float)temp * 0.12207f;
 		temp = ((int16_t)buf[3] << 8) | buf[2];
@@ -93,7 +94,7 @@ int32_t qmc5883_write(struct lt_dev_s *dev, const void *buffer, int32_t size,int
 	return size;
 }
 
-int32_t qmc5883_ioctl(struct lt_dev_s *dev, uint8_t cmd, void *args)
+int32_t qmc5883_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *args)
 {
 	return 0;
 }

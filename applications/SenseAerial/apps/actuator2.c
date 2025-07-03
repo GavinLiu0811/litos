@@ -107,9 +107,9 @@ void actuator_thread(void *argv)
     pwm_fd = lt_dev_open("pwm",O_WRONLY);
     
     if(pwm_fd > 0){
-        pilink_log_and_print("actuator start\r\n");
+        lsh_printf("actuator start\r\n");
     }else{
-        pilink_log_and_print("Can't open pwm device\r\n");
+        lsh_printf("Can't open pwm device\r\n");
     }
 
     int standby_counter = 0;
@@ -195,7 +195,7 @@ int actuator_main(int argc,char *argv[])
     float value;
 
     if(strcmp(argv[1],(char *)"start") == 0){
-        pilink_log_and_print("starting actuator\r\n");
+        lsh_printf("starting actuator\r\n");
         actuator_start();
         cmd_handled = true;
     }
@@ -208,8 +208,8 @@ int actuator_main(int argc,char *argv[])
                 }
                 actuator_test_pwm_value.duty_cycle[4] = 0.4f;
                 actuator_test_pwm_value.duty_cycle[5] = 0.4f;
-                pilink_log_and_print("[ACTUATOR] set mode to TEST mode\r\n");
-                pilink_log_and_print("[ACTUATOR] [WARNING] all motor is ARMED now!\r\n");
+                lsh_printf("[ACTUATOR] set mode to TEST mode\r\n");
+                lsh_printf("[ACTUATOR] [WARNING] all motor is ARMED now!\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_TEST;
                 cmd_handled = true;
             }
@@ -221,14 +221,14 @@ int actuator_main(int argc,char *argv[])
                 actuator_test_pwm_value.duty_cycle[4] = 0.4f;
                 actuator_test_pwm_value.duty_cycle[5] = 0.4f;
 
-                pilink_log_and_print("[ACTUATOR] set mode to NORMAL mode\r\n");
+                lsh_printf("[ACTUATOR] set mode to NORMAL mode\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_NORMAL;
                 cmd_handled = true;
             }
 
             if(strcmp(argv[2],(char *)"standby") == 0){
 
-                pilink_log_and_print("[ACTUATOR] set mode to STANDBY mode\r\n");
+                lsh_printf("[ACTUATOR] set mode to STANDBY mode\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_STANDBY;
                 cmd_handled = true;
             }
@@ -242,14 +242,14 @@ int actuator_main(int argc,char *argv[])
 
             if((channel > -1 && channel < PWM_OUTPUT_CHANNEL_NUM ) && (value >= 0.f && value <= 1.f)){
                 actuator_test_pwm_value.duty_cycle[channel] = value;
-                pilink_log_and_print("[ACTUATOR] set value of pwm channel %d to %f \r\n",channel,value);
+                lsh_printf("[ACTUATOR] set value of pwm channel %d to %f \r\n",channel,value);
                 cmd_handled = true;
             }
         }
     }
 
     if(!cmd_handled){  
-        pilink_log_and_print("\r\nwrong arg\r\n");
+        lsh_printf("\r\nwrong arg\r\n");
     }
     return 0;
 }

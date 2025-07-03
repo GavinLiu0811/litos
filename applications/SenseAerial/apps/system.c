@@ -78,13 +78,13 @@ void system_handle_manual(void)
             if(eparam == MANUAL_SWITCH_POS_ON){
                 if(system_status.armed == false){
                     system_status.armed = true;
-                    pilink_log_and_print("[SYS]Armed\r\n");
+                    lsh_printf("[SYS]Armed\r\n");
                     flightmode_set("STOP");
                 }
             }else{
                 if(system_status.armed == true){
                     system_status.armed = false;
-                    pilink_log_and_print("[SYS]Disarmed by kill switch\r\n");
+                    lsh_printf("[SYS]Disarmed by kill switch\r\n");
                 }
             }
         }
@@ -134,7 +134,7 @@ void system_handle_command(void)
         case PILINK_COMMAND_ARM:
             if(system_status.armed == false){
                 system_status.armed = true;
-                pilink_log_and_print("[SYS]Armed\r\n");
+                lsh_printf("[SYS]Armed\r\n");
                 flightmode_set("STOP");
             }
             break;
@@ -142,7 +142,7 @@ void system_handle_command(void)
         case PILINK_COMMAND_DISARM:
             if(system_status.armed == true){
                 system_status.armed = false;
-                pilink_log_and_print("[SYS]Disarmed by pilink\r\n");
+                lsh_printf("[SYS]Disarmed by pilink\r\n");
                 flightmode_set("STOP");
             }
             break;
