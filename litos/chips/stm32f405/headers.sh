@@ -6,6 +6,7 @@ export CHIP_INCLUDES="\
  -I${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Core_A/Include\
  -I${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/boards/${LITOS_BOARD}\
  -I${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/inc\
+ -I${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/os_port\
  -I${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}"
 
 export CHIP_DEFINES="-DUSE_FULL_LL_DRIVER\

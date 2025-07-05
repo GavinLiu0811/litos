@@ -2,7 +2,7 @@
 
 
 src_files=(
-    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32F4xx/Source/Templates/system_stm32f4xx.c \
+    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/os_port/port.c 
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/src/stm32f4xx_ll_adc.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/src/stm32f4xx_ll_pwr.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/src/stm32f4xx_ll_gpio.c \
@@ -24,7 +24,9 @@ src_files=(
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_gpio.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/hrtimer.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/boards/${LITOS_BOARD}/board.c \
-	${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32F4xx/Source/Templates/gcc/startup_stm32f405xx.s
+    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32F4xx/Source/Templates/system_stm32f4xx.c \
+	${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32F4xx/Source/Templates/gcc/startup_stm32f405xx.s \
+    
 )
 
 set -e

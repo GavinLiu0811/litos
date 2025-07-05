@@ -161,6 +161,7 @@ elif [ $# -eq 0 ] ; then
     ${CC} ${LDFLAGS} ${LIBS} -o ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.elf  ${LITOS_PROJECT_DIR}/build/*.o
 	${SZ} ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.elf
 	${CP} -O ihex ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.elf ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.hex
+	${CP} -O binary ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.elf ${LITOS_PROJECT_DIR}/build/${LITOS_APP}.bin
 
 	echo "building completed"
 fi

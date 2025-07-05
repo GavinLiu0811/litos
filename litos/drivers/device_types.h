@@ -79,10 +79,43 @@ enum gpio_mode_e{
     GPIO_MODE_OUTPUT,
 };
 
-struct gpio_info_s{
-    unsigned int  pin;
-    unsigned char status;
-    unsigned char mode;
+#define LT_GPIO_MODE_INPUT     0
+#define LT_GPIO_MODE_OUTPUT    1
+#define LT_GPIO_MODE_AF        2
+#define LT_GPIO_MODE_ANALOG    3
+
+#define LT_GPIO_PULL_NONE      0
+#define LT_GPIO_PULLUP         1
+#define LT_GPIO_PULLDOWN       2
+
+#define LT_GPIO_OTYPE_PP       0
+#define LT_GPIO_OTYPE_OD       1
+
+#define LT_GPIO_SPEED_LOW        0
+#define LT_GPIO_SPEED_MEDIUM     1
+#define LT_GPIO_SPEED_HIGH       2
+#define LT_GPIO_SPEED_VERYHIGH   3
+
+enum GPIO_port_e{
+    GPIO_PORT_A = 0x2000,
+    GPIO_PORT_B = 0x2001,
+    GPIO_PORT_C = 0x2002,
+    GPIO_PORT_D = 0x2003,
+    GPIO_PORT_E = 0x2004,
+    GPIO_PORT_F = 0x2005,
+    GPIO_PORT_G = 0x2006,
+    GPIO_PORT_H = 0x2007,
+};
+
+struct gpio_info_s {
+    unsigned char  port;     // 0 = A, 1 = B, 2 = C ... 最多到K
+    unsigned char  pin;      // 0 ~ 15
+    unsigned char  mode;     // GPIO_MODE_*
+    unsigned char  pull;     // GPIO_PULL_*
+    unsigned char  otype;    // GPIO_OTYPE_*
+    unsigned char  speed;    // GPIO_SPEED_*
+    unsigned char  alternate; // AF[0~15]，仅当 mode == AF 时生效
+    unsigned char  status;   // 当前输出状态，0 = 低，1 = 高，用于 write/ioctl
 };
 
 enum ioctl_cmd_s{
