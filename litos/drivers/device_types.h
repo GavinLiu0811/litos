@@ -74,11 +74,6 @@ struct rgb_color_s{
     unsigned char blue;
 };
 
-enum gpio_mode_e{
-    GPIO_MODE_INPUT = 1,
-    GPIO_MODE_OUTPUT,
-};
-
 #define LT_GPIO_MODE_INPUT     0
 #define LT_GPIO_MODE_OUTPUT    1
 #define LT_GPIO_MODE_AF        2
