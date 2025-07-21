@@ -115,75 +115,6 @@ void MPU_Config(void)
 
 }
 
-void bdelay(unsigned int x)
-{
-    volatile int i = 0;
-    volatile int j = 0;
-    for(j = 0; i < x; j++){
-        for(i = 0; i < 10000; i++);
-    }
-}
-
-void test(void)
-{
-  LL_GPIO_InitTypeDef gpio_init = {0};
-
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOE);
-
-  gpio_init.Pin        = LL_GPIO_PIN_2;
-  gpio_init.Mode       = LL_GPIO_MODE_OUTPUT;
-  gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-  gpio_init.Pull       = LL_GPIO_PULL_UP;
-  gpio_init.Speed      = LL_GPIO_SPEED_FREQ_LOW;
-
-  LL_GPIO_Init(GPIOE, &gpio_init);
-
-  gpio_init.Pin        = LL_GPIO_PIN_3;
-  gpio_init.Mode       = LL_GPIO_MODE_OUTPUT;
-  gpio_init.OutputType = LL_GPIO_OUTPUT_OPENDRAIN;
-  gpio_init.Pull       = LL_GPIO_PULL_UP;
-  gpio_init.Speed      = LL_GPIO_SPEED_FREQ_LOW;
-
-  LL_GPIO_Init(GPIOE, &gpio_init);
-
-  gpio_init.Pin        = LL_GPIO_PIN_4;
-  gpio_init.Mode       = LL_GPIO_MODE_OUTPUT;
-  gpio_init.OutputType = LL_GPIO_OUTPUT_OPENDRAIN;
-  gpio_init.Pull       = LL_GPIO_PULL_UP;
-  gpio_init.Speed      = LL_GPIO_SPEED_FREQ_LOW;
-
-  LL_GPIO_Init(GPIOE, &gpio_init);
-
-  int i = 0;
-
-  while(1){
-    i++;
-
-    if(i < 100){
-        LL_GPIO_SetOutputPin(GPIOE, LL_GPIO_PIN_2);
-    }else{
-        LL_GPIO_ResetOutputPin(GPIOE, LL_GPIO_PIN_2);
-    }
-
-    if(i < 200){
-        LL_GPIO_SetOutputPin(GPIOE, LL_GPIO_PIN_3);
-    }else{
-        LL_GPIO_ResetOutputPin(GPIOE, LL_GPIO_PIN_3);
-    }
-
-    if(i < 300){
-        LL_GPIO_SetOutputPin(GPIOE, LL_GPIO_PIN_4);
-    }else{
-        LL_GPIO_ResetOutputPin(GPIOE, LL_GPIO_PIN_4);
-    }
-
-    if(i > 500){
-      i=0;
-    }
-    bdelay(10);
-  }
-}
-
 void cpu_initialize(void)
 {
     // 1. 配置 MPU
@@ -198,6 +129,15 @@ void cpu_initialize(void)
     //test();
 }   
 
+
+#include "drv_serial.h"
+
+struct stm32h7xx_uart_gpio_s  stm32h7xx_uart4_txd  = STM32H7XX_UART4_TXD_PIN1;
+struct stm32h7xx_uart_gpio_s  stm32h7xx_uart4_rxd  = STM32H7XX_UART4_RXD_PIN1;
+struct stm32h7xx_uart_data_s  stm32h7xx_uart4_data = STM32H7XX_UART4_DATA;
+struct lt_serial_s            stm32h7xx_serial4;
+
+
 int stm32h7_gpio_register(void);
 
 void board_initialize(void)
@@ -206,5 +146,11 @@ void board_initialize(void)
     // spi_init();
     // i2c_init();
 
+    
     stm32h7_gpio_register();
+
+    stm32h7xx_uart4_data.txd = &stm32h7xx_uart4_txd;
+    stm32h7xx_uart4_data.rxd = &stm32h7xx_uart4_rxd;
+
+    stm32h7xx_serial_register("ttyS4", &stm32h7xx_serial4, &stm32h7xx_uart4_data, LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
 }

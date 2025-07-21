@@ -14,6 +14,10 @@ void led_thread(void *argv)
         lt_dev_ioctl(led,LT_DEVICE_CTRL_CONFIG,&led3_info);
     }
 
+    int ttyS4 = lt_dev_open("ttyS4", O_RDWR);
+
+    unsigned char buf[32];
+
     while(1){
         led1_info.status = 0;
         lt_dev_write(led,&led1_info,sizeof(struct gpio_info_s),0);
@@ -32,6 +36,13 @@ void led_thread(void *argv)
         lt_dev_write(led,&led3_info,sizeof(struct gpio_info_s),0);
          
         lt_msleep(200);
+
+        lt_dev_write(ttyS4, "hello\r\n", 7, 0);
+
+        int len = lt_dev_read(ttyS4, buf, 32, 0);
+        if(len > 0){
+            lt_dev_write(ttyS4, buf, len, 0);
+        }
     }
 }
 

@@ -1,100 +1,39 @@
-#ifndef _DRV_SERIAL_STM32H743V_H_
-#define _DRV_SERIAL_STM32H743V_H_
+#ifndef _DRV_SERIAL_STM32H711X_H_
+#define _DRV_SERIAL_STM32H711X_H_
 
-#include <libopencm3/stm32/usart.h>
-#include <libopencm3/stm32/gpio.h>
-#include <libopencm3/stm32/rcc.h>
-#include <libopencm3/stm32/dma.h>
+#include "stm32h7xx_ll_rcc.h"
+#include "stm32h7xx_ll_bus.h"
+#include "stm32h7xx_ll_usart.h"
+#include "stm32h7xx_ll_gpio.h"
+#include "stm32h7xx_ll_dma.h"
 #include "device.h"
 #include "serial.h"
-#include "drv_gpio.h"
 
-/* USART引脚定义 */
-#define STM32H7XX_USART1_TX_PIN  {GPIO_PIN_9,  GPIOA, GPIO_AF7, RCC_GPIOA}
-#define STM32H7XX_USART1_RX_PIN  {GPIO_PIN_10, GPIOA, GPIO_AF7, RCC_GPIOA}
-
-#define STM32H7XX_USART2_TX_PIN  {GPIO_PIN_2,  GPIOA, GPIO_AF7, RCC_GPIOA}
-#define STM32H7XX_USART2_RX_PIN  {GPIO_PIN_3,  GPIOA, GPIO_AF7, RCC_GPIOA}
-
-#define STM32H7XX_USART3_TX_PIN  {GPIO_PIN_10, GPIOB, GPIO_AF7, RCC_GPIOB}
-#define STM32H7XX_USART3_RX_PIN  {GPIO_PIN_11, GPIOB, GPIO_AF7, RCC_GPIOB}
-
-#define STM32H7XX_UART4_TX_PIN   {GPIO_PIN_0,  GPIOA, GPIO_AF8, RCC_GPIOA}
-#define STM32H7XX_UART4_RX_PIN   {GPIO_PIN_1,  GPIOA, GPIO_AF8, RCC_GPIOA}
-
-#define STM32H7XX_UART5_TX_PIN   {GPIO_PIN_12, GPIOC, GPIO_AF8, RCC_GPIOC}
-#define STM32H7XX_UART5_RX_PIN   {GPIO_PIN_2,  GPIOD, GPIO_AF8, RCC_GPIOD}
-
-#define STM32H7XX_USART6_TX_PIN  {GPIO_PIN_11, GPIOA, GPIO_AF8, RCC_GPIOA}
-#define STM32H7XX_USART6_RX_PIN  {GPIO_PIN_12, GPIOA, GPIO_AF8, RCC_GPIOA}
-
-#define STM32H7XX_UART7_TX_PIN   {GPIO_PIN_8,  GPIOE, GPIO_AF8, RCC_GPIOE}
-#define STM32H7XX_UART7_RX_PIN   {GPIO_PIN_7,  GPIOE, GPIO_AF8, RCC_GPIOE}
-
-#define STM32H7XX_UART8_TX_PIN   {GPIO_PIN_1,  GPIOE, GPIO_AF8, RCC_GPIOE}
-#define STM32H7XX_UART8_RX_PIN   {GPIO_PIN_0,  GPIOE, GPIO_AF8, RCC_GPIOE}
-
-/* USART数据定义 */
-#define STM32H7XX_USART1_DATA    {USART1, RCC_USART1, NULL, NULL, 9, 0, 0x00, NVIC_USART1_IRQ, NULL, NULL}
-#define STM32H7XX_USART2_DATA    {USART2, RCC_USART2, NULL, NULL, 9, 0, 0x00, NVIC_USART2_IRQ, NULL, NULL}
-#define STM32H7XX_USART3_DATA    {USART3, RCC_USART3, NULL, NULL, 9, 0, 0x00, NVIC_USART3_IRQ, NULL, NULL}
-#define STM32H7XX_UART4_DATA     {UART4,  RCC_UART4,  NULL, NULL, 9, 0, 0x00, NVIC_UART4_IRQ,  NULL, NULL}
-#define STM32H7XX_UART5_DATA     {UART5,  RCC_UART5,  NULL, NULL, 9, 0, 0x00, NVIC_UART5_IRQ,  NULL, NULL}
-#define STM32H7XX_USART6_DATA    {USART6, RCC_USART6, NULL, NULL, 9, 0, 0x00, NVIC_USART6_IRQ, NULL, NULL}
-#define STM32H7XX_UART7_DATA     {UART7,  RCC_UART7,  NULL, NULL, 9, 0, 0x00, NVIC_UART7_IRQ,  NULL, NULL}
-#define STM32H7XX_UART8_DATA     {UART8,  RCC_UART8,  NULL, NULL, 9, 0, 0x00, NVIC_UART8_IRQ,  NULL, NULL}
-
-/* DMA数据定义 */
-#define STM32H7XX_UART1_TX_DMA    {DMA1, DMA_STREAM_7, DMA_CHANNEL_4, NVIC_DMA1_STREAM7_IRQ, 10, 0}
-#define STM32H7XX_UART1_RX_DMA    {DMA1, DMA_STREAM_2, DMA_CHANNEL_4, NVIC_DMA1_STREAM2_IRQ, 11, 0}
-
-#define STM32H7XX_UART2_TX_DMA    {DMA1, DMA_STREAM_6, DMA_CHANNEL_4, NVIC_DMA1_STREAM6_IRQ, 10, 0}
-#define STM32H7XX_UART2_RX_DMA    {DMA1, DMA_STREAM_5, DMA_CHANNEL_4, NVIC_DMA1_STREAM5_IRQ, 11, 0}
-
-#define STM32H7XX_UART3_TX_DMA    {DMA1, DMA_STREAM_3, DMA_CHANNEL_4, NVIC_DMA1_STREAM3_IRQ, 10, 0}
-#define STM32H7XX_UART3_RX_DMA    {DMA1, DMA_STREAM_1, DMA_CHANNEL_4, NVIC_DMA1_STREAM1_IRQ, 11, 0}
-
-#define STM32H7XX_UART4_TX_DMA    {DMA1, DMA_STREAM_4, DMA_CHANNEL_4, NVIC_DMA1_STREAM4_IRQ, 10, 0}
-#define STM32H7XX_UART4_RX_DMA    {DMA1, DMA_STREAM_2, DMA_CHANNEL_4, NVIC_DMA1_STREAM2_IRQ, 11, 0}
-
-#define STM32H7XX_UART5_TX_DMA    {DMA1, DMA_STREAM_7, DMA_CHANNEL_4, NVIC_DMA1_STREAM7_IRQ, 10, 0}
-#define STM32H7XX_UART5_RX_DMA    {DMA1, DMA_STREAM_0, DMA_CHANNEL_4, NVIC_DMA1_STREAM0_IRQ, 11, 0}
-
-#define STM32H7XX_UART6_TX_DMA    {DMA2, DMA_STREAM_6, DMA_CHANNEL_5, NVIC_DMA2_STREAM6_IRQ, 10, 0}
-#define STM32H7XX_UART6_RX_DMA    {DMA2, DMA_STREAM_1, DMA_CHANNEL_5, NVIC_DMA2_STREAM1_IRQ, 11, 0}
-
-#define STM32H7XX_UART7_TX_DMA    {DMA1, DMA_STREAM_1, DMA_CHANNEL_5, NVIC_DMA1_STREAM1_IRQ, 10, 0}
-#define STM32H7XX_UART7_RX_DMA    {DMA1, DMA_STREAM_3, DMA_CHANNEL_5, NVIC_DMA1_STREAM3_IRQ, 11, 0}
-
-#define STM32H7XX_UART8_TX_DMA    {DMA1, DMA_STREAM_0, DMA_CHANNEL_5, NVIC_DMA1_STREAM0_IRQ, 10, 0}
-#define STM32H7XX_UART8_RX_DMA    {DMA1, DMA_STREAM_6, DMA_CHANNEL_5, NVIC_DMA1_STREAM6_IRQ, 11, 0}
-
-/* DMA数据结构体 */
-struct stm32h7xx_dma_data_s {
-    uint32_t dma;
-    uint32_t stream;
-    uint32_t channel;
-    uint8_t irq;
-    uint8_t irq_pre_pri;
-    uint8_t irq_sub_pri;
+struct stm32h7xx_uart_gpio_s{
+	uint32_t      pin;
+	GPIO_TypeDef* port;
+	uint32_t      alternate;
+	uint32_t      clock;
 };
 
-/* UART数据结构体 */
-struct stm32h7xx_uart_data_s {
-    uint32_t uart;
-    uint32_t rcc;
-    void (*enable_clock)(uint32_t periph);
-    struct stm32h7xx_gpio_s *txd;
-    struct stm32h7xx_gpio_s *rxd;
-    uint8_t irq_pre_pri;
-    uint8_t irq_sub_pri;
-    uint32_t new_data_from_int;
-    uint8_t irq;
-    struct stm32h7xx_dma_data_s *dma_tx;
-    struct stm32h7xx_dma_data_s *dma_rx;
+#define STM32H7XX_UART4_TXD_PIN1  {LL_GPIO_PIN_9, GPIOB, LL_GPIO_AF_8, LL_AHB4_GRP1_PERIPH_GPIOB}
+#define STM32H7XX_UART4_RXD_PIN1  {LL_GPIO_PIN_8, GPIOB, LL_GPIO_AF_8, LL_AHB4_GRP1_PERIPH_GPIOB}
+
+#define STM32H7XX_UART4_DATA      {UART4, LL_APB1_GRP1_PERIPH_UART4, LL_APB1_GRP1_EnableClock, NULL, NULL, 9,  0, 0x00, UART4_IRQn,NULL,NULL}
+
+
+struct stm32h7xx_uart_data_s{
+    USART_TypeDef                 *USARTx;
+    uint32_t                       clock;
+    void                         (*enable_clock)(uint32_t Periphs);
+    struct stm32h7xx_uart_gpio_s  *txd;
+	struct stm32h7xx_uart_gpio_s  *rxd;
+    uint8_t                        irq_pre_pri;
+	uint8_t                        irq_sub_pri;   
+    uint32_t                       new_data_from_int;
+    IRQn_Type                      irq;	
 };
 
-/* 函数声明 */
-void stm32h7_serial_register(char *name, struct lt_serial_s *serial, struct stm32h7xx_uart_data_s *uart, uint16_t flag);
+void stm32h7xx_serial_register(char *name,struct lt_serial_s *serial,struct stm32h7xx_uart_data_s *uart,uint16_t flag);
 
-#endif /* _DRV_SERIAL_STM32H743V_H_ */ 
+#endif

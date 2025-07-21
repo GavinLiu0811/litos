@@ -87,7 +87,7 @@ static int32_t  stm32f4xx_gpio_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *a
 
             LL_AHB1_GRP1_EnableClock(gpio_list[info->pin].clock);
 
-            if(info->mode == GPIO_MODE_OUTPUT){
+            if(info->mode == LT_GPIO_MODE_OUTPUT){
                 GPIO_InitStruct.Mode       = LL_GPIO_MODE_OUTPUT;
                 GPIO_InitStruct.Speed      = LL_GPIO_SPEED_FREQ_HIGH;
                 GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;

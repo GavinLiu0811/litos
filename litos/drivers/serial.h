@@ -8,9 +8,9 @@
 extern "C" {
 #endif
 
-#define SERIAL_BUFFER_LENGTH            256
-#define SERIAL_DMA_RX_BUFFER_LENGTH     64
-#define SERIAL_DMA_TX_BUFFER_LENGTH     128
+#define SERIAL_BUFFER_LENGTH            512
+#define SERIAL_DMA_RX_BUFFER_LENGTH     16
+#define SERIAL_DMA_TX_BUFFER_LENGTH     16
 
 #define DATA_BITS_5                     5
 #define DATA_BITS_6                     6
@@ -56,7 +56,7 @@ struct lt_serial_cfg_s
     int32_t bit_order               :1;
     int32_t invert                  :1;
 	int32_t bufsz					:16;
-    int32_t reserved                :4;
+    int32_t reserved                :6;
 };
 
 extern struct lt_serial_cfg_s serial_default_cfg;
@@ -71,9 +71,10 @@ struct lt_serial_s
 	tcflag_t             tc_oflag;     /* Output modes */
 	tcflag_t             tc_lflag;     /* Local modes */
 #endif
-	//sem_t        tx_done_sem;
-	bool    tx_done;
-
+	sem_t        tx_done_sem;
+	//volatile bool tx_done;
+	bool    tx_dma_enabled;
+	bool    rx_dma_enabled;
 
 	struct serial_buffer_s recv_buffer;
 	struct serial_buffer_s send_buffer;
@@ -81,7 +82,6 @@ struct lt_serial_s
     uint8_t  dma_rx_buffer[SERIAL_DMA_RX_BUFFER_LENGTH];
     uint8_t  dma_tx_buffer[SERIAL_DMA_TX_BUFFER_LENGTH];
 
-	
 	int32_t (*init)(struct lt_serial_s *serial);
     int32_t (*configure)(struct lt_serial_s *serial,struct lt_serial_cfg_s *cfg);
 
@@ -111,7 +111,7 @@ void     serial_buffer_init(struct serial_buffer_s *buffer);
 int32_t  serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size);
 int32_t  serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size);
 
-void     serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag);
+int32_t  serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag);
 void     serial_device_unregister(struct lt_serial_s *serial,char *name,uint16_t flag);
 
 void     serial_isr(struct lt_serial_s *serial,int32_t event);
