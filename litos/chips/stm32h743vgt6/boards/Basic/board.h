@@ -4,8 +4,8 @@
 #define  PILINK_BOARD_ID   0x02
 
 #define  PILINK_DEVICE    "ttyS6"
-#define  SBUS_DEVICE      "ttyS4"
-#define  SHELL_DEVICE     "ttyS1"
+#define  SBUS_DEVICE      "ttyS1"
+#define  SHELL_DEVICE     "ttyS4"
 #define  GPS_DEVICE       "ttyS5"
 
 

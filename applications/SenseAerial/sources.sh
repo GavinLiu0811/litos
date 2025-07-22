@@ -27,6 +27,8 @@ src_files=(
 	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/apps/system.c \
 	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/apps/start.c \
 
+	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/lsh_cmd.c \
+
 	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/libraries/glahrs.c \
 	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/libraries/derivativelimiter.c \
 	${LITOS_PROJECT_DIR}/applications/${LITOS_APP}/libraries/events.c \

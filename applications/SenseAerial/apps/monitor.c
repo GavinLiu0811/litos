@@ -12,8 +12,6 @@
 #include "gps.h"
 #include "inav.h"
 
-#include "stm32f4xx_ll_tim.h"
-
 struct imu_data_s   mnt_imu;
 struct attitude_s   mnt_att;
 struct baro_data_s  mnt_baro;
@@ -101,8 +99,6 @@ void monitor_thread(void *argv)
     orb_id_t gps_id;
     orb_id_t local_pos_id;
 
-    int rgbled_fd;
-
     struct rgb_color_s curr_color = {0};
     
     imu_id    = orb_subscribe("imu");
@@ -113,13 +109,20 @@ void monitor_thread(void *argv)
     gps_id    = orb_subscribe("gps");
     local_pos_id    = orb_subscribe("local_pos");
 
-    rgbled_fd = lt_dev_open("rgbled",O_RDWR);
+    int gpio_dev = lt_dev_open("gpio",O_RDWR);
+    struct gpio_info_s ledr_info = {.port = GPIO_PORT_E, .pin = 13, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
+    struct gpio_info_s ledg_info = {.port = GPIO_PORT_E, .pin = 14, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
+    struct gpio_info_s ledb_info = {.port = GPIO_PORT_E, .pin = 15, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
+    
     
 
-    if(rgbled_fd < 0){
-        lsh_printf("[MONITOR]can't open led(%d)\r\n",rgbled_fd);
+    if(gpio_dev < 0){
+        lsh_printf("[MONITOR]can't open gpio(%d)\r\n",gpio_dev);
     }else{
         led_player_init(&rgbled_player, led_queue_normal, sizeof(led_queue_normal) / sizeof(led_queue_normal[0]));
+        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledr_info);
+        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledg_info);
+        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledb_info);
     }
     
     while(1){
@@ -132,7 +135,13 @@ void monitor_thread(void *argv)
         orb_copy(local_pos_id,&mnt_local_pos, sizeof(mnt_local_pos),0);
 
         curr_color = led_player_update(&rgbled_player,0.01f);
-        lt_dev_write(rgbled_fd,&curr_color,sizeof(curr_color),0);
+        ledr_info.status = curr_color.red   == 0 ? 1 : 0;
+        ledg_info.status = curr_color.green == 0 ? 1 : 0;
+        ledb_info.status = curr_color.blue  == 0 ? 1 : 0;
+
+        lt_dev_write(gpio_dev, &ledr_info, sizeof(ledr_info), 0);
+        lt_dev_write(gpio_dev, &ledg_info, sizeof(ledg_info), 0);
+        lt_dev_write(gpio_dev, &ledb_info, sizeof(ledb_info), 0);
         
         lt_msleep(10);   
     }

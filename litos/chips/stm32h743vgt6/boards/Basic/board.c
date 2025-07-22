@@ -154,3 +154,39 @@ void board_initialize(void)
 
     stm32h7xx_serial_register("ttyS4", &stm32h7xx_serial4, &stm32h7xx_uart4_data, LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
 }
+
+
+void board_reboot(void)
+{
+
+}
+
+
+
+/*   
+ *   0      1
+ *    \    /
+ *     \  /
+ *     /  \
+ *    /    \
+ *   3      2
+ */
+const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000, -0.500000,  1.000000},
+    {  0.000000, -0.500000, -1.000000},
+    {  1.000000,  0.500000,  0.000000},
+    { -1.000000,  0.500000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};
+
+const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+{
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  1.000000},
+    {  0.000000,  0.000000,  0.000000},
+    {  0.000000,  0.000000,  0.000000},
+};
