@@ -32,6 +32,7 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/drivers/serial.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/spi.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/i2c.c \
+ ${LITOS_PROJECT_DIR}/litos/drivers/spi/ICM42688.c \
 #  ${LITOS_PROJECT_DIR}/litos/drivers/spi/ICM40607.c \
 #  ${LITOS_PROJECT_DIR}/litos/drivers/spi/spl06.c \
 #  ${LITOS_PROJECT_DIR}/litos/drivers/i2c/qmc5883.c \

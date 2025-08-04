@@ -1,70 +1,37 @@
-#ifndef _DRV_SPI_STM32H743V_LL_H_
-#define _DRV_SPI_STM32H743V_LL_H_
+#ifndef _DRV_SPI_STM32H7XX_H_
+#define _DRV_SPI_STM32H7XX_H_
 
-#include "stm32h7xx_ll_spi.h"
 #include "stm32h7xx_ll_gpio.h"
-#include "stm32h7xx_ll_bus.h"
-#include "stm32h7xx_ll_rcc.h"
 #include "spi.h"
+#include "drv_gpio.h"
 
-/* SPI 引脚定义结构 */
-typedef struct {
-    GPIO_TypeDef *port;
-    uint32_t      pin;
-    uint32_t      af;
-} stm32h7xx_gpio_s;
+#define STM32H7XX_SPI1_MOSI_PIN1  {LL_GPIO_PIN_5, GPIOA,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOA}
+#define STM32H7XX_SPI1_MISO_PIN1  {LL_GPIO_PIN_6, GPIOA,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOA}
+#define STM32H7XX_SPI1_SCK_PIN1   {LL_GPIO_PIN_7, GPIOA,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOA}
 
-/* SPI1 引脚定义 */
-#define STM32H7XX_SPI1_MISO_PIN1  { GPIOA, LL_GPIO_PIN_6, LL_GPIO_AF_5 }
-#define STM32H7XX_SPI1_MOSI_PIN1  { GPIOA, LL_GPIO_PIN_7, LL_GPIO_AF_5 }
-#define STM32H7XX_SPI1_SCK_PIN1   { GPIOA, LL_GPIO_PIN_5, LL_GPIO_AF_5 }
+#define STM32H7XX_SPI3_MOSI_PIN1  {LL_GPIO_PIN_12, GPIOC,LL_GPIO_AF_6,LL_AHB4_GRP1_PERIPH_GPIOC}
+#define STM32H7XX_SPI3_MISO_PIN1  {LL_GPIO_PIN_11, GPIOC,LL_GPIO_AF_6,LL_AHB4_GRP1_PERIPH_GPIOC}
+#define STM32H7XX_SPI3_SCK_PIN1   {LL_GPIO_PIN_10, GPIOC,LL_GPIO_AF_6,LL_AHB4_GRP1_PERIPH_GPIOC}
 
-/* SPI2 引脚定义 */
-#define STM32H7XX_SPI2_MISO_PIN1  { GPIOB, LL_GPIO_PIN_14, LL_GPIO_AF_5 }
-#define STM32H7XX_SPI2_MOSI_PIN1  { GPIOB, LL_GPIO_PIN_15, LL_GPIO_AF_5 }
-#define STM32H7XX_SPI2_SCK_PIN1   { GPIOB, LL_GPIO_PIN_13, LL_GPIO_AF_5 }
+#define STM32H7XX_SPI4_MOSI_PIN1  {LL_GPIO_PIN_6, GPIOE,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOE}
+#define STM32H7XX_SPI4_MISO_PIN1  {LL_GPIO_PIN_5, GPIOE,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOE}
+#define STM32H7XX_SPI4_SCK_PIN1   {LL_GPIO_PIN_2, GPIOE,LL_GPIO_AF_5,LL_AHB4_GRP1_PERIPH_GPIOE}
 
-/* SPI 适配结构 */
-typedef struct {
-    SPI_TypeDef   *spi;
-    uint32_t       spi_clk_enable;
-    stm32h7xx_gpio_s *mosi;
-    stm32h7xx_gpio_s *miso;
-    stm32h7xx_gpio_s *sck;
 
-    uint32_t mode;
-    uint32_t baudrate;
-    uint32_t databits;
-    uint32_t cpol;
-    uint32_t cpha;
-    uint32_t nss;
-} stm32h7xx_spi_adapter_s;
+#define STM32H7XX_SPI1_DATA       {SPI1, LL_APB2_GRP1_PERIPH_SPI1, LL_APB2_GRP1_EnableClock, NULL, NULL, NULL, 21000000}
+#define STM32H7XX_SPI3_DATA       {SPI3, LL_APB1_GRP1_PERIPH_SPI3, LL_APB1_GRP1_EnableClock, NULL, NULL, NULL, 21000000}
+#define STM32H7XX_SPI4_DATA       {SPI4, LL_APB2_GRP1_PERIPH_SPI4, LL_APB1_GRP2_EnableClock, NULL, NULL, NULL, 21000000}
 
-/* SPI 初始化宏数据（SPI1） */
-#define STM32H7XX_SPI1_DATA { \
-    .spi = SPI1, \
-    .spi_clk_enable = LL_APB2_GRP1_PERIPH_SPI1, \
-    .mode = LL_SPI_MODE_MASTER, \
-    .baudrate = LL_SPI_BAUDRATEPRESCALER_DIV8, \
-    .databits = LL_SPI_DATAWIDTH_8BIT, \
-    .cpol = LL_SPI_POLARITY_LOW, \
-    .cpha = LL_SPI_PHASE_1EDGE, \
-    .nss = LL_SPI_NSS_SOFT \
-}
+struct stm32h7xx_spi_adapter_s{
+	SPI_TypeDef*             	SPIx;
+    uint32_t                    clock;
+	void                        (*enable_clock)(uint32_t Periphs);
+	struct stm32h7xx_gpio_s     *mosi;
+	struct stm32h7xx_gpio_s     *miso;
+	struct stm32h7xx_gpio_s     *sck;
+	uint32_t                    max_speed;
+};
 
-/* SPI 初始化宏数据（SPI2） */
-#define STM32H7XX_SPI2_DATA { \
-    .spi = SPI2, \
-    .spi_clk_enable = LL_APB1_GRP1_PERIPH_SPI2, \
-    .mode = LL_SPI_MODE_MASTER, \
-    .baudrate = LL_SPI_BAUDRATEPRESCALER_DIV8, \
-    .databits = LL_SPI_DATAWIDTH_8BIT, \
-    .cpol = LL_SPI_POLARITY_LOW, \
-    .cpha = LL_SPI_PHASE_1EDGE, \
-    .nss = LL_SPI_NSS_SOFT \
-}
-
-/* 注册函数声明 */
-void stm32h7xx_spi_register(int index, struct lt_spi_adapter_s *spi_bus, stm32h7xx_spi_adapter_s *spi);
+int32_t stm32h7xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,struct stm32h7xx_spi_adapter_s *adapter_data);
 
 #endif

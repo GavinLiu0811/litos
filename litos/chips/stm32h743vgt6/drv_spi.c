@@ -1,113 +1,247 @@
+#include "spi.h"
+#include "stm32h7xx_ll_rcc.h"
+#include "stm32h7xx_ll_bus.h"
+#include "stm32h7xx_ll_spi.h"
+#include "stm32h7xx.h"
+#include "stm32h7xx_ll_gpio.h"
 #include "drv_spi.h"
-#include <libopencm3/stm32/spi.h>
-#include <libopencm3/stm32/gpio.h>
-#include <libopencm3/stm32/rcc.h>
 
-/* SPI初始化 */
-static int spi_init(struct lt_spi_adapter_s *spi_bus)
+static void  stm32h7_spi_gpio_init(struct stm32h7xx_spi_adapter_s *dev)
 {
-    struct stm32h7xx_spi_adapter_s *spi = (struct stm32h7xx_spi_adapter_s *)spi_bus->private_data;
+    LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+    
+    LL_AHB4_GRP1_EnableClock(dev->miso->clock);
+    LL_AHB4_GRP1_EnableClock(dev->mosi->clock);
+    LL_AHB4_GRP1_EnableClock(dev->sck->clock);
 
-    /* 使能SPI时钟 */
-    rcc_periph_clock_enable(spi->rcc);
+    GPIO_InitStruct.Mode = LL_GPIO_MODE_ALTERNATE;
+    GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
 
-    /* 配置GPIO */
-    if (spi->mosi) {
-        gpio_mode_setup(spi->mosi->port, spi->mosi->mode, spi->mosi->pull_up_down, spi->mosi->pin);
-        gpio_set_af(spi->mosi->port, spi->mosi->af, spi->mosi->pin);
-    }
-    if (spi->miso) {
-        gpio_mode_setup(spi->miso->port, spi->miso->mode, spi->miso->pull_up_down, spi->miso->pin);
-        gpio_set_af(spi->miso->port, spi->miso->af, spi->miso->pin);
-    }
-    if (spi->sck) {
-        gpio_mode_setup(spi->sck->port, spi->sck->mode, spi->sck->pull_up_down, spi->sck->pin);
-        gpio_set_af(spi->sck->port, spi->sck->af, spi->sck->pin);
-    }
-
-    /* 配置SPI */
-    spi_reset(spi->spi);
-    spi_init_master(spi->spi, spi->baudrate, spi->cpol, spi->cpha, spi->databits, spi->nss);
-    spi_enable(spi->spi);
-
-    return 0;
+    GPIO_InitStruct.Pin = dev->sck->pin;
+    GPIO_InitStruct.Alternate = dev->sck->alternate;
+    LL_GPIO_Init(dev->sck->port, &GPIO_InitStruct);
+    
+    GPIO_InitStruct.Pin = dev->miso->pin;
+    GPIO_InitStruct.Alternate = dev->miso->alternate;
+    LL_GPIO_Init(dev->miso->port, &GPIO_InitStruct);
+    
+    GPIO_InitStruct.Pin = dev->mosi->pin;
+    GPIO_InitStruct.Alternate = dev->mosi->alternate;
+    LL_GPIO_Init(dev->mosi->port, &GPIO_InitStruct);	
 }
 
-/* SPI传输 */
-static int spi_xfer(struct lt_spi_adapter_s *spi_bus, struct lt_spi_message_s *message)
+
+static int32_t  stm32h7_spi_init(struct lt_spi_adapter_s *dev)
 {
-    struct stm32h7xx_spi_adapter_s *spi = (struct stm32h7xx_spi_adapter_s *)spi_bus->private_data;
-    uint8_t *tx_buf = message->send_buf;
-    uint8_t *rx_buf = message->recv_buf;
-    uint32_t len = message->length;
-    uint32_t i;
+	struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
+    LL_SPI_InitTypeDef SPI_InitStruct = {0};
+	
+	if(adpt->enable_clock != NULL){
+		adpt->enable_clock(adpt->clock);
+	}else{
+		return -1;
+	}
+        
+	stm32h7_spi_gpio_init(adpt);
 
-    for (i = 0; i < len; i++) {
-        /* 等待发送缓冲区为空 */
-        while (!(SPI_SR(spi->spi) & SPI_SR_TXE))
-            ;
+    SPI_InitStruct.TransferDirection = LL_SPI_FULL_DUPLEX;
+    SPI_InitStruct.Mode = LL_SPI_MODE_MASTER;
+    SPI_InitStruct.DataWidth = LL_SPI_DATAWIDTH_8BIT;
+    SPI_InitStruct.ClockPolarity = LL_SPI_POLARITY_LOW;
+    SPI_InitStruct.ClockPhase = LL_SPI_PHASE_1EDGE;
+    SPI_InitStruct.NSS = LL_SPI_NSS_SOFT;
+    SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV2;
+    SPI_InitStruct.BitOrder = LL_SPI_MSB_FIRST;
+    SPI_InitStruct.CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE;
+    SPI_InitStruct.CRCPoly = 10;
+    LL_SPI_Init(adpt->SPIx, &SPI_InitStruct);
+    LL_SPI_SetStandard(adpt->SPIx, LL_SPI_PROTOCOL_MOTOROLA);
 
-        /* 发送数据 */
-        if (tx_buf) {
-            spi_send8(spi->spi, tx_buf[i]);
-        } else {
-            spi_send8(spi->spi, 0);
+	return 0;
+}
+
+
+static void stm32h7_spi_configure(struct lt_spi_adapter_s *dev,
+                          struct lt_spi_cfg_s *cfg)
+{
+    struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
+	uint32_t stm32_apb_clock;
+    LL_SPI_InitTypeDef SPI_InitStruct = {0};
+
+    /* data_width */
+    if(cfg->width <= 8){
+        SPI_InitStruct.DataWidth = LL_SPI_DATAWIDTH_8BIT;
+    }else if(cfg->width <= 16){
+        SPI_InitStruct.DataWidth = LL_SPI_DATAWIDTH_16BIT;
+    }else{
+        return;
+    }
+
+	if(adpt->SPIx == SPI1){
+		stm32_apb_clock = 84000000; 
+	}else{
+		stm32_apb_clock = 42000000;
+	}		
+	
+	uint32_t speed = cfg->speed; 
+
+	if(speed > dev->max_speed){
+		speed = dev->max_speed;
+	}
+
+	if(speed >= stm32_apb_clock/2){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV2;
+	}else if(speed >= stm32_apb_clock/4){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV4;
+	}else if(speed >= stm32_apb_clock/8){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV8;
+	}else if(speed >= stm32_apb_clock/16){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV16;
+	}else if(speed >= stm32_apb_clock/32){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV32;
+	}else if(speed >= stm32_apb_clock/64){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV64;
+	}else if(speed >= stm32_apb_clock/128){
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV128;
+	}else{
+		SPI_InitStruct.BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV256;
+	}
+
+    /* CPOL */
+    if(cfg->mode & LT_SPI_CPOL){
+        SPI_InitStruct.ClockPolarity = LL_SPI_POLARITY_HIGH;
+    }else{
+        SPI_InitStruct.ClockPolarity = LL_SPI_POLARITY_LOW;
+    }
+    /* CPHA */
+    if(cfg->mode & LT_SPI_CPHA){
+        SPI_InitStruct.ClockPhase = LL_SPI_PHASE_2EDGE;
+    }else{
+        SPI_InitStruct.ClockPhase = LL_SPI_PHASE_1EDGE;
+    }
+    /* MSB or LSB */
+    if(cfg->mode & LT_SPI_MSB){
+        SPI_InitStruct.BitOrder = LL_SPI_MSB_FIRST;
+    }else{
+        SPI_InitStruct.BitOrder = LL_SPI_LSB_FIRST;
+    }
+    
+    SPI_InitStruct.TransferDirection = LL_SPI_FULL_DUPLEX;
+    SPI_InitStruct.Mode = LL_SPI_MODE_MASTER;
+    SPI_InitStruct.NSS  = LL_SPI_NSS_SOFT;
+    SPI_InitStruct.CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE;
+    SPI_InitStruct.DataWidth = LL_SPI_DATAWIDTH_8BIT;
+    SPI_InitStruct.CRCPoly = 10;
+
+    LL_SPI_Init(adpt->SPIx, &SPI_InitStruct);
+    LL_SPI_SetStandard(adpt->SPIx, LL_SPI_PROTOCOL_MOTOROLA);
+    LL_SPI_Enable(adpt->SPIx);
+}
+
+static int32_t stm32h7_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
+{
+   struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
+
+    SPI_TypeDef *SPIx = adpt->SPIx;
+    uint32_t size = message->length;
+	
+    if(dev->owner->cfg.width <= 8)
+    {
+        const uint8_t * send_ptr = message->send_buffer;
+        uint8_t * recv_ptr = message->recv_buffer;
+
+        while(size--)
+        {
+            uint8_t data = 0xFF;
+
+            if(send_ptr != NULL)
+            {
+                data = *send_ptr++;
+            }
+            
+            // 等待TX FIFO有空间
+            int timeout = 2000;
+            while (!LL_SPI_IsActiveFlag_TXP(SPIx) && --timeout);
+            if (timeout == 0) {
+                // log or assert failure
+                return -1;
+            }
+            LL_SPI_TransmitData8(SPIx, data);
+
+            // 等待RX FIFO有数据
+            timeout = 2000;
+            while (!LL_SPI_IsActiveFlag_RXWNE(SPIx) && --timeout);
+            if (timeout == 0) {
+                // log or assert failure
+                LL_SPI_Disable(SPIx);
+                LL_SPI_Enable(SPIx);
+                return -1;
+            }
+
+            data = LL_SPI_ReceiveData8(SPIx);
+
+            if(recv_ptr != NULL)
+            {
+                *recv_ptr++ = data;
+            }
         }
+    }else if(dev->owner->cfg.width <= 16){
+        const uint16_t * send_ptr = (const uint16_t*)message->send_buffer;
+        uint16_t * recv_ptr = (uint16_t*)message->recv_buffer;
 
-        /* 等待接收缓冲区非空 */
-        while (!(SPI_SR(spi->spi) & SPI_SR_RXNE))
-            ;
+        while(size--)
+        {
+            uint16_t data = 0xFF;
 
-        /* 接收数据 */
-        if (rx_buf) {
-            rx_buf[i] = spi_read8(spi->spi);
-        } else {
-            spi_read8(spi->spi);
+            if(send_ptr != NULL)
+            {
+                data = *send_ptr++;
+            }
+
+            // 等待TX FIFO有空间
+            int timeout = 10000;
+            while (!LL_SPI_IsActiveFlag_TXP(SPIx) && --timeout);
+            if (timeout == 0) {
+                // log or assert failure
+                return -1;
+            }
+            LL_SPI_TransmitData16(SPIx, data);
+
+            // 等待RX FIFO有数据
+            timeout = 10000;
+            while (!LL_SPI_IsActiveFlag_RXWNE(SPIx) && --timeout);
+            if (timeout == 0) {
+                // log or assert failure
+                LL_SPI_Disable(SPIx);
+                LL_SPI_Enable(SPIx);
+                return -1;
+            }
+            data = LL_SPI_ReceiveData16(SPIx);
+
+            if(recv_ptr != NULL)
+            {
+                *recv_ptr++ = data;
+            }
         }
     }
 
-    return len;
-}
-
-/* SPI控制 */
-static int spi_control(struct lt_spi_adapter_s *spi_bus, int cmd, void *arg)
-{
-    struct stm32h7xx_spi_adapter_s *spi = (struct stm32h7xx_spi_adapter_s *)spi_bus->private_data;
-
-    switch (cmd) {
-        case SPI_CTRL_SET_MODE:
-            spi_set_mode(spi->spi, *(uint32_t *)arg);
-            break;
-        case SPI_CTRL_SET_BAUDRATE:
-            spi_set_baudrate_prescaler(spi->spi, *(uint32_t *)arg);
-            break;
-        case SPI_CTRL_SET_DATABITS:
-            spi_set_data_size(spi->spi, *(uint32_t *)arg);
-            break;
-        case SPI_CTRL_SET_CPOL:
-            spi_set_clock_polarity(spi->spi, *(uint32_t *)arg);
-            break;
-        case SPI_CTRL_SET_CPHA:
-            spi_set_clock_phase(spi->spi, *(uint32_t *)arg);
-            break;
-        default:
-            return -1;
-    }
-
-    return 0;
-}
-
-/* SPI设备操作结构体 */
-static const struct lt_spi_ops_s spi_ops = {
-    .init = spi_init,
-    .xfer = spi_xfer,
-    .control = spi_control,
+    return message->length;
 };
 
-/* 注册SPI设备 */
-void stm32h7xx_spi_register(int index, struct lt_spi_adapter_s *spi_bus, struct stm32h7xx_spi_adapter_s *spi)
+int32_t stm32h7xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,struct stm32h7xx_spi_adapter_s *adapter_data)
 {
-    spi_bus->ops = &spi_ops;
-    spi_bus->private_data = spi;
-    spi_bus->index = index;
-} 
+	adapter->init 		= stm32h7_spi_init;
+	adapter->configure 	= stm32h7_spi_configure;
+	adapter->transfer  	= stm32h7_spi_transfer;
+	adapter->owner      = NULL;
+	adapter->user_data  = adapter_data;
+	adapter->max_speed  = adapter_data->max_speed;
+	
+	spi_adapter_register(adapter, bus_id);
+	
+	return 0;
+};
+
+

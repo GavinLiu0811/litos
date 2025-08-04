@@ -8,13 +8,7 @@
 #include "stm32h7xx_ll_dma.h"
 #include "device.h"
 #include "serial.h"
-
-struct stm32h7xx_uart_gpio_s{
-	uint32_t      pin;
-	GPIO_TypeDef* port;
-	uint32_t      alternate;
-	uint32_t      clock;
-};
+#include "drv_gpio.h"
 
 #define STM32H7XX_UART4_TXD_PIN1  {LL_GPIO_PIN_9, GPIOB, LL_GPIO_AF_8, LL_AHB4_GRP1_PERIPH_GPIOB}
 #define STM32H7XX_UART4_RXD_PIN1  {LL_GPIO_PIN_8, GPIOB, LL_GPIO_AF_8, LL_AHB4_GRP1_PERIPH_GPIOB}
@@ -26,8 +20,8 @@ struct stm32h7xx_uart_data_s{
     USART_TypeDef                 *USARTx;
     uint32_t                       clock;
     void                         (*enable_clock)(uint32_t Periphs);
-    struct stm32h7xx_uart_gpio_s  *txd;
-	struct stm32h7xx_uart_gpio_s  *rxd;
+    struct stm32h7xx_gpio_s       *txd;
+	struct stm32h7xx_gpio_s       *rxd;
     uint8_t                        irq_pre_pri;
 	uint8_t                        irq_sub_pri;   
     uint32_t                       new_data_from_int;

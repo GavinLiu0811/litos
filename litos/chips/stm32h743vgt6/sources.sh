@@ -9,10 +9,11 @@ src_files=(
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_usart.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_rcc.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_utils.c \
+    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_spi.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_gpio.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_serial.c \
+    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/drv_soft_spi.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/hrtimer.c \
-
 )
 
 set -e

@@ -1,6 +1,5 @@
 #include "device.h"
 #include "drv_gpio.h"
-#include "device_types.h"
 
 #include "stm32h7xx_ll_bus.h"
 #include "stm32h7xx_ll_gpio.h"

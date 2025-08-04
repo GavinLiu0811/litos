@@ -13,6 +13,9 @@
 #include "system.h"
 #include "pilink_pilot.h"
 
+
+uint32_t imu_print_times = 0;
+
 struct imu_device_s{
     char *name;
     enum Rotation rotation;
@@ -40,11 +43,11 @@ void imu_thread(void *argv)
         {"icm40607", IMU1_ROTATION},
         {"icm40609d",IMU2_ROTATION},
         {"mpu6000",  IMU3_ROTATION},
-        {"mpu9250",  IMU4_ROTATION},
+		{"icm42688", IMU4_ROTATION},
     };
     
     orb_topic_t imu_topic;
-    
+
     imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
     
     for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
@@ -71,6 +74,8 @@ void imu_thread(void *argv)
 	sys_status_id = orb_subscribe("system");
     ex_imu_id     = orb_subscribe("EX_IMU");
 
+	uint32_t print_timer = 0;
+
     while(1){
 		orb_copy(sys_status_id, &imu_sys_status, sizeof(imu_sys_status), 0);
 
@@ -88,7 +93,21 @@ void imu_thread(void *argv)
 					imu_data.temperature = imu_report.acc.temperature;
 					imu_data.timestamp   = hrtimer_get_us();
 					orb_publish(imu_topic,&imu_data,sizeof(imu_data));
+				}else{
+					lsh_printf("[IMU] failed to read IMU data\r\n");
+					lt_msleep(1000);
 				}
+
+				if(imu_print_times > 0){
+					if(print_timer == 0){
+						imu_print_times--;
+						print_timer = 50;
+						lsh_printf("[IMU] acc: %5.1f %5.1f %5.1f\r\n", imu_data.acc.data[0], imu_data.acc.data[1], imu_data.acc.data[2]);
+					}else{
+						print_timer--;
+					}
+				}
+				
 			}else{
 				lt_sleep(5);
 				lsh_printf("refind imu\r\n");
@@ -128,14 +147,24 @@ void imu_start(void)
 
 int imu_main(int argc,char *argv[])
 {
+	bool executed = false;
+
     if(strcmp(argv[1],(char *)"start") == 0){
         lsh_printf("starting imu\r\n");
         imu_start();
+
+		executed = true;
+    }else if(strcmp(argv[1],(char *)"show") == 0){
+        imu_print_times = 1000;
+		executed = true;
     }
     
-    lsh_printf("\r\nwrong arg\r\n");
+	if(executed == false)
+    	lsh_printf("\r\nwrong arg\r\n");
     return 0;
 }
+
+LSH_REGISTER_CMD("imu", imu_main);
 
 
     

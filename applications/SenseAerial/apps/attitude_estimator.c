@@ -10,6 +10,9 @@
 #include "app_pilink.h"
 #include "pilink_pilot.h"
 
+bool att_est_exit = false;
+uint32_t att_est_print_times = 0;
+
 void att_est_thread(void *argv)
 {
     struct glahrs_estimator_s att_estimator;
@@ -42,9 +45,9 @@ void att_est_thread(void *argv)
     
     glahrs_init(&att_estimator,imu.acc,mag.raw);
     
-    int acc = 0;
+    uint32_t print_timer = 0;
     
-    while(1){
+    while(!att_est_exit){
         if(orb_copy(imu_orb_id,&imu,sizeof(imu),5000) > 0){
             now = hrtimer_get_us();
             dt = 1e-6f * (float)(now - timestamp_last); 
@@ -78,6 +81,16 @@ void att_est_thread(void *argv)
             att.timestamp = now;
 
             orb_publish(att_topic, &att, sizeof(att));
+
+            if(att_est_print_times > 0){
+                if(print_timer == 0){
+                    att_est_print_times--;
+                    print_timer = 500;
+                    lsh_printf("[ATT] att: %5.1f %5.1f %5.1f\r\n", att.eulur.data[0], att.eulur.data[1], att.eulur.data[2]);
+                }else{
+                    print_timer--;
+                }
+            }
             
         }else{
             lsh_printf("[ATT EST]imu data lost\r\n");
@@ -94,10 +107,14 @@ int att_est_main(int argc,char *argv[])
 {
     if(strcmp(argv[1],(char *)"start") == 0){
         lsh_printf("starting att est\r\n");
+        att_est_exit = false;
         att_est_start();
+    }else if(strcmp(argv[1],(char *)"show") == 0){
+        att_est_print_times = 20;
     }
-    
+
     lsh_printf("\r\nwrong arg\r\n");
     return 0;
 }
 
+LSH_REGISTER_CMD("att", att_est_main);

@@ -10,7 +10,8 @@
 
 #include "board.h"
 #include "device.h"
-
+#include "spi.h"
+#include "drv_soft_spi.h"
 
 void SystemClock_Config(void)
 {
@@ -132,33 +133,103 @@ void cpu_initialize(void)
 
 #include "drv_serial.h"
 
-struct stm32h7xx_uart_gpio_s  stm32h7xx_uart4_txd  = STM32H7XX_UART4_TXD_PIN1;
-struct stm32h7xx_uart_gpio_s  stm32h7xx_uart4_rxd  = STM32H7XX_UART4_RXD_PIN1;
+struct stm32h7xx_gpio_s       stm32h7xx_uart4_txd  = STM32H7XX_UART4_TXD_PIN1;
+struct stm32h7xx_gpio_s       stm32h7xx_uart4_rxd  = STM32H7XX_UART4_RXD_PIN1;
 struct stm32h7xx_uart_data_s  stm32h7xx_uart4_data = STM32H7XX_UART4_DATA;
 struct lt_serial_s            stm32h7xx_serial4;
 
 
+
+struct stm32h7xx_gpio_s        stm32h7xx_spi1_miso = STM32H7XX_SPI1_MISO_PIN1;
+struct stm32h7xx_gpio_s        stm32h7xx_spi1_mosi = STM32H7XX_SPI1_MOSI_PIN1;
+struct stm32h7xx_gpio_s        stm32h7xx_spi1_sck  = STM32H7XX_SPI1_SCK_PIN1;
+
+void stm32h7_spi1_cs_init(void)
+{
+  LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOA);
+  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOC);
+
+
+  GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
+  GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+  GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
+    
+
+	GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
+	LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    
+    GPIO_InitStruct.Pin = LL_GPIO_PIN_4;
+	LL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+   
+    
+  LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
+  LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_4);
+}
+
+void stm32h7_spi1_cs_take(int32_t id)
+{
+	if(id == 1){
+    LL_GPIO_ResetOutputPin(GPIOA, LL_GPIO_PIN_4);
+	}
+	
+	if(id == 2){
+		LL_GPIO_ResetOutputPin(GPIOC, LL_GPIO_PIN_4);
+	} 
+}
+
+void stm32h7_spi1_cs_release(int32_t id)
+{
+	if(id == 1){
+    LL_GPIO_SetOutputPin(GPIOA, LL_GPIO_PIN_4);
+	}
+	
+	if(id == 2){
+		LL_GPIO_SetOutputPin(GPIOC, LL_GPIO_PIN_4);
+	}
+}
+
+struct stm32h7xx_soft_spi_adapter_s stm32h7xx_soft_spi1 = {
+  .mosi = &stm32h7xx_spi1_mosi,
+  .miso = &stm32h7xx_spi1_miso,
+  .sck  = &stm32h7xx_spi1_sck,
+  .max_speed = 4000000,
+};
+
+struct lt_spi_adapter_s stm32h7xx_spi_bus1;
+
+
+
+
+
 int stm32h7_gpio_register(void);
+void icm42688_register(void);
+
 
 void board_initialize(void)
 {
     lt_dev_init();
-    // spi_init();
+    spi_init();
     // i2c_init();
-
-    
-    stm32h7_gpio_register();
 
     stm32h7xx_uart4_data.txd = &stm32h7xx_uart4_txd;
     stm32h7xx_uart4_data.rxd = &stm32h7xx_uart4_rxd;
 
     stm32h7xx_serial_register("ttyS4", &stm32h7xx_serial4, &stm32h7xx_uart4_data, LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
+ 
+    stm32h7xx_soft_spi_register(1,&stm32h7xx_spi_bus1, &stm32h7xx_soft_spi1);
+    spi_adapter_attach_cs(&stm32h7xx_spi_bus1,stm32h7_spi1_cs_init,stm32h7_spi1_cs_take,stm32h7_spi1_cs_release);
+
+    icm42688_register();
+    stm32h7_gpio_register();
 }
 
 
 void board_reboot(void)
 {
-
+  NVIC_SystemReset();
 }
 
 
