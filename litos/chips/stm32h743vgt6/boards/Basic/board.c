@@ -11,7 +11,7 @@
 #include "board.h"
 #include "device.h"
 #include "spi.h"
-#include "drv_soft_spi.h"
+
 
 void SystemClock_Config(void)
 {
@@ -89,11 +89,11 @@ void PeriphCommonClock_Config(void)
   LL_RCC_PLL3_SetR(2);
   LL_RCC_PLL3_Enable();
 
+  
    /* Wait till PLL is ready */
   while(LL_RCC_PLL3_IsReady() != 1)
   {
   }
-
 }
 
 /* USER CODE BEGIN 4 */
@@ -139,6 +139,8 @@ struct stm32h7xx_uart_data_s  stm32h7xx_uart4_data = STM32H7XX_UART4_DATA;
 struct lt_serial_s            stm32h7xx_serial4;
 
 
+
+#include "drv_spi.h"
 
 struct stm32h7xx_gpio_s        stm32h7xx_spi1_miso = STM32H7XX_SPI1_MISO_PIN1;
 struct stm32h7xx_gpio_s        stm32h7xx_spi1_mosi = STM32H7XX_SPI1_MOSI_PIN1;
@@ -191,17 +193,17 @@ void stm32h7_spi1_cs_release(int32_t id)
 	}
 }
 
-struct stm32h7xx_soft_spi_adapter_s stm32h7xx_soft_spi1 = {
-  .mosi = &stm32h7xx_spi1_mosi,
-  .miso = &stm32h7xx_spi1_miso,
-  .sck  = &stm32h7xx_spi1_sck,
-  .max_speed = 4000000,
-};
+// struct stm32h7xx_soft_spi_adapter_s stm32h7xx_soft_spi1 = {
+//   .mosi = &stm32h7xx_spi1_mosi,
+//   .miso = &stm32h7xx_spi1_miso,
+//   .sck  = &stm32h7xx_spi1_sck,
+//   .max_speed = 4000000,
+// };
+
+
+struct stm32h7xx_spi_adapter_s stm32h7xx_spi1 = STM32H7XX_SPI1_DATA;
 
 struct lt_spi_adapter_s stm32h7xx_spi_bus1;
-
-
-
 
 
 int stm32h7_gpio_register(void);
@@ -219,7 +221,13 @@ void board_initialize(void)
 
     stm32h7xx_serial_register("ttyS4", &stm32h7xx_serial4, &stm32h7xx_uart4_data, LT_DEVICE_FLAG_INT_RX | LT_DEVICE_FLAG_INT_TX | O_RDWR);
  
-    stm32h7xx_soft_spi_register(1,&stm32h7xx_spi_bus1, &stm32h7xx_soft_spi1);
+    //stm32h7xx_soft_spi_register(1,&stm32h7xx_spi_bus1, &stm32h7xx_soft_spi1);
+    
+    stm32h7xx_spi1.miso = &stm32h7xx_spi1_miso;
+    stm32h7xx_spi1.mosi = &stm32h7xx_spi1_mosi;
+    stm32h7xx_spi1.sck  = &stm32h7xx_spi1_sck;
+
+    stm32h7xx_spi_register(1,&stm32h7xx_spi_bus1, &stm32h7xx_spi1);
     spi_adapter_attach_cs(&stm32h7xx_spi_bus1,stm32h7_spi1_cs_init,stm32h7_spi1_cs_take,stm32h7_spi1_cs_release);
 
     icm42688_register();

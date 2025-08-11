@@ -94,6 +94,7 @@ void att_est_thread(void *argv)
             
         }else{
             lsh_printf("[ATT EST]imu data lost\r\n");
+            lt_sleep(10);
         }
     }
 }
