@@ -10,6 +10,7 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/kernel/thread.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/uorb.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/syscall.c \
+ ${LITOS_PROJECT_DIR}/litos/kernel/vfs.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/croutine.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/event_groups.c \
  ${LITOS_PROJECT_DIR}/litos/kernel/freertos/list.c \
@@ -27,6 +28,7 @@ src_files=(
  ${LITOS_PROJECT_DIR}/litos/shell/lsh.c \
 
 #drivers
+ ${LITOS_PROJECT_DIR}/litos/drivers/devfs.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/device.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/ringbuffer.c \
  ${LITOS_PROJECT_DIR}/litos/drivers/serial.c \

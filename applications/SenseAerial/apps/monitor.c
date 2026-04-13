@@ -109,7 +109,7 @@ void monitor_thread(void *argv)
     gps_id    = orb_subscribe("gps");
     local_pos_id    = orb_subscribe("local_pos");
 
-    int gpio_dev = lt_dev_open("gpio",O_RDWR);
+    int gpio_dev = vfs_open("/dev/gpio",O_RDWR);
     struct gpio_info_s ledr_info = {.port = GPIO_PORT_E, .pin = 13, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
     struct gpio_info_s ledg_info = {.port = GPIO_PORT_E, .pin = 14, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
     struct gpio_info_s ledb_info = {.port = GPIO_PORT_E, .pin = 15, .status = 1, .mode = LT_GPIO_MODE_OUTPUT};
@@ -120,9 +120,9 @@ void monitor_thread(void *argv)
         lsh_printf("[MONITOR]can't open gpio(%d)\r\n",gpio_dev);
     }else{
         led_player_init(&rgbled_player, led_queue_normal, sizeof(led_queue_normal) / sizeof(led_queue_normal[0]));
-        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledr_info);
-        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledg_info);
-        lt_dev_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledb_info);
+        vfs_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledr_info);
+        vfs_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledg_info);
+        vfs_ioctl(gpio_dev,LT_DEVICE_CTRL_CONFIG,&ledb_info);
     }
     
     while(1){
@@ -139,9 +139,9 @@ void monitor_thread(void *argv)
         ledg_info.status = curr_color.green == 0 ? 1 : 0;
         ledb_info.status = curr_color.blue  == 0 ? 1 : 0;
 
-        lt_dev_write(gpio_dev, &ledr_info, sizeof(ledr_info), 0);
-        lt_dev_write(gpio_dev, &ledg_info, sizeof(ledg_info), 0);
-        lt_dev_write(gpio_dev, &ledb_info, sizeof(ledb_info), 0);
+        vfs_write(gpio_dev, &ledr_info, sizeof(ledr_info));
+        vfs_write(gpio_dev, &ledg_info, sizeof(ledg_info));
+        vfs_write(gpio_dev, &ledb_info, sizeof(ledb_info));
         
         lt_msleep(10);   
     }

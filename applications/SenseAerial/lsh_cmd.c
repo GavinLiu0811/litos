@@ -13,7 +13,9 @@
 #include "board.h"
 #include "kserver.h"
 #include <stdarg.h>
+#include <string.h>
 #include "hrtimer.h"
+#include "vfs.h"
 
 #if LSH_ENABLE
 
@@ -47,47 +49,7 @@ int lsh_date(int argc, char* argv[])
     return 0;
 }
 
-
-
 #include "board.h"
-
-int list_device(int argc, char* argv[])
-{
-    int i;
-    int device_num;
-    uint32_t infoArraySize;
-
-    struct lt_dev_info_s *info;
-
-    device_num = lt_dev_get_num();
-
-    infoArraySize = device_num * sizeof(struct lt_dev_info_s);
-
-    info = (struct lt_dev_info_s *)lt_malloc(infoArraySize);
-
-    if (info != NULL) {
-        device_num = lt_dev_get_info(info, device_num);
-        lsh_printf("----------------------------------------------------------\r\n");
-        lt_msleep(10);
-        lsh_printf("name                flag        open flag       reference \r\n");
-        lt_msleep(10);
-        lsh_printf("----------------------------------------------------------\r\n");
-        lt_msleep(10);
-        
-        for (i = 0; i < device_num; i++) {
-            lsh_printf("%-18s  0x%08x  0x%08x         %2d\r\n", \
-                info[i].name,info[i].flag,info[i].open_flag,info[i].ref_count);
-            lt_msleep(10);
-        }
-
-        lsh_printf("----------------------------------------------------------\r\n");
-
-        vPortFree(info);
-    }
-}
-
-void board_reboot(void);
-
 int reboot(int argc, char* argv[])
 {
     lsh_printf("System will reboot in 3 seconds\r\n");
@@ -128,9 +90,8 @@ int list_thread(int argc, char* argv[])
         task_num = uxTaskGetSystemState(task_status_array, task_num, &total_run_time);
         memory_lost = xPortGetFreeHeapSize();
 
-        struct timeval now  = hrtimer_get_time();
-        struct dateval date = hrtimer_time_to_date(now);
-        unsigned int offset = hrtimer_get_sec_offset();
+        struct dateval date   = hrtimer_get_date();
+        struct timeval hrtime = hrtimer_get_time();
 
         lsh_printf("--------------------------------------------------------------------------\r\n");
         lt_msleep(10);
@@ -138,8 +99,10 @@ int list_thread(int argc, char* argv[])
         lt_msleep(10);
         lsh_printf("--------------------------------------------------------------------------\r\n");
         lt_msleep(10);
-        lsh_printf("system info: boot time: %6ds memory: %6d byte used, %6d bytes free\r\n", (now.tv_sec - offset),
+        lsh_printf("system info: boot time: %6ds memory: %6d byte used, %6d bytes free\r\n", hrtime.tv_sec,
             configTOTAL_HEAP_SIZE - memory_lost, memory_lost);
+        lt_msleep(10);
+        lsh_printf("Threads: %3d\r\n", task_num);
         lt_msleep(10);
         lsh_printf("--------------------------------------------------------------------------\r\n");
         lt_msleep(10);
@@ -162,7 +125,7 @@ int list_thread(int argc, char* argv[])
                 task_status_array[i].usStackHighWaterMark,
                 (task_status_array[i].ulRunTimeCounter / total_run_time) / 10,
                 (task_status_array[i].ulRunTimeCounter / total_run_time) % 10);
-                lt_msleep(10);
+                lt_msleep(50);
         }
 
         lsh_printf("--------------------------------------------------------------------------\r\n");
@@ -178,15 +141,85 @@ int list_thread(int argc, char* argv[])
     return 0;
 }
 
+static int cmd_ls(int argc, char *argv[])
+{
+    const char *path = "/dev";
+    uint32_t idx = 0;
+    struct vfs_dirent_s dirent;
+
+    if (argc > 1) {
+        path = argv[1];
+    }
+
+    while (vfs_readdir(path, idx, &dirent) == VFS_OK) {
+        lsh_printf("%s\r\n", dirent.name);
+        idx++;
+    }
+
+    return 0;
+}
+
+static int cmd_cat(int argc, char *argv[])
+{
+    int fd;
+    int n;
+    char buf[64];
+
+    if (argc < 2) {
+        lsh_printf("usage: cat <path>\r\n");
+        return -1;
+    }
+
+    fd = vfs_open(argv[1], VFS_O_RDONLY);
+    if (fd < 0) {
+        lsh_printf("open failed: %d\r\n", fd);
+        return fd;
+    }
+
+    while ((n = vfs_read(fd, buf, sizeof(buf) - 1)) > 0) {
+        buf[n] = '\0';
+        lsh_printf("%s", buf);
+    }
+
+    lsh_printf("\r\n");
+    vfs_close(fd);
+    return 0;
+}
+
+static int cmd_echo(int argc, char *argv[])
+{
+    int fd;
+
+    if (argc < 3) {
+        lsh_printf("usage: echo <string> <path>\r\n");
+        return -1;
+    }
+
+    fd = vfs_open(argv[2], VFS_O_WRONLY);
+    if (fd < 0) {
+        lsh_printf("open failed: %d\r\n", fd);
+        return fd;
+    }
+
+    vfs_write(fd, argv[1], strlen(argv[1]));
+    vfs_close(fd);
+    return 0;
+}
+
+LSH_REGISTER_CMD("ls",   cmd_ls);
+LSH_REGISTER_CMD("cat",  cmd_cat);
+LSH_REGISTER_CMD("echo", cmd_echo);
+
 LSH_REGISTER_CMD("help", lsh_help);
 LSH_REGISTER_CMD("hello", lsh_hello);
 LSH_REGISTER_CMD("date", lsh_date);
 LSH_REGISTER_CMD("ps", list_thread);
 LSH_REGISTER_CMD("reboot", reboot);
-LSH_REGISTER_CMD("dev", list_device);
 
 mutex_t lsh_mutex;
 lsh default_shell;
+
+#include "vfs.h"
 
 void lt_lsh_set_console(lsh* _shell, char* device)
 {
@@ -194,17 +227,17 @@ void lt_lsh_set_console(lsh* _shell, char* device)
 
     struct lt_serial_cfg_s cfg = serial_default_cfg;
 
-    new_device = lt_dev_open(device, O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
+    new_device = vfs_open(device, O_RDWR | LT_DEVICE_FLAG_INT_TX | LT_DEVICE_FLAG_INT_RX);
     if (new_device > -1) {
         if (_shell->console_fd > -1) {
-            lt_dev_close(_shell->console_fd);
+            vfs_close(_shell->console_fd);
         }
         _shell->console_fd = new_device;
 
         cfg.buad_rate = 115200;
-        lt_dev_ioctl(_shell->console_fd, LT_DEVICE_CTRL_CONFIG, &cfg);
+        vfs_ioctl(_shell->console_fd, LT_DEVICE_CTRL_CONFIG, &cfg);
     } else {
-        /* console device not not found */
+        /* console device not found */
     }
 }
 
@@ -236,7 +269,7 @@ void lt_lsh_main(void* parameter)
         default_shell.kprintf(LSH_PROMPT);
 
         while (1) {
-            ret = lt_dev_read(default_shell.console_fd, &buffer, 128, 0);
+            ret = vfs_read(default_shell.console_fd, &buffer, 128);
             if (ret > 0) {
                 for (i = 0; i < ret; i++) {
                     lsh_parse_char(&default_shell, buffer[i]);
@@ -245,13 +278,13 @@ void lt_lsh_main(void* parameter)
             lt_msleep(20);
         }
     }
-    lt_dev_close(default_shell.console_fd);
+    vfs_close(default_shell.console_fd);
 }
 
 void lsh_put_string_to_console(lsh* _shell, char* str, unsigned int len)
 {
     if (_shell->console_fd > -1)
-        lt_dev_write(_shell->console_fd, str, len, 0);
+        vfs_write(_shell->console_fd, str, len);
 }
 
 void lsh_printf(const char* fmt, ...)

@@ -81,14 +81,6 @@ struct lt_dev_s
     void                     *priv_data;                /**<  private data */
 };
 
-struct lt_dev_info_s{
-    char       name[LT_MAX_OBJ_NAME_LEN];
-    uint16_t   flag;                     /**< device flag */
-    uint16_t   open_flag;                /**< device open flag */
-
-    uint8_t    ref_count;                /**< reference count */
-};
-
 /**
  * block device geometry structure
  */
@@ -108,18 +100,29 @@ struct lt_dev_block_sectors_s
     uint32_t sector_end;                             /**< end sector   */
 };
 
+/**
+ * device information structure
+ */
+struct lt_dev_info_s
+{
+    char name[LT_MAX_OBJ_NAME_LEN];                  /**< device name */
+    enum lt_device_class_type type;                  /**< device type */
+};
+
 
 int32_t  lt_dev_register(struct lt_dev_s *dev,const char *name,uint16_t flags);
 int32_t  lt_dev_unregister(struct lt_dev_s *dev);
 
 void     lt_dev_init(void);
-int32_t  lt_dev_open(char *name,uint16_t oflag);
-int32_t  lt_dev_close(int32_t fd);
-int32_t  lt_dev_read(int32_t fd, void *buffer, int32_t size,int32_t pos);
-int32_t  lt_dev_write(int32_t fd, const void *buffer, int32_t size,int32_t pos);
-int32_t  lt_dev_ioctl(int32_t fd, uint32_t cmd, void *args);
-int32_t  lt_dev_get_info(struct lt_dev_info_s *info,int num);
-int32_t  lt_dev_get_num(void);
+
+struct lt_dev_s* lt_dev_get_by_name(const char* name);
+
+int32_t  lt_dev_open(struct lt_dev_s *dev, uint16_t oflag);
+int32_t  lt_dev_close(struct lt_dev_s *dev);
+int32_t  lt_dev_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos);
+int32_t  lt_dev_write(struct lt_dev_s *dev, const void *buffer, int32_t size, int32_t pos);
+int32_t  lt_dev_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *args);
+int32_t  lt_dev_get_list_info(struct lt_dev_s *dev, int32_t index);
 
 #ifdef __cplusplus
 }

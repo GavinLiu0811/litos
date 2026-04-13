@@ -5,6 +5,7 @@ src_files=(
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/os_port/port.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32H7xx/Source/Templates/system_stm32h7xx.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/CMSIS/Device/ST/STM32H7xx/Source/Templates/gcc/startup_stm32h743xx.s \
+    ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_tim.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_gpio.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_usart.c \
     ${LITOS_PROJECT_DIR}/litos/chips/${LITOS_CHIP}/stlib/Src/stm32h7xx_ll_rcc.c \

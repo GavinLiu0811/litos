@@ -105,11 +105,11 @@ void system_handle_manual(void)
         if(eparam == MANUAL_SWITCH_POS_ON){
             gpios.status = 0;
             lsh_printf("gpio pin:%2d  status %2d \r\n",gpios.pin, gpios.status);
-            lt_dev_write(keys_fd,&gpios,sizeof(struct gpio_info_s),0);
+            vfs_write(keys_fd,&gpios,sizeof(struct gpio_info_s));
         }else if(eparam == MANUAL_SWITCH_POS_OFF){
             gpios.status = 1;
             lsh_printf("gpio pin:%2d  status %2d \r\n",gpios.pin, gpios.status);
-            lt_dev_write(keys_fd,&gpios,sizeof(struct gpio_info_s),0);
+            vfs_write(keys_fd,&gpios,sizeof(struct gpio_info_s));
         }
         
         event_delete("SwitchD");
@@ -216,7 +216,7 @@ void system_thread(void *argv)
     sys_imu_id      = orb_subscribe("imu");
     sys_baro_id     = orb_subscribe("baro");
     
-    keys_fd   = lt_dev_open("gpio", O_RDWR);
+    keys_fd   = vfs_open("/dev/gpio", O_RDWR);
 
 	system_status.armed = false;
 	system_status.working_mode = STSTEM_WORKING_MODE_NORMAL;

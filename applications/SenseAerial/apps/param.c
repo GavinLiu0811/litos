@@ -20,7 +20,7 @@ void param_init(void)
     param_topic = orb_advertise("param_update",sizeof(struct param_update_s));
     param_update_data.updated_time = 0;
     
-    param_flash_dev = lt_dev_open("flash",O_RDWR);
+    param_flash_dev = vfs_open("/dev/flash",O_RDWR);
     if(param_flash_dev < 0){
         lsh_printf("[PARAM]Can't open flash device\r\n");
     }
@@ -50,7 +50,7 @@ int  param_get(char *name,float *val)
 int param_save(void)
 {
     if(lt_mutex_take(param_lock,10000) == LT_OK){   
-        lt_dev_write(param_flash_dev,&param_maneger.param_list,sizeof(param_maneger.param_list) / 4,0);
+        vfs_write(param_flash_dev,&param_maneger.param_list,sizeof(param_maneger.param_list) / 4);
         lt_mutex_release(param_lock);
     }
     
@@ -63,10 +63,10 @@ int param_load(void)
     struct param_info_s count_info;
     
     if(lt_mutex_take(param_lock,10000) == LT_OK){   
-        lt_dev_read(param_flash_dev,&count_info,sizeof(struct param_info_s) / 4,0);
+        vfs_read(param_flash_dev,&count_info,sizeof(struct param_info_s) / 4);
         
         if(strncmp(count_info.name,"param_count",11) == 0){
-            lt_dev_read(param_flash_dev,&param_maneger.param_list,sizeof(param_maneger.param_list) / 4,0);
+            vfs_read(param_flash_dev,&param_maneger.param_list,sizeof(param_maneger.param_list) / 4);
             param_notify_change();
             ret = 0;
         }

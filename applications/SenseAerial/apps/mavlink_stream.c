@@ -9,7 +9,7 @@ int mavlink_stream_send_msg(int fd,mavlink_message_t *msg)
     unsigned char buf[256];
     
     len = mavlink_msg_to_send_buffer(buf,msg);
-    return lt_dev_write(fd,buf,len,0);
+    return vfs_write(fd,buf,len);
 }
 
 

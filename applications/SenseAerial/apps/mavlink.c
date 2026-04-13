@@ -25,14 +25,14 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int ch
     }
     
     memset(instance,0x00,sizeof(struct mavlink_instance_s));
-    instance->channel.fd = lt_dev_open(port,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
+    instance->channel.fd = vfs_open(port,O_RDWR);
     
     if(instance->channel.fd < 0){
         lsh_printf("[mavlink]Can't open port %s \r\n",port);
     }else{
         lsh_printf("[mavlink]Start mavlink on port %s \r\n",port);
         cfg.buad_rate = 115200;
-        lt_dev_ioctl(instance->channel.fd,LT_DEVICE_CTRL_CONFIG,&cfg);
+        vfs_ioctl(instance->channel.fd,LT_DEVICE_CTRL_CONFIG,&cfg);
         
         instance->channel.chan = chan;
     }
@@ -103,7 +103,7 @@ void mavlink_receive(struct mavlink_instance_s *instance)
     mavlink_message_t msg;
     mavlink_status_t  status;
     
-    ret = lt_dev_read(instance->channel.fd,buf,128,0);
+    ret = vfs_read(instance->channel.fd,buf,128);
     if(ret > 0){
         for(i = 0;i < ret;i++){
             if (mavlink_parse_char(instance->channel.chan, buf[i], &msg, &status)){

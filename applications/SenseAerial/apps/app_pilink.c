@@ -28,7 +28,7 @@ orb_topic_t pilink_commmand_topic;
 
 void pilink_instance_init(struct pilink_instance_s *instance,char *name)
 {
-    instance->device = lt_dev_open(name,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
+    instance->device = vfs_open(name,O_RDWR);
     if(instance->device > -1){
         struct lt_serial_cfg_s cfg;
 
@@ -37,8 +37,8 @@ void pilink_instance_init(struct pilink_instance_s *instance,char *name)
         cfg.parity = PARITY_NONE;
         cfg.stop_bits = STOP_BITS_1;
 
-        lt_dev_ioctl(instance->device, LT_DEVICE_CTRL_CONFIG, &cfg);
-        lt_dev_ioctl(instance->device, LT_DEVICE_CTRL_FIFOFLUSH, NULL);
+        vfs_ioctl(instance->device, LT_DEVICE_CTRL_CONFIG, &cfg);
+        vfs_ioctl(instance->device, LT_DEVICE_CTRL_FIFOFLUSH, NULL);
     }else{
         lsh_printf("[PILINK] Can not open device %s\r\n",name);
     }
@@ -96,7 +96,7 @@ void pilink_receive(struct pilink_instance_s *instance)
     unsigned char *ptr;
     int parse_result;
     
-    ret = lt_dev_read(instance->device,buf,512,0);
+    ret = vfs_read(instance->device,buf,512);
     if(ret > 0){
         for(i = 0;i < ret;i++){
             parse_result = pilink_handler_parse(&instance->handler, buf[i]);
@@ -168,7 +168,7 @@ int pilink_put_message(char *str,int len)
     pilink_msg_buf.len = (unsigned char)len;
 
     length = pilink_msg_pack(buf,PILINK_BOARD_ID, PILINK_TYPE_STRING,(unsigned char *)&pilink_msg_buf, sizeof(struct pilink_string_s));
-    return lt_dev_write(pilink_instance1.device,buf,length,0);
+    return vfs_write(pilink_instance1.device,buf,length);
 }
 
 void pilink_thread(void *argv)

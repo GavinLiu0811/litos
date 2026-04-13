@@ -11,6 +11,7 @@
 #include "irq.h"
 
 #if LT_USING_DEVICE == 1
+#include "vfs.h"
 #include "device.h"
 #include "spi.h"
 #include "i2c.h"

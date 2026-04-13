@@ -3,10 +3,10 @@
 
 #define  PILINK_BOARD_ID   0x02
 
-#define  PILINK_DEVICE    "ttyS6"
-#define  SBUS_DEVICE      "ttyS1"
-#define  SHELL_DEVICE     "ttyS4"
-#define  GPS_DEVICE       "ttyS5"
+#define  PILINK_DEVICE    "/dev/ttyS6"
+#define  SBUS_DEVICE      "/dev/ttyS1"
+#define  SHELL_DEVICE     "/dev/ttyS4"
+#define  GPS_DEVICE       "/dev/ttyS5"
 
 
 #define  IMU1_ROTATION           ROTATION_ROLL_180_YAW_90
@@ -118,4 +118,9 @@ extern const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3];
 #define  MAG_SCALE_Y_NAME        "MAG_SCALE_Y"
 #define  MAG_SCALE_Z_NAME        "MAG_SCALE_Z"
 #define  MAG_RADIUS_NAME         "MAG_RADIUS"
+
+
+
+void board_reboot(void);
+
 #endif

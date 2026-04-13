@@ -27,9 +27,9 @@ void mag_thread(void *argv)
     enum Rotation mag_rotation;
     
     struct mag_device_s mag_list[] = {
-        {"ist8310",ROTATION_ROLL_180_YAW_90},
-        {"hmc5883",ROTATION_PITCH_90},
-        {"qmc5883",ROTATION_PITCH_90},
+        {"/dev/ist8310",ROTATION_ROLL_180_YAW_90},
+        {"/dev/hmc5883",ROTATION_PITCH_90},
+        {"/dev/qmc5883",ROTATION_PITCH_90},
     };
     
     struct param_update_s param_updated;
@@ -38,7 +38,7 @@ void mag_thread(void *argv)
     orb_topic_t mag_topic;
     
     for(i = 0; i < sizeof(mag_list) / sizeof(struct mag_device_s); i++){
-        _mag_fd = lt_dev_open(mag_list[i].name,O_RDONLY);
+        _mag_fd = vfs_open(mag_list[i].name,O_RDONLY);
         if(_mag_fd > -1){
             lsh_printf("mag device [%s] found\r\n",mag_list[i].name);
             mag_rotation = mag_list[i].rotation;
@@ -69,7 +69,7 @@ void mag_thread(void *argv)
             param_get(MAG_OFFSET_Z_NAME,&mag_offset.data[2]);
         }
         
-        if(lt_dev_read(_mag_fd,&report,sizeof(report),0) > 0){
+        if(vfs_read(_mag_fd,&report,sizeof(report)) > 0){
             mag_data.raw = vector3f_from_array(report.data);
             rotate3(mag_data.raw.data,mag_rotation);
             mag_data.caled = vector3f_minus(mag_data.raw,mag_offset);

@@ -21,62 +21,22 @@ void lt_dev_init(void)
     lt_exit_critical();
 }
 
-int32_t lt_dev_get_num(void)
-{
-    int valid;
-    int i;
-
-    lt_enter_critical();
-    for(i = 0,valid = 0; i < LT_DEV_NUM_MAX; i++){
-        if(device_address_list[i] != NULL){
-            valid++;
-        }
-    }
-    lt_exit_critical();
-
-    return valid;
-}
-
-int32_t lt_dev_get_info(struct lt_dev_info_s *info,int num)
+struct lt_dev_s* lt_dev_get_by_name(const char* name)
 {
     int32_t i;
-    int32_t j;
-
-    lt_enter_critical();
-    for(i = 0,j = 0; i < LT_DEV_NUM_MAX; i++){
-        if(device_address_list[i] != NULL){
-            memcpy(info[j].name,device_address_list[i]->name,LT_MAX_OBJ_NAME_LEN);
-            info[j].flag       = device_address_list[i]->flag;
-            info[j].open_flag  = device_address_list[i]->open_flag;
-            info[j].ref_count  = device_address_list[i]->ref_count;
-            j++;
-
-            if(j >= num){
-                break;
-            }
-        }
-    }
-    lt_exit_critical();
-
-    return j;
-}
-
-int32_t lt_dev_find(const char* name)
-{
-    int32_t i;
-    int32_t ret = -1;
+    struct lt_dev_s* dev = NULL;
 
     lt_enter_critical();
     for (i = 0; i < LT_DEV_NUM_MAX; i++) {
         if (device_address_list[i] != NULL) {
             if (strcmp(name, device_address_list[i]->name) == 0) {
-                ret = i;
+                dev = device_address_list[i];
                 break;
             }
         }
     }
     lt_exit_critical();
-    return ret;
+    return dev;
 }
 
 int32_t lt_dev_register(struct lt_dev_s* dev, const char* name, uint16_t flags)
@@ -85,7 +45,7 @@ int32_t lt_dev_register(struct lt_dev_s* dev, const char* name, uint16_t flags)
     int32_t ret = -1;
     int32_t name_length = 0;
 
-    if (lt_dev_find(name) >= 0) {
+    if (lt_dev_get_by_name(name) != NULL) {
         return -1;
     }
 
@@ -124,21 +84,13 @@ int32_t lt_dev_unregister(struct lt_dev_s* dev)
     return ret;
 }
 
-int32_t lt_dev_open(char* name, uint16_t oflag)
+int32_t lt_dev_open(struct lt_dev_s* dev, uint16_t oflag)
 {
-    struct lt_dev_s* dev = NULL;
     int32_t ret = 0;
-    int32_t fd = -1;
 
-    fd = lt_dev_find(name);
-
-    if (fd < 0) {
-        return -100;
+    if (dev == NULL) {
+        return -1;
     }
-
-    lt_enter_critical();
-    dev = device_address_list[fd];
-    lt_exit_critical();
 
     if (!(dev->flag & LT_DEVICE_FLAG_ACTIVATED)) {
         if (dev->init != NULL) {
@@ -164,7 +116,7 @@ int32_t lt_dev_open(char* name, uint16_t oflag)
         if (ret == 0) {
             dev->ref_count++;
             dev->open_flag |= oflag;
-            return fd;
+            return 0;
         } else {
             return -100;
         }
@@ -175,18 +127,9 @@ int32_t lt_dev_open(char* name, uint16_t oflag)
     return -100;
 }
 
-int32_t lt_dev_close(int32_t fd)
+int32_t lt_dev_close(struct lt_dev_s* dev)
 {
     int32_t ret = 0;
-    struct lt_dev_s* dev = NULL;
-
-    if (fd >= LT_MAX_OBJ_NAME_LEN || fd < 0) {
-        return -1;
-    }
-
-    lt_enter_critical();
-    dev = device_address_list[fd];
-    lt_exit_critical();
 
     if (dev == NULL) {
         return -1;
@@ -207,27 +150,16 @@ int32_t lt_dev_close(int32_t fd)
     return ret;
 }
 
-int32_t lt_dev_read(int32_t fd, void* buffer, int32_t size, int32_t pos)
+int32_t lt_dev_read(struct lt_dev_s* dev, void* buffer, int32_t size, int32_t pos)
 {
     int32_t ret;
-    struct lt_dev_s* dev = NULL;
-
-    if (fd >= LT_DEV_NUM_MAX || fd < 0) {
-        return -1;
-    }
-
-    lt_enter_critical();
-    dev = device_address_list[fd];
-    lt_exit_critical();
 
     if (dev == NULL) {
         return -1;
     }
 
-    if (dev->ref_count > 0) {
-        if (dev->read != NULL) {
-            ret = dev->read(dev, buffer, size, pos);
-        }
+    if (dev->read != NULL) {
+        ret = dev->read(dev, buffer, size, pos);
     } else {
         ret = -1;
     }
@@ -235,27 +167,31 @@ int32_t lt_dev_read(int32_t fd, void* buffer, int32_t size, int32_t pos)
     return ret;
 }
 
-int32_t lt_dev_write(int32_t fd, const void* buffer, int32_t size, int32_t pos)
+int32_t lt_dev_write(struct lt_dev_s* dev, const void* buffer, int32_t size, int32_t pos)
 {
     int32_t ret = -1;
-    struct lt_dev_s* dev = NULL;
-
-    if (fd >= LT_DEV_NUM_MAX || fd < 0) {
-        return ret;
-    }
-
-    lt_enter_critical();
-    dev = device_address_list[fd];
-    lt_exit_critical();
 
     if (dev == NULL) {
         return ret;
     }
 
-    if (dev->ref_count > 0) {
-        if (dev->write != NULL) {
-            ret = dev->write(dev, buffer, size, pos);
-        }
+    if (dev->write != NULL) {
+        ret = dev->write(dev, buffer, size, pos);
+    }
+
+    return ret;
+}
+
+int32_t lt_dev_ioctl(struct lt_dev_s* dev, uint32_t cmd, void* args)
+{
+    int32_t ret;
+
+    if (dev == NULL) {
+        return -1;
+    }
+
+    if (dev->ioctl != NULL) {
+        ret = dev->ioctl(dev, cmd, args);
     } else {
         ret = -1;
     }
@@ -263,30 +199,28 @@ int32_t lt_dev_write(int32_t fd, const void* buffer, int32_t size, int32_t pos)
     return ret;
 }
 
-int32_t lt_dev_ioctl(int32_t fd, uint32_t cmd, void* args)
+int32_t lt_dev_get_list_info(struct lt_dev_s *dev, int32_t index)
 {
-    int32_t ret;
-    struct lt_dev_s* dev = NULL;
+    int32_t i;
+    int32_t count = 0;
+    int32_t ret = -2;
 
-    if (fd >= LT_DEV_NUM_MAX || fd < 0) {
+    if (dev == NULL || index < 0 || index >= LT_DEV_NUM_MAX) {
         return -1;
     }
 
     lt_enter_critical();
-    dev = device_address_list[fd];
-    lt_exit_critical();
-
-    if (dev == NULL) {
-        return -1;
-    }
-
-    if (dev->ref_count > 0) {
-        if (dev->ioctl != NULL) {
-            ret = dev->ioctl(dev, cmd, args);
+    for (i = 0; i < LT_DEV_NUM_MAX; i++) {
+        if (device_address_list[i] != NULL) {
+            if (count == index) {
+                memcpy(dev, device_address_list[i], sizeof(struct lt_dev_s));
+                ret = 0;
+                break;
+            }
+            count++;
         }
-    } else {
-        ret = -1;
     }
-
+    lt_exit_critical();
+    
     return ret;
 }

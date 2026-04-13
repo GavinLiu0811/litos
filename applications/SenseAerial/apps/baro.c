@@ -35,13 +35,13 @@ void baro_thread(void *argv)
     orb_topic_t baro_topic;
 
     struct baro_device_info baro_info_list[] = {
-        {"spl06"},
-        {"bmp280"},
-        {"dps280"},
+        {"/dev/spl06"},
+        {"/dev/bmp280"},
+        {"/dev/dps280"},
     };
     
     for(i = 0; i < sizeof(baro_info_list) / sizeof(struct baro_device_info); i++){
-        _baro_fd = lt_dev_open(baro_info_list[i].name,O_RDONLY);
+        _baro_fd = vfs_open(baro_info_list[i].name,O_RDONLY);
         if(_baro_fd > -1){
             lsh_printf("[BARO]barometer [%s] found\r\n",baro_info_list[i].name);
             break;
@@ -62,12 +62,12 @@ void baro_thread(void *argv)
 
     /* throw some dirty data away at the beginning */
     for(i = 0; i < 50; i++){
-        lt_dev_read(_baro_fd,&report,sizeof(report),0); 
+        vfs_read(_baro_fd,&report,sizeof(report)); 
         lt_msleep(10);
     }
     
     while(1){
-        if(lt_dev_read(_baro_fd,&report,sizeof(report),0) > 0){   
+        if(vfs_read(_baro_fd,&report,sizeof(report)) > 0){   
             if(pressure_ref_init){
                 baro_data.pressure = report.pressure;
 

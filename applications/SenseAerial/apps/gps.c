@@ -14,8 +14,8 @@ void gps_uart_config(ubx_decoder_t *decoder,int buadrate)
     cfg.parity = PARITY_NONE;
     cfg.stop_bits = STOP_BITS_1;
 
-    lt_dev_ioctl(decoder->uart_fd, LT_DEVICE_CTRL_CONFIG, &cfg);
-    lt_dev_ioctl(decoder->uart_fd, LT_DEVICE_CTRL_FIFOFLUSH, NULL);
+    vfs_ioctl(decoder->uart_fd, LT_DEVICE_CTRL_CONFIG, &cfg);
+    vfs_ioctl(decoder->uart_fd, LT_DEVICE_CTRL_FIFOFLUSH, NULL);
 }
 
 int gps_module_wait_ack(ubx_decoder_t *decoder,int timeout)
@@ -28,7 +28,7 @@ int gps_module_wait_ack(ubx_decoder_t *decoder,int timeout)
 
     while (timeout--)
     {
-        ret = lt_dev_read(decoder->uart_fd, buf, 32, 0);
+        ret = vfs_read(decoder->uart_fd, buf, 32);
         if (ret > 0)
         {
             for (int i = 0; i < ret; i++)
@@ -67,7 +67,7 @@ int gps_module_detect(ubx_decoder_t *decoder,int buadrate,int timeout)
 
     len = ubx_pack_message(cbuf, UBX_MSG_CFG_PRT, t_buf.raw, sizeof(t_buf.payload_tx_cfg_prt));
 
-    lt_dev_write(decoder->uart_fd, cbuf, len, 0);
+    vfs_write(decoder->uart_fd, cbuf, len);
 
     if (gps_module_wait_ack(decoder,timeout) > 0)
     {
@@ -92,7 +92,7 @@ int gps_module_config(ubx_decoder_t *decoder)
     t_buf.payload_tx_cfg_prt.inProtoMask	= UBX_TX_CFG_PRT_INPROTOMASK;
     t_buf.payload_tx_cfg_prt.outProtoMask	= UBX_TX_CFG_PRT_OUTPROTOMASK;
     len = ubx_pack_message(cbuf, UBX_MSG_CFG_PRT, t_buf.raw, sizeof(t_buf.payload_tx_cfg_prt));
-    lt_dev_write(decoder->uart_fd, cbuf, len, 0);
+    vfs_write(decoder->uart_fd, cbuf, len);
 	lt_msleep(100);
     
 	gps_uart_config(decoder,115200);
@@ -102,7 +102,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	t_buf.payload_tx_cfg_msg.msgID    = UBX_ID_NAV_PVT;
 	t_buf.payload_tx_cfg_msg.rate     = 1;
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_MSG, t_buf.raw, sizeof(t_buf.payload_tx_cfg_msg));
-    lt_dev_write(decoder->uart_fd, cbuf, len, 0);
+    vfs_write(decoder->uart_fd, cbuf, len);
 	if(gps_module_wait_ack(decoder,50) == 0){
 		lsh_printf("[GPS] configure GPS PVT message failed!\r\n");
 		return 0;
@@ -113,7 +113,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	t_buf.payload_tx_cfg_nav5.dynModel	= UBX_TX_CFG_NAV5_DYNMODEL;
 	t_buf.payload_tx_cfg_nav5.fixMode	= UBX_TX_CFG_NAV5_FIXMODE;
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_NAV5, t_buf.raw, sizeof(t_buf.payload_tx_cfg_nav5));
-    lt_dev_write(decoder->uart_fd, cbuf, len, 0);
+    vfs_write(decoder->uart_fd, cbuf, len);
 	if(gps_module_wait_ack(decoder,50) == 0){
 		lsh_printf("[GPS] configure GPS dynamic mode failed!\r\n");
 		return 0;
@@ -125,7 +125,7 @@ int gps_module_config(ubx_decoder_t *decoder)
 	t_buf.payload_tx_cfg_rate.timeRef        = UBX_TX_CFG_RATE_TIMEREF;
 
 	len = ubx_pack_message(cbuf, UBX_MSG_CFG_RATE, t_buf.raw, sizeof(t_buf.payload_tx_cfg_rate));
-    lt_dev_write(decoder->uart_fd, cbuf, len, 0);
+    vfs_write(decoder->uart_fd, cbuf, len);
 	if(gps_module_wait_ack(decoder,50) == 0){
 		lsh_printf("[GPS] Configure GPS output rate failed!\r\n");
 		return 0;
@@ -147,7 +147,7 @@ void gps_thread(void *argv)
     lt_sleep(2);
     ubx_decoder_init(&decoder);
     
-    decoder.uart_fd = lt_dev_open(GPS_DEVICE,O_RDWR | LT_DEVICE_FLAG_DMA_TX | LT_DEVICE_FLAG_DMA_RX);
+    decoder.uart_fd = vfs_open(GPS_DEVICE,O_RDWR);
     if(decoder.uart_fd < 0){
         lsh_printf("[GPS]can't open port %s\r\n",GPS_DEVICE);
     }
@@ -175,7 +175,7 @@ void gps_thread(void *argv)
     
     while(1){
         if(decoder.uart_fd > -1){
-            len = lt_dev_read(decoder.uart_fd, buffer, 128, 0);
+            len = vfs_read(decoder.uart_fd, buffer, 128);
 
             if (len > 0){
                 for (i = 0; i < len; i++){

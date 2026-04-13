@@ -40,10 +40,10 @@ void imu_thread(void *argv)
     struct lpfilter_s gyro_filter[3];
     
     struct imu_device_s imu_list[] = {
-        {"icm40607", IMU1_ROTATION},
-        {"icm40609d",IMU2_ROTATION},
-        {"mpu6000",  IMU3_ROTATION},
-		{"icm42688", IMU4_ROTATION},
+        {"/dev/icm40607", IMU1_ROTATION},
+        {"/dev/icm40609d",IMU2_ROTATION},
+        {"/dev/mpu6000",  IMU3_ROTATION},
+		{"/dev/icm42688", IMU4_ROTATION},
     };
     
     orb_topic_t imu_topic;
@@ -51,7 +51,7 @@ void imu_thread(void *argv)
     imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
     
     for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
-        _imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
+        _imu_fd = vfs_open(imu_list[i].name,O_RDONLY);
         if(_imu_fd > -1){
             lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
             imu_rotation = imu_list[i].rotation;
@@ -81,7 +81,7 @@ void imu_thread(void *argv)
 
 		if(imu_sys_status.working_mode != STSTEM_WORKING_MODE_HITL){
 			if(_imu_fd > -1){
-				if(lt_dev_read(_imu_fd,&imu_report,sizeof(imu_report),0) > 0){
+				if(vfs_read(_imu_fd,&imu_report,sizeof(imu_report)) > 0){
 					for(i = 0;i < 3;i++){
 						imu_data.acc.data[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
 						imu_data.gyro.data[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
@@ -112,7 +112,7 @@ void imu_thread(void *argv)
 				lt_sleep(5);
 				lsh_printf("refind imu\r\n");
 				for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
-					_imu_fd = lt_dev_open(imu_list[i].name,O_RDONLY);
+					_imu_fd = vfs_open(imu_list[i].name,O_RDONLY);
 					if(_imu_fd > -1){
 						lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
 						break;

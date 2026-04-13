@@ -108,7 +108,7 @@ void actuator_thread(void *argv)
 
 	orb_topic_t actuator_topic = orb_advertise("actuator", sizeof(struct actuator_output_s));
     
-    pwm_fd = lt_dev_open("pwm",O_WRONLY);
+    pwm_fd = vfs_open("/dev/pwm",O_WRONLY);
     
     if(pwm_fd > 0){
         lsh_printf("actuator start\r\n");
@@ -180,7 +180,7 @@ void actuator_thread(void *argv)
 
 		
 		orb_publish(actuator_topic, &output, sizeof(output));
-		lt_dev_write(pwm_fd, &(output.pwm),sizeof(struct pwm_data_s), 0);
+		vfs_write(pwm_fd, &(output.pwm),sizeof(struct pwm_data_s));
     }
 }
 

@@ -2,6 +2,7 @@
 #include "litos.h"
 #include "hrtimer.h"
 #include "lsh.h"
+#include "vfs.h"
 
 
 void pilink_stream_heartbeat(int dev,struct pilink_stream_s *stream)
@@ -12,7 +13,7 @@ void pilink_stream_heartbeat(int dev,struct pilink_stream_s *stream)
     hb.timestamp = hrtimer_get_us();
 
     int len = pilink_msg_pack(buf,PILINK_BOARD_ID, PILINK_TYPE_PILOT_HEARTBEAT,(unsigned char *)&hb,sizeof(hb));
-    lt_dev_write(dev,buf,len,0);
+    vfs_write(dev,buf,len);
 }
 
 
@@ -39,7 +40,7 @@ void pilink_stream_imu(int dev,struct pilink_stream_s *stream)
             pimu.timestamp = imu.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_IMU,(unsigned char *)&pimu,sizeof(pimu));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -64,7 +65,7 @@ void pilink_stream_manual(int dev, struct pilink_stream_s *stream)
             pmanual.timestamp = man_cmd.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_MANUAL,(unsigned char *)&pmanual,sizeof(pmanual));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -88,7 +89,7 @@ void pilink_stream_baro(int dev, struct pilink_stream_s *stream)
             pbaro.timestamp = baro_data.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_BARO,(unsigned char *)&pbaro,sizeof(pbaro));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -112,7 +113,7 @@ void pilink_stream_mag(int dev, struct pilink_stream_s *stream)
             pmag.timestamp = mag_data.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_MAG,(unsigned char *)&pmag,sizeof(pmag));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -143,7 +144,7 @@ void pilink_stream_att(int dev, struct pilink_stream_s *stream)
             patt.timestamp = att_data.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_ATT,(unsigned char *)&patt,sizeof(patt));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
             
         }
     }
@@ -178,7 +179,7 @@ void pilink_stream_local_pos(int dev, struct pilink_stream_s *stream)
             plpos.timestamp = pos_data.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_LOCAL_POS,(unsigned char *)&plpos,sizeof(plpos));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
             
         }
     }
@@ -211,7 +212,7 @@ void pilink_stream_pos_est_info(int dev, struct pilink_stream_s *stream)
             pi_est_info.timestamp = est_info.timestamp;
 
             int len = pilink_msg_pack(buf, PILINK_BOARD_ID, PILINK_TYPE_PILOT_POS_EST_INFO, (unsigned char *)&pi_est_info, sizeof(pi_est_info));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -250,7 +251,7 @@ void pilink_stream_setpoint(int dev, struct pilink_stream_s *stream)
             psp.timestamp = sp_data.timestamp;
 
             int len = pilink_msg_pack(buf,PILINK_BOARD_ID,PILINK_TYPE_PILOT_SETPOINT,(unsigned char *)&psp,sizeof(psp));
-            lt_dev_write(dev,buf,len,0);
+            vfs_write(dev,buf,len);
         }
     }
 }
@@ -277,7 +278,7 @@ void pilink_stream_actuator(int dev, struct pilink_stream_s *stream)
             actuator.timestamp = actuator_output.timestamp;
 
             int len = pilink_msg_pack(buf, PILINK_BOARD_ID, PILINK_TYPE_PILOT_ACTUATOR, (unsigned char *)&actuator, sizeof(actuator));
-            lt_dev_write(dev, buf, len, 0);
+            vfs_write(dev, buf, len);
         }
     }
 }

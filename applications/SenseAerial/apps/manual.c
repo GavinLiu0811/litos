@@ -103,7 +103,7 @@ void manual_thread(void *argv)
     
     uint16_t decoded[MANUAL_CHANNEL_NUM];
 
-    sbus_fd = lt_dev_open(SBUS_DEVICE,O_RDONLY | LT_DEVICE_FLAG_INT_RX);
+    sbus_fd = vfs_open(SBUS_DEVICE,O_RDONLY);
     
     if(sbus_fd > -1){
         lsh_printf("sbus start\r\n");
@@ -113,7 +113,7 @@ void manual_thread(void *argv)
         cfg.parity    = PARITY_EVEN;
         cfg.stop_bits = STOP_BITS_2;
       
-        lt_dev_ioctl(sbus_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
+        vfs_ioctl(sbus_fd,LT_DEVICE_CTRL_CONFIG,&cfg);
             
         manual_topic = orb_advertise("manual",sizeof(struct manual_cmd_s));
         sbus_parser_init(&sbus_parser);
@@ -128,7 +128,7 @@ void manual_thread(void *argv)
     manual.signal_valid = false;
     
     while(1){
-        ret = lt_dev_read(sbus_fd,buf,64,0);
+        ret = vfs_read(sbus_fd,buf,64);
 
         if(ret > 0){
             /* parse sbus message */

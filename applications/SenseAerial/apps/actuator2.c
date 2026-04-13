@@ -104,7 +104,7 @@ void actuator_thread(void *argv)
     orb_id_t setpoint_id = orb_subscribe("setpoint"); 
     orb_id_t system_id   = orb_subscribe("system");
     
-    pwm_fd = lt_dev_open("pwm",O_WRONLY);
+    pwm_fd = vfs_open("/dev/pwm",O_WRONLY);
     
     if(pwm_fd > 0){
         lsh_printf("actuator start\r\n");
@@ -120,7 +120,7 @@ void actuator_thread(void *argv)
     while(1){
         if(actuator_working_mode == ACTUATOR_WORKING_MODE_TEST){
             pwm = actuator_test_pwm_value;
-            lt_dev_write(pwm_fd,&pwm,sizeof(pwm),0);
+            vfs_write(pwm_fd,&pwm,sizeof(pwm));
             lt_msleep(50);
         }
 
@@ -143,7 +143,7 @@ void actuator_thread(void *argv)
                 standby_counter = 0;
             }
 
-            lt_dev_write(pwm_fd,&pwm,sizeof(pwm),0);
+            vfs_write(pwm_fd,&pwm,sizeof(pwm));
             lt_msleep(10);
         }
         
@@ -165,7 +165,7 @@ void actuator_thread(void *argv)
                         //pwm.duty_cycle[i] = 0.4f;
                     }
                   
-                    lt_dev_write(pwm_fd,&pwm,sizeof(pwm),0);
+                    vfs_write(pwm_fd,&pwm,sizeof(pwm));
                 }
             }else{
                 for(i = 0;i < 4;i++){
@@ -174,7 +174,7 @@ void actuator_thread(void *argv)
 
                 pwm.duty_cycle[4] = 0.4f;
                 pwm.duty_cycle[5] = 0.4f;
-                lt_dev_write(pwm_fd,&pwm,sizeof(pwm),0);
+                vfs_write(pwm_fd,&pwm,sizeof(pwm));
             }
             lt_msleep(1);
         }
