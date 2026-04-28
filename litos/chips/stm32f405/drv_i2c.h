@@ -22,6 +22,6 @@ struct stm32f4xx_i2c_adapter{
 	uint32_t delay_num;
 };
 
-int32_t stm32f4xx_i2c_register(int32_t bus_id,struct lt_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c);
+int stm32f4xx_i2c_register(int bus_id,struct lt_i2c_adapter_s *adapter, struct stm32f4xx_i2c_adapter *i2c);
 	
 #endif

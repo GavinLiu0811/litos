@@ -4,7 +4,7 @@ static struct lt_i2c_adapter_s *i2c_adapter_list[I2C_ADAPTER_NUM_MAX];
 
 void i2c_init(void)
 {
-    int32_t i;
+    int i;
     lt_enter_critical();
     for(i = 0;i < I2C_ADAPTER_NUM_MAX;i++){
         i2c_adapter_list[i] = (struct lt_i2c_adapter_s *)0;
@@ -12,9 +12,9 @@ void i2c_init(void)
     lt_exit_critical();
 }
 
-int32_t i2c_adapter_register(struct lt_i2c_adapter_s *adpt, int32_t port)
+int i2c_adapter_register(struct lt_i2c_adapter_s *adpt,int port)
 {
-    int32_t ret = -1;
+    int ret = -1;
     lt_enter_critical();
     if(i2c_adapter_list[port] == 0){
         adpt->lock = lt_mutex_create();
@@ -27,7 +27,7 @@ int32_t i2c_adapter_register(struct lt_i2c_adapter_s *adpt, int32_t port)
     return ret;
 }
 
-int32_t i2c_device_register(struct lt_i2c_dev_s *i2c_dev,char *name,uint16_t flags)
+int i2c_device_register(struct lt_i2c_dev_s *i2c_dev,char *name,uint16_t flags)
 {
     if(i2c_dev == NULL){
       return -1;
@@ -37,10 +37,10 @@ int32_t i2c_device_register(struct lt_i2c_dev_s *i2c_dev,char *name,uint16_t fla
     return lt_dev_register(&(i2c_dev->dev),name,flags);
 }
 
-int32_t i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int32_t num)
+int i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int num)
 {
-    int32_t i;
-    int32_t transferd = 0;
+    int i;
+    int transferd = 0;
     struct lt_i2c_dev_s  *i2c_dev = (struct lt_i2c_dev_s *)dev;
     struct lt_i2c_adapter_s *adpt = NULL;
     
@@ -52,7 +52,7 @@ int32_t i2c_transfer(struct lt_dev_s *dev,struct lt_i2c_msg_s *msg,int32_t num)
       return -1;
     }
     
-    if(i2c_dev->port < -1 && i2c_dev->port > I2C_ADAPTER_NUM_MAX){
+    if(i2c_dev->port < 0 || i2c_dev->port >= I2C_ADAPTER_NUM_MAX){
       return -1;
     }
     
@@ -95,7 +95,7 @@ lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg)
     if(i2c_dev == NULL){
         return LT_ERR;
     }
-    if(i2c_dev->port < -1 && i2c_dev->port > I2C_ADAPTER_NUM_MAX){
+    if(i2c_dev->port < 0 || i2c_dev->port >= I2C_ADAPTER_NUM_MAX){
         return LT_ERR;
     }
 
@@ -115,7 +115,7 @@ lt_status i2c_configure(struct lt_dev_s *dev,struct lt_i2c_cfg_s *cfg)
 }
 
 
-int32_t lt_i2c_master_send(struct lt_dev_s *dev,uint8_t *buffer,int32_t size)
+int lt_i2c_master_send(struct lt_dev_s *dev,uint8_t *buffer,int size)
 {
 	struct lt_i2c_msg_s msg;
 
@@ -123,11 +123,11 @@ int32_t lt_i2c_master_send(struct lt_dev_s *dev,uint8_t *buffer,int32_t size)
 	msg.length = size;
 	msg.flags  = LT_I2C_WR;
 
-	return i2c_transfer(dev,&msg,1) * size;
-	
+	int result = i2c_transfer(dev,&msg,1);
+	return result > 0 ? size : result;
 }
 
-int32_t lt_i2c_master_recv(struct lt_dev_s *dev,uint8_t *buffer,int32_t size)
+int lt_i2c_master_recv(struct lt_dev_s *dev,uint8_t *buffer,int size)
 {
 	struct lt_i2c_msg_s msg;
 
@@ -135,10 +135,11 @@ int32_t lt_i2c_master_recv(struct lt_dev_s *dev,uint8_t *buffer,int32_t size)
 	msg.length = size;
 	msg.flags  = LT_I2C_RD;
 
-	return i2c_transfer(dev,&msg,1) * size;
+	int result = i2c_transfer(dev,&msg,1);
+	return result > 0 ? size : result;
 }
 
-int32_t lt_i2c_read_from_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,int32_t size)
+int lt_i2c_read_from_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,int size)
 {
 	struct lt_i2c_msg_s msg[2];
 
@@ -148,10 +149,9 @@ int32_t lt_i2c_read_from_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,
 	msg[0].length = 1;
 	msg[0].flags  = LT_I2C_WR;
 
-
 	msg[1].buff   = buffer;
 	msg[1].length = size;
-	msg[1].flags  = LT_I2C_RD;
+	msg[1].flags  = LT_I2C_RD | LT_I2C_REPEATED_START;
 
 	if(i2c_transfer(dev,msg,2) > 0){
 		return size;
@@ -159,12 +159,12 @@ int32_t lt_i2c_read_from_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,
 	return 0;
 }
 
-int32_t lt_i2c_write_to_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer, int32_t size)
+int lt_i2c_write_to_addr(struct lt_dev_s *dev,uint8_t addr,uint8_t *buffer,int size)
 {
 	struct  lt_i2c_msg_s msg;
-	int32_t     write_len = 0;
+	int     write_len = 0;
 	uint8_t write_buffer[LT_I2C_MSG_LEN_MAX +1];
-	int32_t i;
+	int i;
 
 	write_len = size > LT_I2C_MSG_LEN_MAX ? LT_I2C_MSG_LEN_MAX : size;
 
@@ -177,7 +177,41 @@ int32_t lt_i2c_write_to_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer
 	msg.length = write_len+1;
 	msg.flags  = LT_I2C_WR;
 
-	return i2c_transfer(dev,&msg,1) * size;
+	int result = i2c_transfer(dev,&msg,1);
+	return result > 0 ? write_len : result;
+}
+
+int i2c_bus_scan(struct lt_dev_s *dev, uint8_t *found_devices, int max_devices)
+{
+    int count = 0;
+    uint8_t dummy_data = 0;
+    
+    for(uint8_t addr = 1; addr < 127; addr++) {  // Skip address 0
+        struct lt_i2c_msg_s msg;
+        msg.addr = addr;
+        msg.flags = LT_I2C_WR;
+        msg.buff = &dummy_data;
+        msg.length = 0;  // Just send address for ACK check
+        
+        // Temporarily change device address for scanning
+        struct lt_i2c_dev_s *i2c_dev = (struct lt_i2c_dev_s *)dev;
+        uint16_t original_addr = i2c_dev->address;
+        i2c_dev->address = addr;
+        
+        int result = i2c_transfer(dev, &msg, 1);
+        
+        // Restore original address
+        i2c_dev->address = original_addr;
+        
+        if(result >= 0) {  // ACK received
+            if(found_devices && count < max_devices) {
+                found_devices[count] = addr;
+            }
+            count++;
+        }
+    }
+    
+    return count;
 }
 
 

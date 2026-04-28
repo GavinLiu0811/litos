@@ -2,9 +2,9 @@
 
 static struct lt_spi_adapter_s *spi_adapter_list[SPI_ADAPTER_NUM_MAX];
 
-int32_t spi_init(void)
+int spi_init(void)
 {
-	int32_t i;
+	int i;
 
     
     lt_enter_critical();
@@ -16,9 +16,9 @@ int32_t spi_init(void)
 	return 0;
 }
 
-int32_t spi_adapter_register(struct lt_spi_adapter_s *adpt,int32_t port)
+int spi_adapter_register(struct lt_spi_adapter_s *adpt,int port)
 {
-	int32_t ret = -1;
+	int ret = -1;
 
 	lt_enter_critical();
 	if(spi_adapter_list[port] == 0){
@@ -33,7 +33,7 @@ int32_t spi_adapter_register(struct lt_spi_adapter_s *adpt,int32_t port)
 	return ret;
 }
 
-int32_t spi_device_register(struct lt_spi_dev_s *spi_dev,char *name, uint16_t flags)
+int spi_device_register(struct lt_spi_dev_s *spi_dev,char *name,uint16_t flags)
 {
 	if(spi_dev == NULL){
 		return -1;
@@ -53,9 +53,9 @@ void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_han
     }
 }
 
-int32_t spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
+int spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
 {
-	int32_t transferd = 0;
+	int transferd = 0;
 	struct lt_spi_dev_s  *spi_dev = (struct lt_spi_dev_s *)dev;
 	struct lt_spi_adapter_s *adpt = NULL;
 	
@@ -67,7 +67,7 @@ int32_t spi_transfer(struct lt_dev_s *dev,struct lt_spi_msg_s *msg)
      return -1;
     }
   
-	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
+	if(spi_dev->port < 0 || spi_dev->port >= SPI_ADAPTER_NUM_MAX){
 		return -1;
 	}
 	lt_enter_critical();
@@ -114,7 +114,7 @@ lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 	if(spi_dev == NULL){
 		return LT_ERR;
 	}
-	if(spi_dev->port < -1 && spi_dev->port > SPI_ADAPTER_NUM_MAX){
+	if(spi_dev->port < 0 || spi_dev->port >= SPI_ADAPTER_NUM_MAX){
 		return LT_ERR;
 	}
     
@@ -133,7 +133,7 @@ lt_status spi_configure(struct lt_dev_s *dev,struct lt_spi_cfg_s *cfg)
 	return LT_ERR;
 }
 
-int32_t spi_write_then_read(struct lt_dev_s *dev,
+int spi_write_then_read(struct lt_dev_s *dev,
 		void *txbuf, unsigned n_tx,
 		void *rxbuf, unsigned n_rx)
 {
@@ -155,7 +155,7 @@ int32_t spi_write_then_read(struct lt_dev_s *dev,
 	return spi_transfer(dev,&msg);
 }
 
-int32_t spi_write_then_write(struct lt_dev_s *dev,
+int spi_write_then_write(struct lt_dev_s *dev,
 		void *txbuf1, unsigned n_tx1,
 		void *txbuf2, unsigned n_tx2)
 {
@@ -177,7 +177,7 @@ int32_t spi_write_then_write(struct lt_dev_s *dev,
 	return spi_transfer(dev,&msg);
 }
 
-int32_t spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
+int spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
 {
 	struct lt_spi_msg_s msg;
 	msg.cs_take      = 1;
@@ -189,7 +189,7 @@ int32_t spi_write(struct lt_dev_s *dev,void *buf, unsigned n_tx)
 	return spi_transfer(dev,&msg);
 }
 
-int32_t spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx)
+int spi_read(struct lt_dev_s *dev,void *buf, unsigned n_rx)
 {
 	struct lt_spi_msg_s msg;
 	msg.cs_take      = 1;
