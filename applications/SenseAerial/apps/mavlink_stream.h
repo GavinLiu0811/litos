@@ -1,5 +1,5 @@
-#ifndef _MAVLINK_STREAM_H_
-#define _MAVLINK_STREAM_H_
+#ifndef MAVLINK_STREAM_H_
+#define MAVLINK_STREAM_H_
 
 #include <stdint.h>
 #include "uorb.h"

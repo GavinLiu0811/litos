@@ -1,5 +1,5 @@
-#ifndef _SPHERE_FIT_H_
-#define _SPHERE_FIT_H_
+#ifndef SPHERE_FIT_H_
+#define SPHERE_FIT_H_
 
 #include "vector.h"
 

@@ -1,5 +1,5 @@
-#ifndef _GPS_H_
-#define _GPS_H_
+#ifndef GPS_H_
+#define GPS_H_
 
 #include "ubx.h"
 

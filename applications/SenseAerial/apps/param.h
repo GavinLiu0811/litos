@@ -1,5 +1,5 @@
-#ifndef _PARAM_H_
-#define _PARAM_H_
+#ifndef PARAM_H_
+#define PARAM_H_
 
 #include <stdint.h>
 
@@ -17,5 +17,6 @@ int  param_get(char *name,float *val);
 int  param_save(void);
 int  param_load(void);
 void param_notify_change(void);
+int  param_main(int argc, char *argv[]);
 
 #endif

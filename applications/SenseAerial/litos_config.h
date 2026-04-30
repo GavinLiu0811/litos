@@ -1,5 +1,5 @@
-#ifndef _LITOS_CONFIG_H_
-#define _LITOS_CONFIG_H_
+#ifndef LITOS_CONFIG_H_
+#define LITOS_CONFIG_H_
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -40,7 +40,7 @@ extern uint32_t SystemCoreClock;
 #endif
 
 #ifndef __INLINE
-#define __INLINE __inline
+#define INLINE __inline
 #endif
 
 #endif

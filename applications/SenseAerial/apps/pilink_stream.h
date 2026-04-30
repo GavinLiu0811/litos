@@ -1,5 +1,5 @@
-#ifndef _PILINK_STREAM_H_
-#define _PILINK_STREAM_H_
+#ifndef PILINK_STREAM_H_
+#define PILINK_STREAM_H_
 
 #include <stdint.h>
 #include "uorb.h"

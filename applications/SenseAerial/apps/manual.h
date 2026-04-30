@@ -1,5 +1,5 @@
-#ifndef _MANUAL_H_
-#define _MANUAL_H_
+#ifndef MANUAL_H_
+#define MANUAL_H_
 
 #include <stdint.h>
 #include <stdbool.h>

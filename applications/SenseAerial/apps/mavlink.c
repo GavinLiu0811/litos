@@ -12,7 +12,14 @@ struct mavlink_instance_s{
     struct mavlink_stream_s  *streams[MAVLINK_STREAMS_MAX];
 };
 
-void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int chan)
+static void mavlink_instance_init(struct mavlink_instance_s *instance, const char *port, int chan);
+static void mavlink_instance_add_stream(struct mavlink_instance_s *instance, const char *name);
+static void mavlink_receiver_handle_ping(int fd, mavlink_message_t *msg);
+static void mavlink_receive(struct mavlink_instance_s *instance);
+static void mavlink_transmit(struct mavlink_instance_s *instance);
+static void mavlink_thread(void *argv);
+
+static void mavlink_instance_init(struct mavlink_instance_s *instance, const char *port, int chan)
 {
     struct lt_serial_cfg_s cfg = serial_default_cfg;
     
@@ -20,11 +27,11 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int ch
         return;
     }
     
-    if(chan < MAVLINK_COMM_0 || chan > MAVLINK_COMM_3){
+    if((chan < MAVLINK_COMM_0) || (chan > MAVLINK_COMM_3)){
         return;
     }
     
-    memset(instance,0x00,sizeof(struct mavlink_instance_s));
+    (void)memset(instance,0x00,sizeof(struct mavlink_instance_s));
     instance->channel.fd = vfs_open(port,O_RDWR);
     
     if(instance->channel.fd < 0){
@@ -32,14 +39,14 @@ void mavlink_instance_init(struct mavlink_instance_s *instance,char *port,int ch
     }else{
         lsh_printf("[mavlink]Start mavlink on port %s \r\n",port);
         cfg.buad_rate = 115200;
-        vfs_ioctl(instance->channel.fd,LT_DEVICE_CTRL_CONFIG,&cfg);
+        (void)vfs_ioctl(instance->channel.fd,LT_DEVICE_CTRL_CONFIG,&cfg);
         
         instance->channel.chan = chan;
     }
     
 }
 
-void mavlink_instance_add_stream(struct mavlink_instance_s *instance, char *name)
+static void mavlink_instance_add_stream(struct mavlink_instance_s *instance, const char *name)
 {
     int i;
     struct mavlink_stream_s  *stream;
@@ -54,7 +61,7 @@ void mavlink_instance_add_stream(struct mavlink_instance_s *instance, char *name
             
             /* need consider overflow */
             if(strcmp(name,global_mavlink_streams[i]->name) == 0){
-                stream = (struct mavlink_stream_s *)global_mavlink_streams[i];
+                stream = global_mavlink_streams[i];
                 break;
             }
         }else{
@@ -74,27 +81,29 @@ void mavlink_instance_add_stream(struct mavlink_instance_s *instance, char *name
 
 
 
-void mavlink_receiver_handle_ping(int fd, mavlink_message_t *msg)
+static void mavlink_receiver_handle_ping(int fd, mavlink_message_t *msg)
 {
     mavlink_ping_t ping;
-    mavlink_msg_ping_decode( msg, &ping );
+    mavlink_msg_ping_decode(msg, &ping);
     mavlink_message_t msg_send;
     
-    // This is a ping request. Return it to the system which requested the ping.
-    if ( ( ping.target_system == 0 ) && ( ping.target_component == 0 ) )
+    /* This is a ping request. Return it to the system which requested the ping. */
+    if((ping.target_system == 0) && (ping.target_component == 0))
     {
-        mavlink_msg_ping_pack(SYSTEM_ID, COMPONENT_ID,&msg_send,ping.time_usec,ping.seq,msg->sysid,msg->compid);
-        mavlink_stream_send_msg(fd,&msg_send);
+        (void)mavlink_msg_ping_pack(SYSTEM_ID, COMPONENT_ID, &msg_send, 
+                                    ping.time_usec, ping.seq, msg->sysid, msg->compid);
+        (void)mavlink_stream_send_msg(fd, &msg_send);
     }
     
-    // This is a returned ping message from this system. Calculate latency from it.
-    else if ( ( ping.target_system == SYSTEM_ID ) &&
-              ( ping.target_component == COMPONENT_ID ) )
+    /* This is a returned ping message from this system. Calculate latency from it. */
+    else if((ping.target_system == SYSTEM_ID) &&
+            (ping.target_component == COMPONENT_ID))
     {
+        /* Intentionally empty - ping response received */
     }
 }
 
-void mavlink_receive(struct mavlink_instance_s *instance)
+static void mavlink_receive(struct mavlink_instance_s *instance)
 {
     int ret;
     int i;
@@ -116,17 +125,17 @@ void mavlink_receive(struct mavlink_instance_s *instance)
     }
 }
 
-void mavlink_transmit(struct mavlink_instance_s *instance)
+static void mavlink_transmit(struct mavlink_instance_s *instance)
 {
     int i;
-    volatile uint64_t now = hrtimer_get_us();
-    volatile uint64_t eslaped;
+    uint64_t now = hrtimer_get_us();
+    uint64_t eslaped;
     
     for(i = 0;i < MAVLINK_STREAMS_MAX;i++){
         if(instance->streams[i] != NULL){
             if((instance->streams[i]->send != NULL) && (instance->streams[i]->interval_ms > 0)){
                 eslaped = now - instance->streams[i]->timestamp_last;
-                if(eslaped > instance->streams[i]->interval_ms * 1000){
+                if(eslaped > (uint64_t)(instance->streams[i]->interval_ms * 1000)){
                     instance->streams[i]->send(&instance->channel,instance->streams[i]);
                     instance->streams[i]->timestamp_last = now;
                 }
@@ -136,21 +145,34 @@ void mavlink_transmit(struct mavlink_instance_s *instance)
 }
 
 
-struct mavlink_instance_s mavlink_instance1;
+static struct mavlink_instance_s mavlink_instance1;
 
-void mavlink_thread(void *argv)
+static void mavlink_thread(void *argv)
 {
+    char heartbeat_name[]   = "HEARTBEAT";
+    char highres_name[]     = "HIGHRES IMU";
+    char ping_name[]        = "PING";
+    char attitude_name[]    = "ATTITUDE";
+    char manual_name[]      = "MANUAL";
+    char setpoint_name[]    = "SETPOINT";
+    char local_pos_name[]   = "LOCAL_POSITION_NED";
+    char altitude_name[]    = "ALTITUDE";
     
-    mavlink_instance_init(&mavlink_instance1,MAVLINK_DEVICE,MAVLINK_COMM_0);
+    (void)argv;
     
-    mavlink_instance_add_stream(&mavlink_instance1,"HEARTBEAT");
-    mavlink_instance_add_stream(&mavlink_instance1,"HIGHRES IMU");
-    mavlink_instance_add_stream(&mavlink_instance1,"PING");
-    mavlink_instance_add_stream(&mavlink_instance1,"ATTITUDE");
-    mavlink_instance_add_stream(&mavlink_instance1,"MANUAL");
-    mavlink_instance_add_stream(&mavlink_instance1,"SETPOINT");
-    mavlink_instance_add_stream(&mavlink_instance1,"LOCAL_POSITION_NED");
-    mavlink_instance_add_stream(&mavlink_instance1,"ALTITUDE");
+    {
+        char device_name[] = MAVLINK_DEVICE;
+        mavlink_instance_init(&mavlink_instance1, device_name, MAVLINK_COMM_0);
+    }
+    
+    mavlink_instance_add_stream(&mavlink_instance1,heartbeat_name);
+    mavlink_instance_add_stream(&mavlink_instance1,highres_name);
+    mavlink_instance_add_stream(&mavlink_instance1,ping_name);
+    mavlink_instance_add_stream(&mavlink_instance1,attitude_name);
+    mavlink_instance_add_stream(&mavlink_instance1,manual_name);
+    mavlink_instance_add_stream(&mavlink_instance1,setpoint_name);
+    mavlink_instance_add_stream(&mavlink_instance1,local_pos_name);
+    mavlink_instance_add_stream(&mavlink_instance1,altitude_name);
     
     while(1){
         mavlink_receive(&mavlink_instance1);
@@ -161,12 +183,14 @@ void mavlink_thread(void *argv)
 
 void mavlink_start(void)
 {
-    lt_thread_create(mavlink_thread,(char *)"mavlink",1024,NULL,16);
+    lt_thread_create(mavlink_thread,"mavlink",1024,NULL,16);
 }
 
 int mavlink_main(int argc,char *argv[])
-{ 
-    if(strcmp(argv[1],(char *)"start") == 0){
+{
+    (void)argc;
+    
+    if(strcmp(argv[1],"start") == 0){
         lsh_printf("start mavlink on ttyS3\r\n");
         mavlink_start();
     }

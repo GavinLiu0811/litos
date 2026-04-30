@@ -1,5 +1,5 @@
-#ifndef _LAND_DETECTOR_H_
-#define _LAND_DETECTOR_H_
+#ifndef LAND_DETECTOR_H_
+#define LAND_DETECTOR_H_
 
 #include "lpfilter.h"
 

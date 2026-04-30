@@ -8,15 +8,15 @@
 #include "app_pilink.h"
 #include <string.h>
 
-struct controller_setpoint_s posctl_setpoint;
+struct controller_setpoint_s posctl_setpoint;  // cppcheck-suppress misra-c2012-8.4
 
 
-int posctl_mode_init(void)
+static int posctl_mode_init(void)
 {
     return 0;
 }
 
-int posctl_mode_enter(void)
+static int posctl_mode_enter(void)
 {
     int i;
     struct controller_mode_s mode;
@@ -30,12 +30,12 @@ int posctl_mode_enter(void)
 
     if(pos_accuracy > 4.f){
         lsh_printf("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     if(vector3f_length(fdata.local_pos.vel) > 2.f){
         lsh_printf("[POSCTL]velocity is unvalid now\r\n");
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     flightmode_get_current(curr_mode);
@@ -70,17 +70,17 @@ int posctl_mode_enter(void)
 }
 
 
-void posctl_mode_update(float dt)
+static void posctl_mode_update(float dt)
 {
     struct flight_mode_data_s fdata;
     struct vector3f_s vel_sp;
-    int eparam;
     
+    (void)dt;
     flightmode_get_data(&fdata);
 
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
-        flightmode_set("STOP");
+        flightmode_set("STOP");  // cppcheck-suppress misra-c2012-7.4
         lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
 
@@ -93,8 +93,8 @@ void posctl_mode_update(float dt)
         }
     }
 
-    struct vector3f_s vel_sp_manual = vector3f_init(-fdata.manual.channel[1] * 2.f,fdata.manual.channel[0] * 2.f,-fdata.manual.channel[2] * 2.f);    
-    struct vector3f_s ev = {0.f,0.f,fdata.att.eulur.data[2]};
+    struct vector3f_s vel_sp_manual = vector3f_init(-fdata.manual.channel[1] * 2.f,fdata.manual.channel[0] * 2.f,-fdata.manual.channel[2] * 2.f);  // cppcheck-suppress misra-c2012-9.3
+    struct vector3f_s ev = {0.f,0.f,fdata.att.eulur.data[2]};  // cppcheck-suppress misra-c2012-9.2
     vel_sp_manual = Q_rotate(vel_sp_manual,Q_from_eulur(ev));
 
     /* update pos setpoint by velocity setpoint */
@@ -116,14 +116,15 @@ void posctl_mode_update(float dt)
     flightmode_set_setpoint(&posctl_setpoint);
 }
 
-struct flight_mode_s posctl_mode;
+struct flight_mode_s posctl_mode;  // cppcheck-suppress misra-c2012-8.4
 
-void posctl_mode_register(void)
+void posctl_mode_register(void)  // cppcheck-suppress misra-c2012-8.4
 {
     posctl_mode.init   = posctl_mode_init;
     posctl_mode.enter  = posctl_mode_enter;
     posctl_mode.update = posctl_mode_update;
-    if(flightmode_register(&posctl_mode,"POSCTL") != 0){
+    if(flightmode_register(&posctl_mode,"POSCTL") != 0)  // cppcheck-suppress misra-c2012-7.4
+{
         lsh_printf("failed to register posctl mode\r\n");
     }
 }

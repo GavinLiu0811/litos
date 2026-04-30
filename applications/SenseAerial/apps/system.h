@@ -1,5 +1,5 @@
-#ifndef _SYSTEM_H_
-#define _SYSTEM_H_
+#ifndef SYSTEM_H_
+#define SYSTEM_H_
 
 #include "controller.h"
 #include "litos.h"

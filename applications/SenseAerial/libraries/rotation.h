@@ -1,5 +1,5 @@
-#ifndef _ROTATION_H_
-#define _ROTATION_H_
+#ifndef ROTATION_H_
+#define ROTATION_H_
 
 enum Rotation {
     ROTATION_NONE						= 0,

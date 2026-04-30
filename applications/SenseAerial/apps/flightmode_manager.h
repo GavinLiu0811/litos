@@ -1,5 +1,5 @@
-#ifndef _FMODE_MANAGER_H_
-#define _FMODE_MANAGER_H_
+#ifndef FMODE_MANAGER_H_
+#define FMODE_MANAGER_H_
 
 /***********************************************
  * 

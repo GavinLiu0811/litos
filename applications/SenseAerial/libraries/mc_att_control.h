@@ -1,5 +1,5 @@
-#ifndef _MC_ATT_CONTROL_H_
-#define _MC_ATT_CONTROL_H_
+#ifndef MC_ATT_CONTROL_H_
+#define MC_ATT_CONTROL_H_
 
 #include "pid.h"
 #include "lpfilter.h"

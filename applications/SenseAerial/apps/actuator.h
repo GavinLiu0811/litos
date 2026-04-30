@@ -1,5 +1,5 @@
-#ifndef _ACTUATOR_H_
-#define _ACTUATOR_H_
+#ifndef ACTUATOR_H_
+#define ACTUATOR_H_
 
 #include "board.h"
 #include "device_types.h"

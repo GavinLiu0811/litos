@@ -1,5 +1,5 @@
-#ifndef _GLANN_H_
-#define _GLANN_H_
+#ifndef GLANN_H_
+#define GLANN_H_
 
 #include "litos.h"
 

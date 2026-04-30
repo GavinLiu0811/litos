@@ -1,5 +1,5 @@
-#ifndef _MC_POS_CONTROL_H_
-#define _MC_POS_CONTROL_H_
+#ifndef MC_POS_CONTROL_H_
+#define MC_POS_CONTROL_H_
 
 #include "pid.h"
 #include "derivativelimiter.h"

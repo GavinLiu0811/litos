@@ -1,5 +1,5 @@
-#ifndef _EVENTS_H_
-#define _EVENTS_H_
+#ifndef EVENTS_H_
+#define EVENTS_H_
 
 #include "litos.h"
 #include <stdbool.h>

@@ -1,5 +1,5 @@
-#ifndef _BARO_H_
-#define _BARO_H_
+#ifndef BARO_H_
+#define BARO_H_
 
 #include <stdint.h>
 

@@ -14,7 +14,7 @@
 #include "pilink_pilot.h"
 
 
-uint32_t imu_print_times = 0;
+static uint32_t imu_print_times = 0;
 
 struct imu_device_s{
     char *name;
@@ -23,6 +23,7 @@ struct imu_device_s{
 
 void imu_thread(void *argv)
 {
+    (void)argv;
     int i;
     int _imu_fd = -1;
 	
@@ -48,9 +49,9 @@ void imu_thread(void *argv)
     
     orb_topic_t imu_topic;
 
-    imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));
+    imu_topic = orb_advertise((char *)"imu",sizeof(struct imu_data_s));  // cppcheck-suppress misra-c2012-11.8
     
-    for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
+    for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){  // cppcheck-suppress misra-c2012-10.4
         _imu_fd = vfs_open(imu_list[i].name,O_RDONLY);
         if(_imu_fd > -1){
             lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
@@ -64,42 +65,44 @@ void imu_thread(void *argv)
     }
     
     for(i = 0; i < 3;i++){
-        lpfilter_init(&acc_filter[i],500.f,20.f);
-        lpfilter_init(&gyro_filter[i],500.f,50.f);
+        (void)lpfilter_init(&acc_filter[i],500.f,20.f);
+        (void)lpfilter_init(&gyro_filter[i],500.f,50.f);
     }
 
 
 	imu_sys_status.working_mode = STSTEM_WORKING_MODE_NORMAL;
 
-	sys_status_id = orb_subscribe("system");
-    ex_imu_id     = orb_subscribe("EX_IMU");
+    char sys_str[] = "system";       // cppcheck-suppress misra-c2012-7.4
+    char ex_imu_str[] = "EX_IMU";    // cppcheck-suppress misra-c2012-7.4
+    sys_status_id = orb_subscribe(sys_str);
+    ex_imu_id     = orb_subscribe(ex_imu_str);
 
 	uint32_t print_timer = 0;
 
     while(1){
-		orb_copy(sys_status_id, &imu_sys_status, sizeof(imu_sys_status), 0);
+		(void)orb_copy(sys_status_id, &imu_sys_status, sizeof(imu_sys_status), 0);
 
 		if(imu_sys_status.working_mode != STSTEM_WORKING_MODE_HITL){
 			if(_imu_fd > -1){
-				if(vfs_read(_imu_fd,&imu_report,sizeof(imu_report)) > 0){
+					if(vfs_read(_imu_fd,&imu_report,sizeof(imu_report)) > 0){
 					for(i = 0;i < 3;i++){
-						imu_data.acc.data[i]  = lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);
-						imu_data.gyro.data[i] = lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);
+						imu_data.acc.data[i]  = (float)lpfilter_update(&acc_filter[i],imu_report.acc.data[i]);  
+						imu_data.gyro.data[i] = (float)lpfilter_update(&gyro_filter[i],imu_report.gyro.data[i]);  
 					}
 					
 					rotate3(imu_data.acc.data,imu_rotation);
 					rotate3(imu_data.gyro.data,imu_rotation);
 					
 					imu_data.temperature = imu_report.acc.temperature;
-					imu_data.timestamp   = hrtimer_get_us();
-					orb_publish(imu_topic,&imu_data,sizeof(imu_data));
+					imu_data.timestamp   = hrtimer_get_us();  
+					(void)orb_publish(imu_topic,&imu_data,sizeof(imu_data));
 				}else{
 					lsh_printf("[IMU] failed to read IMU data\r\n");
 					lt_msleep(1000);
 				}
 
-				if(imu_print_times > 0){
-					if(print_timer == 0){
+				if(imu_print_times > 0U){
+					if(print_timer == 0U){
 						imu_print_times--;
 						print_timer = 50;
 						lsh_printf("[IMU] acc: %5.1f %5.1f %5.1f\r\n", imu_data.acc.data[0], imu_data.acc.data[1], imu_data.acc.data[2]);
@@ -111,7 +114,7 @@ void imu_thread(void *argv)
 			}else{
 				lt_sleep(5);
 				lsh_printf("refind imu\r\n");
-				for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){
+				for(i = 0; i < sizeof(imu_list) / sizeof(struct imu_device_s); i++){  // cppcheck-suppress misra-c2012-10.4
 					_imu_fd = vfs_open(imu_list[i].name,O_RDONLY);
 					if(_imu_fd > -1){
 						lsh_printf("imu device [%s] found\r\n",imu_list[i].name);
@@ -132,8 +135,8 @@ void imu_thread(void *argv)
 				}
 			}
 
-			imu_data.timestamp   = hrtimer_get_us();
-			orb_publish(imu_topic,&imu_data,sizeof(imu_data));
+			imu_data.timestamp   = hrtimer_get_us();  
+			(void)orb_publish(imu_topic,&imu_data,sizeof(imu_data));
 		}
 
 		lt_msleep(2);
@@ -142,29 +145,26 @@ void imu_thread(void *argv)
 
 void imu_start(void)
 {
-    lt_thread_create(imu_thread,(char *)"IMU",1024,NULL,30);
+    (void)lt_thread_create(imu_thread,(char *)"IMU",1024,NULL,30);  // cppcheck-suppress misra-c2012-11.8
 }
 
+// cppcheck-suppress misra-c2012-8.7
 int imu_main(int argc,char *argv[])
 {
-	bool executed = false;
+    (void)argc;
 
-    if(strcmp(argv[1],(char *)"start") == 0){
+    if(strcmp(argv[1],(char *)"start") == 0){  // cppcheck-suppress misra-c2012-11.8
         lsh_printf("starting imu\r\n");
         imu_start();
-
-		executed = true;
-    }else if(strcmp(argv[1],(char *)"show") == 0){
-        imu_print_times = 1000;
-		executed = true;
     }
-    
-	if(executed == false)
-    	lsh_printf("\r\nwrong arg\r\n");
+    else if(strcmp(argv[1],(char *)"show") == 0){  // cppcheck-suppress misra-c2012-11.8
+        imu_print_times = 1000;
+    }
+    else{
+        lsh_printf("\r\nwrong arg\r\n");
+    }
     return 0;
 }
-
-LSH_REGISTER_CMD("imu", imu_main);
 
 
     

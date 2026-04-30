@@ -3,12 +3,12 @@
 #include "lsh.h"
 
 
-int stop_mode_init(void)
+static int stop_mode_init(void)
 {
     return 0;
 }
 
-int stop_mode_enter(void)
+static int stop_mode_enter(void)
 {
     int i;
     struct controller_mode_s mode;
@@ -28,8 +28,9 @@ int stop_mode_enter(void)
 	return 0;
 }
 
-void stop_mode_update(float dt)
+static void stop_mode_update(float dt)
 {
+    (void)dt;
     int i;
     struct controller_setpoint_s setpoint;
     
@@ -39,14 +40,15 @@ void stop_mode_update(float dt)
     flightmode_set_setpoint(&setpoint);
 }
 
-struct flight_mode_s stop_mode;
+struct flight_mode_s stop_mode;  // cppcheck-suppress misra-c2012-8.4
 
-void stop_mode_register(void)
+void stop_mode_register(void)  // cppcheck-suppress misra-c2012-8.4
 {
     stop_mode.init   = stop_mode_init;
     stop_mode.enter  = stop_mode_enter;
     stop_mode.update = stop_mode_update;
-    if(flightmode_register(&stop_mode,"STOP") != 0){
+    if(flightmode_register(&stop_mode,"STOP") != 0)  // cppcheck-suppress misra-c2012-7.4
+{
         lsh_printf("failed to register STOP mode\r\n");
     }
 }

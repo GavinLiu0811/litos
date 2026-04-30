@@ -1,5 +1,5 @@
-#ifndef __WAYPOINT_H__
-#define __WAYPOINT_H__
+#ifndef WAYPOINT_H__
+#define WAYPOINT_H__
 
 #include "vector.h"
 

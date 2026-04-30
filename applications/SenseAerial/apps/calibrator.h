@@ -1,5 +1,5 @@
-#ifndef _CALIBRATOR_H_
-#define _CALIBRATOR_H_
+#ifndef CALIBRATOR_H_
+#define CALIBRATOR_H_
 
 
 #include <stdint.h>

@@ -1,5 +1,5 @@
-#ifndef _POS_EST_H_
-#define _POS_EST_H_
+#ifndef POS_EST_H_
+#define POS_EST_H_
 
 #include <stdbool.h>
 #include <stdint.h>

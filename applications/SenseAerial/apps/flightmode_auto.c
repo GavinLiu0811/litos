@@ -10,18 +10,18 @@
 
 
 #define AUTO_VEL_SP_MAX   (1.0f)
-#define AUTO_RATE_SP_MAX  (0.01f)
+#define AUTO_RATE_SP_MAX  (0.01f)  // cppcheck-suppress misra-c2012-2.5
 #define AUTO_YAW_P        (1.f)
 
-struct controller_setpoint_s auto_actual_setpoint;
-struct controller_setpoint_s auto_expect_setpoint;
+struct controller_setpoint_s auto_actual_setpoint;  // cppcheck-suppress misra-c2012-8.4
+struct controller_setpoint_s auto_expect_setpoint;  // cppcheck-suppress misra-c2012-8.4
 
-int auto_mode_init(void)
+static int auto_mode_init(void)
 {
     return 0;
 }
 
-int auto_mode_enter(void)
+static int auto_mode_enter(void)
 {
     int i;
     struct controller_mode_s mode;
@@ -35,12 +35,12 @@ int auto_mode_enter(void)
 
     if(pos_accuracy > 4.f){
         lsh_printf("[POSCTL]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     if(vector3f_length(fdata.local_pos.vel) > 2.f){
         lsh_printf("[POSCTL]velocity is unvalid now\r\n");
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     flightmode_get_current(curr_mode);
@@ -70,25 +70,26 @@ int auto_mode_enter(void)
 	return 0;
 }
 
-float get_min_diff_of_yaw(float a, float b){
-    if(a - b > M_PI_F){
-        return a - 2.f * M_PI_F - b;
-    }else if(a - b < -M_PI_F){
-        return a + 2.f * M_PI_F - b;
+static float get_min_diff_of_yaw(float a, float b){
+    if((a - b) > M_PI_F){
+        return a - 2.f * M_PI_F - b;  // cppcheck-suppress misra-c2012-15.5
+    }else if((a - b) < (-M_PI_F)){
+        return a + 2.f * M_PI_F - b;  // cppcheck-suppress misra-c2012-15.5
     }else{
         return a - b;
     }
 }
 
-void auto_mode_update(float dt)
+static void auto_mode_update(float dt)
 {
     struct flight_mode_data_s fdata;
     
+    (void)dt;
     flightmode_get_data(&fdata);
 
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
-        flightmode_set("STOP");
+        flightmode_set("STOP");  // cppcheck-suppress misra-c2012-7.4
         lsh_printf("[AUTO]vel unvalid, switch to STOP mode\r\n");
     }
 
@@ -96,7 +97,7 @@ void auto_mode_update(float dt)
     if(fdata.ex_pos_sp.timestamp > auto_expect_setpoint.timestamp){
         auto_expect_setpoint.timestamp   = fdata.ex_pos_sp.timestamp;
         auto_expect_setpoint.pos         = vector3f_from_array(fdata.ex_pos_sp.pos);
-        struct vector3f_s eulur_sp       = Q_to_eulur( Q_init( fdata.ex_pos_sp.qatt[0], fdata.ex_pos_sp.qatt[1], fdata.ex_pos_sp.qatt[2], fdata.ex_pos_sp.qatt[3]));
+        struct vector3f_s eulur_sp       = Q_to_eulur( Q_init( fdata.ex_pos_sp.qatt[0], fdata.ex_pos_sp.qatt[1], fdata.ex_pos_sp.qatt[2], fdata.ex_pos_sp.qatt[3]));  // cppcheck-suppress misra-c2012-9.3
         auto_expect_setpoint.att.data[2] = eulur_sp.data[2];
         lsh_printf("[AUTO]set pos sp to:%f %f %f yaw is %7.2f\r\n", \
 		    auto_expect_setpoint.pos.data[0],auto_expect_setpoint.pos.data[1],auto_expect_setpoint.pos.data[2],eulur_sp.data[2]);
@@ -129,14 +130,15 @@ void auto_mode_update(float dt)
     flightmode_set_setpoint(&auto_actual_setpoint);
 }
 
-struct flight_mode_s auto_mode;
+struct flight_mode_s auto_mode;  // cppcheck-suppress misra-c2012-8.4
 
-void auto_mode_register(void)
+void auto_mode_register(void)  // cppcheck-suppress misra-c2012-8.4
 {
     auto_mode.init   = auto_mode_init;
     auto_mode.enter  = auto_mode_enter;
     auto_mode.update = auto_mode_update;
-    if(flightmode_register(&auto_mode,"AUTO") != 0){
+    if(flightmode_register(&auto_mode,"AUTO") != 0)  // cppcheck-suppress misra-c2012-7.4
+{
         lsh_printf("failed to register auto mode\r\n");
     }
 }

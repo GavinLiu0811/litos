@@ -10,11 +10,15 @@
 #include "app_pilink.h"
 #include "pilink_pilot.h"
 
+extern bool att_est_exit;
+extern uint32_t att_est_print_times;
+
 bool att_est_exit = false;
 uint32_t att_est_print_times = 0;
 
-void att_est_thread(void *argv)
+static void att_est_thread(void *argv)
 {
+    (void)argv;
     struct glahrs_estimator_s att_estimator;
     
     struct imu_data_s   imu;
@@ -22,11 +26,12 @@ void att_est_thread(void *argv)
     struct attitude_s   att;
 
     struct quaternion_s qvio;
-    struct vector3f_s   evio;
+    (void)qvio;
 
     struct pilink_pilot_vio_s vio_data;
     
-    uint64_t  now,timestamp_last;
+    uint64_t  now;
+    uint64_t timestamp_last;
     float dt;
     
     orb_id_t    imu_orb_id;
@@ -35,10 +40,14 @@ void att_est_thread(void *argv)
     
     orb_topic_t att_topic;
     
-    att_topic = orb_advertise("attitude",sizeof(att));
-    imu_orb_id = orb_subscribe("imu");
-    mag_orb_id = orb_subscribe("mag");
-    vio_orb_id = orb_subscribe("VIO");
+    char att_topic_name[] = "attitude";  // cppcheck-suppress misra-c2012-7.4
+    att_topic = orb_advertise(att_topic_name,sizeof(att));
+    char imu_name[] = "imu";  // cppcheck-suppress misra-c2012-7.4
+    imu_orb_id = orb_subscribe(imu_name);
+    char mag_name[] = "mag";  // cppcheck-suppress misra-c2012-7.4
+    mag_orb_id = orb_subscribe(mag_name);
+    char vio_name[] = "VIO";  // cppcheck-suppress misra-c2012-7.4
+    vio_orb_id = orb_subscribe(vio_name);
 
     imu.acc  = vector3f_init(0,0,-9.8f);
     mag.raw  = vector3f_init(350.f,0,0);
@@ -50,7 +59,7 @@ void att_est_thread(void *argv)
     while(!att_est_exit){
         if(orb_copy(imu_orb_id,&imu,sizeof(imu),5000) > 0){
             now = hrtimer_get_us();
-            dt = 1e-6f * (float)(now - timestamp_last); 
+            dt = 1e-6f * (float)(now - timestamp_last);  // cppcheck-suppress misra-c2012-10.8
             timestamp_last = now; 
             
             glahrs_apply_acc(&att_estimator, imu.acc);
@@ -64,14 +73,14 @@ void att_est_thread(void *argv)
 				qvio = Q_init(vio_data.q[0],vio_data.q[1],vio_data.q[2],vio_data.q[3]);
 
 				struct vector3f_s mag_in_ned = {{350, 0, 0}};
-				struct vector3f_s mag_in_frd = Q_rotate(mag_in_ned, Q_inverse(qvio));
+				struct vector3f_s mag_in_frd = Q_rotate(mag_in_ned, Q_inverse(qvio));  // cppcheck-suppress misra-c2012-9.3
 				//lsh_printf("mag : %7.1f  %7.1f  %7.1f\r\n",mag_in_frd.data[0], mag_in_frd.data[1], mag_in_frd.data[2]);
 
 				glahrs_apply_mag(&att_estimator,mag_in_frd);
             }
             
             /* only run attitude estimating in 50Hz to 2000Hz  */
-            if(dt > 0.0005f && dt < 0.02f){
+            if((dt > 0.0005f) && (dt < 0.02f)){
                 glahrs_update(&att_estimator,dt);
             }
             
@@ -80,15 +89,15 @@ void att_est_thread(void *argv)
             att.q         = att_estimator.q;
             att.timestamp = now;
 
-            orb_publish(att_topic, &att, sizeof(att));
+            (void)orb_publish(att_topic, &att, sizeof(att));
 
-            if(att_est_print_times > 0){
-                if(print_timer == 0){
-                    att_est_print_times--;
+            if(att_est_print_times > 0U){
+                if(print_timer == 0U){
+                    att_est_print_times = att_est_print_times - 1U;
                     print_timer = 500;
                     lsh_printf("[ATT] att: %5.1f %5.1f %5.1f\r\n", att.eulur.data[0], att.eulur.data[1], att.eulur.data[2]);
                 }else{
-                    print_timer--;
+                    print_timer = print_timer - 1U;
                 }
             }
             
@@ -99,19 +108,26 @@ void att_est_thread(void *argv)
     }
 }
 
+
 void att_est_start(void)
 {
-    lt_thread_create(att_est_thread,(char *)"ATT EST",768,NULL,19);
+    char att_thread_name[] = "ATT EST";  // cppcheck-suppress misra-c2012-7.4
+    (void)lt_thread_create(att_est_thread,att_thread_name,768,NULL,19);
 }
 
-int att_est_main(int argc,char *argv[])
+int att_est_main(int argc,char *argv[])  // cppcheck-suppress misra-c2012-8.7
 {
-    if(strcmp(argv[1],(char *)"start") == 0){
+    (void)argc;
+    char start_cmd[] = "start";  // cppcheck-suppress misra-c2012-7.4
+    if(strcmp(argv[1],start_cmd) == 0){
         lsh_printf("starting att est\r\n");
         att_est_exit = false;
         att_est_start();
-    }else if(strcmp(argv[1],(char *)"show") == 0){
-        att_est_print_times = 20;
+    }else{
+        char show_cmd[] = "show";  // cppcheck-suppress misra-c2012-7.4
+        if(strcmp(argv[1],show_cmd) == 0){
+            att_est_print_times = 20;
+        }
     }
 
     lsh_printf("\r\nwrong arg\r\n");

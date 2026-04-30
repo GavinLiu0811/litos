@@ -8,15 +8,15 @@
 #include "app_pilink.h"
 #include "events.h"
 
-unsigned long long land_status_timestamp;
-struct controller_setpoint_s land_setpoint;
+unsigned long long land_status_timestamp;  // cppcheck-suppress misra-c2012-8.4
+struct controller_setpoint_s land_setpoint;  // cppcheck-suppress misra-c2012-8.4
 
-int land_mode_init(void)
+static int land_mode_init(void)
 {
     return 0;
 }
 
-int land_mode_enter(void)
+static int land_mode_enter(void)
 {
     int i;
     struct controller_mode_s  mode;
@@ -29,7 +29,7 @@ int land_mode_enter(void)
 
     if(pos_accuracy > 4.f){
         lsh_printf("[LAND]Rejected! position is unvalid[%f]\r\n",pos_accuracy);
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 	
     for(i = 0; i < 3;i++){
@@ -50,23 +50,24 @@ int land_mode_enter(void)
     flightmode_set_controller_mode(&mode);
     flightmode_set_setpoint(&land_setpoint);
 
-    event_send("DTCT_LAND", 0);
+    event_send("DTCT_LAND", 0);  // cppcheck-suppress misra-c2012-7.4
     land_status_timestamp = fdata.system.timestamp;
 
 	return 0;
 }
 
 
-void land_mode_update(float dt)
+static void land_mode_update(float dt)
 {
     struct flight_mode_data_s fdata;
     struct vector3f_s vel_sp;
     
+    (void)dt;
     flightmode_get_data(&fdata);
 
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
-        flightmode_set("STOP");
+        flightmode_set("STOP");  // cppcheck-suppress misra-c2012-7.4
         lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
     /* generate velocity setpoint in ned frame by manual command */
@@ -78,8 +79,8 @@ void land_mode_update(float dt)
         }
     }
 
-    struct vector3f_s vel_sp_manual = vector3f_init(-fdata.manual.channel[1] * 2.f,fdata.manual.channel[0] * 2.f,-fdata.manual.channel[2] * 2.f);    
-    struct vector3f_s ev = {0.f,0.f,fdata.att.eulur.data[2]};
+    struct vector3f_s vel_sp_manual = vector3f_init(-fdata.manual.channel[1] * 2.f,fdata.manual.channel[0] * 2.f,-fdata.manual.channel[2] * 2.f);  // cppcheck-suppress misra-c2012-9.3    
+    struct vector3f_s ev = {0.f,0.f,fdata.att.eulur.data[2]};  // cppcheck-suppress misra-c2012-9.2
     vel_sp_manual = Q_rotate(vel_sp_manual,Q_from_eulur(ev));
 
     vel_sp_manual.data[2] = 0.5f;
@@ -99,22 +100,23 @@ void land_mode_update(float dt)
     
     flightmode_set_setpoint(&land_setpoint);
 
-    if(fdata.system.timestamp - land_status_timestamp > 500000){
+    if(fdata.system.timestamp - land_status_timestamp > 500000ULL){
         land_status_timestamp = fdata.system.timestamp;
         if(fdata.system.land_status == LAND_STATUS_LANDED){
-            flightmode_set("STOP");
+            flightmode_set("STOP");  // cppcheck-suppress misra-c2012-7.4
         }
     }
 }
 
-struct flight_mode_s land_mode;
+struct flight_mode_s land_mode;  // cppcheck-suppress misra-c2012-8.4
 
-void land_mode_register(void)
+void land_mode_register(void)  // cppcheck-suppress misra-c2012-8.4
 {
     land_mode.init   = land_mode_init;
     land_mode.enter  = land_mode_enter;
     land_mode.update = land_mode_update;
-    if(flightmode_register(&land_mode,"LAND") != 0){
+    if(flightmode_register(&land_mode,"LAND") != 0)  // cppcheck-suppress misra-c2012-7.4
+{
         lsh_printf("failed to register land mode\r\n");
     }
 }

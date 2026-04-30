@@ -1,5 +1,5 @@
-#ifndef _MAG_H_
-#define _MAG_H_
+#ifndef MAG_H_
+#define MAG_H_
 
 #include <stdint.h>
 #include "vector.h"

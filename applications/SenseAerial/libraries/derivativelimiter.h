@@ -1,5 +1,5 @@
-#ifndef _DERIVATIVELIMITER_H_
-#define _DERIVATIVELIMITER_H_
+#ifndef DERIVATIVELIMITER_H_
+#define DERIVATIVELIMITER_H_
 
 #include "stdbool.h"
 

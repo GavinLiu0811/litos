@@ -1,5 +1,5 @@
-#ifndef _QUATERNION_H_
-#define _QUATERNION_H_
+#ifndef QUATERNION_H_
+#define QUATERNION_H_
 
 
 #include <vector.h>

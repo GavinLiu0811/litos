@@ -1,5 +1,5 @@
-#ifndef _INAV_LIB_H_
-#define _INAV_LIB_H_
+#ifndef INAV_LIB_H_
+#define INAV_LIB_H_
 
 #include "geo.h"
 #include "lpfilter.h"

@@ -9,7 +9,7 @@
  */
 
 #ifndef _LSH_CMD_H_
-#define _LSH_CMD_H_
+#define LSH_CMD_H_
 
 #include "lsh.h"
 

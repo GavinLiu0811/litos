@@ -1,5 +1,5 @@
-#ifndef _GLAHRS_H_
-#define _GLAHRS_H_
+#ifndef GLAHRS_H_
+#define GLAHRS_H_
 
 #include <stdbool.h>
 #include "quaternion.h"

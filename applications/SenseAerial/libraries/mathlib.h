@@ -1,5 +1,5 @@
-#ifndef _MATHLIB_H_
-#define _MATHLIB_H_
+#ifndef MATHLIB_H_
+#define MATHLIB_H_
 
 #include <stdbool.h>
 #include <stdint.h>

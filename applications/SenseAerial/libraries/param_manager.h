@@ -1,5 +1,5 @@
-#ifndef _PARAM_MANAGER_H_
-#define _PARAM_MANAGER_H_
+#ifndef PARAM_MANAGER_H_
+#define PARAM_MANAGER_H_
 
 #define PARAM_NAME_LENGTH_MAX  28
 #define PARAM_COUNT_MAX        100

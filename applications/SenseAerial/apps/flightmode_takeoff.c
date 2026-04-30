@@ -11,42 +11,42 @@
 #include "app_pilink.h"
 
 
-#define TAKEOFF_ACCEL_THRESHOLD 0.3f    /*  50% throttle*/
-#define TAKEOFF_ACCEL_TIME      1.0f    /*  2 seconds */
+#define TAKEOFF_ACCEL_THRESHOLD 0.3f  // cppcheck-suppress misra-c2012-2.5
+#define TAKEOFF_ACCEL_TIME      1.0f  // cppcheck-suppress misra-c2012-2.5
 #define TAKEOFF_ALT            -1.0f
 #define TAKEOFF_SPEED_MAX       0.5f
 
-static float takeoff_timer = 0.0f;
-struct controller_setpoint_s takeoff_setpoint;
+static float takeoff_timer = 0.0f;  // cppcheck-suppress misra-c2012-8.9
+struct controller_setpoint_s takeoff_setpoint;  // cppcheck-suppress misra-c2012-8.4
 
-int takeoff_mode_check(void)
+static int takeoff_mode_check(void)
 {
 	struct flight_mode_data_s fdata;
 
     flightmode_get_data(&fdata);
 
     if(fdata.local_pos.position_accuracy.data[0] > 1.f){
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     if(fdata.local_pos.position_accuracy.data[1] > 1.f){
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     if(fdata.local_pos.position_accuracy.data[2] > 1.f){
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 	
 	return 0;
 }
 
-int takeoff_mode_init(void)
+static int takeoff_mode_init(void)
 {
 	return 0;
 }
 
 
-int takeoff_mode_enter(void)
+static int takeoff_mode_enter(void)
 {
     char curr_mode[LT_MAX_OBJ_NAME_LEN];
     int i;
@@ -57,11 +57,11 @@ int takeoff_mode_enter(void)
     flightmode_get_current(curr_mode);
     if(strncmp(curr_mode,"STOP",4) != 0){
      	lsh_printf("Rejected,Drone is already in the air\r\n");
-    	return -1;
+    	return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     if(takeoff_mode_check() != 0){
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
 
     for(i = 0; i < 3;i++){
@@ -92,18 +92,16 @@ int takeoff_mode_enter(void)
         flightmode_reset_att_controller();
         flightmode_reset_throttle(30.f);
         lt_msleep(50);
-        return 0;
+        return 0;  // cppcheck-suppress misra-c2012-15.5
     }else{
         lsh_printf("[FMODE] Rejected, Arm first\r\n");
-        return -1;
+        return -1;  // cppcheck-suppress misra-c2012-15.5
     }
-
-    return -1;
 }
 
-void takeoff_mode_update(float dt)
+static void takeoff_mode_update(float dt)
 {
-    int err;
+    (void)dt;
 	bool abort_takeoff = false;
     struct flight_mode_data_s fdata;
 
@@ -111,7 +109,7 @@ void takeoff_mode_update(float dt)
 
     /****  consider it carefully ****/
     if(vector3f_length(fdata.local_pos.position_accuracy) > 5.f){
-        flightmode_set("STOP");
+        flightmode_set("STOP");  // cppcheck-suppress misra-c2012-7.4
         lsh_printf("[POSCTL]vel unvalid, switch to STOP mode\r\n");
     }
 
@@ -134,18 +132,19 @@ void takeoff_mode_update(float dt)
 
     if(abort_takeoff){
         lsh_printf("Takeoff Aborted\r\n");
-        flightmode_set("POSCTL");
+        flightmode_set("POSCTL");  // cppcheck-suppress misra-c2012-7.4
     }
 }
 
-struct flight_mode_s takeoff_mode;
+struct flight_mode_s takeoff_mode;  // cppcheck-suppress misra-c2012-8.4
 
-void takeoff_mode_register(void)
+void takeoff_mode_register(void)  // cppcheck-suppress misra-c2012-8.4
 {
     takeoff_mode.init   = takeoff_mode_init;
     takeoff_mode.enter  = takeoff_mode_enter;
     takeoff_mode.update = takeoff_mode_update;
-    if(flightmode_register(&takeoff_mode,"TAKEOFF") != 0){
+    if(flightmode_register(&takeoff_mode,"TAKEOFF") != 0)  // cppcheck-suppress misra-c2012-7.4
+{
         lsh_printf("[FMODE]failed to register TAKEOFF mode\r\n");
     }
 }

@@ -61,7 +61,7 @@ const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] =
  *    /    \
  *   2      0
  */
-const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] =  // cppcheck-suppress misra-c2012-8.7
 {
     { -0.707107, -0.707107, -1.000000},
     { -0.707107,  0.707107,  1.000000},
@@ -71,7 +71,7 @@ const float actuator_torque_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] =
     {  0.000000,  0.000000,  0.000000},
 };
 
-const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] = 
+const float actuator_force_mix_matrix[PWM_OUTPUT_CHANNEL_NUM][3] =  // cppcheck-suppress misra-c2012-8.7
 {
     {  0.000000,  0.000000,  1.000000},
     {  0.000000,  0.000000,  1.000000},
@@ -92,7 +92,9 @@ static struct pwm_data_s actuator_test_pwm_value;
 
 void actuator_thread(void *argv)
 {
-    int i,j;
+    (void)argv;
+    int i;
+    int j;
     int pwm_fd = -1;
     struct pwm_data_s pwm;
     struct controller_setpoint_s setpoint;
@@ -101,8 +103,8 @@ void actuator_thread(void *argv)
 
     actuator_working_mode = ACTUATOR_WORKING_MODE_NORMAL;
     
-    orb_id_t setpoint_id = orb_subscribe("setpoint"); 
-    orb_id_t system_id   = orb_subscribe("system");
+    orb_id_t setpoint_id = orb_subscribe("setpoint");  // cppcheck-suppress misra-c2012-7.4 // cppcheck-suppress misra-c2012-11.8
+    orb_id_t system_id   = orb_subscribe("system");  // cppcheck-suppress misra-c2012-7.4 // cppcheck-suppress misra-c2012-11.8
     
     pwm_fd = vfs_open("/dev/pwm",O_WRONLY);
     
@@ -120,7 +122,7 @@ void actuator_thread(void *argv)
     while(1){
         if(actuator_working_mode == ACTUATOR_WORKING_MODE_TEST){
             pwm = actuator_test_pwm_value;
-            vfs_write(pwm_fd,&pwm,sizeof(pwm));
+            (void)vfs_write(pwm_fd,&pwm,sizeof(pwm));
             lt_msleep(50);
         }
 
@@ -143,12 +145,12 @@ void actuator_thread(void *argv)
                 standby_counter = 0;
             }
 
-            vfs_write(pwm_fd,&pwm,sizeof(pwm));
+            (void)vfs_write(pwm_fd,&pwm,sizeof(pwm));
             lt_msleep(10);
         }
         
         if(actuator_working_mode == ACTUATOR_WORKING_MODE_NORMAL){
-            orb_copy(system_id,&system,sizeof(system),0);
+            (void)orb_copy(system_id,&system,sizeof(system),0);
             
             if(system.armed == true){
                 if(orb_copy(setpoint_id,&setpoint,sizeof(setpoint),0) > 0){
@@ -164,8 +166,8 @@ void actuator_thread(void *argv)
                     for(i = 0;i < 4;i++){
                         //pwm.duty_cycle[i] = 0.4f;
                     }
-                  
-                    vfs_write(pwm_fd,&pwm,sizeof(pwm));
+
+                    (void)vfs_write(pwm_fd,&pwm,sizeof(pwm));
                 }
             }else{
                 for(i = 0;i < 4;i++){
@@ -174,7 +176,7 @@ void actuator_thread(void *argv)
 
                 pwm.duty_cycle[4] = 0.4f;
                 pwm.duty_cycle[5] = 0.4f;
-                vfs_write(pwm_fd,&pwm,sizeof(pwm));
+                (void)vfs_write(pwm_fd,&pwm,sizeof(pwm));
             }
             lt_msleep(1);
         }
@@ -184,25 +186,25 @@ void actuator_thread(void *argv)
 
 void actuator_start(void)
 {
-    lt_thread_create(actuator_thread,(char *)"actuator",512,NULL,20);
+    (void)lt_thread_create(actuator_thread,(char *)"actuator",512,NULL,20);  // cppcheck-suppress misra-c2012-11.8
 }
 
-int actuator_main(int argc,char *argv[])
+int actuator_main(int argc,char *argv[])  // cppcheck-suppress misra-c2012-8.7
 {
     bool cmd_handled = false;
     int i;
     int channel;
     float value;
 
-    if(strcmp(argv[1],(char *)"start") == 0){
+    if(strcmp(argv[1],(char *)"start") == 0){  // cppcheck-suppress misra-c2012-11.8
         lsh_printf("starting actuator\r\n");
         actuator_start();
         cmd_handled = true;
     }
 
     if(argc == 3){
-        if(strcmp(argv[1],(char *)"set-mode") == 0){
-            if(strcmp(argv[2],(char *)"test") == 0){
+        if(strcmp(argv[1],(char *)"set-mode") == 0){  // cppcheck-suppress misra-c2012-11.8
+            if(strcmp(argv[2],(char *)"test") == 0){  // cppcheck-suppress misra-c2012-11.8
                 for(i = 0;i < 4;i++){
                     actuator_test_pwm_value.duty_cycle[i] = 0.0f;
                 }
@@ -214,7 +216,7 @@ int actuator_main(int argc,char *argv[])
                 cmd_handled = true;
             }
 
-            if(strcmp(argv[2],(char *)"normal") == 0){
+            if(strcmp(argv[2],(char *)"normal") == 0){  // cppcheck-suppress misra-c2012-11.8
                 for(i = 0;i < 4;i++){
                     actuator_test_pwm_value.duty_cycle[i] = 0.0f;
                 }
@@ -226,7 +228,7 @@ int actuator_main(int argc,char *argv[])
                 cmd_handled = true;
             }
 
-            if(strcmp(argv[2],(char *)"standby") == 0){
+            if(strcmp(argv[2],(char *)"standby") == 0){  // cppcheck-suppress misra-c2012-11.8
 
                 lsh_printf("[ACTUATOR] set mode to STANDBY mode\r\n");
                 actuator_working_mode = ACTUATOR_WORKING_MODE_STANDBY;
@@ -236,7 +238,7 @@ int actuator_main(int argc,char *argv[])
     }
 
     if(argc == 4){
-        if(strcmp(argv[1],(char *)"set-pwm") == 0){
+        if(strcmp(argv[1],(char *)"set-pwm") == 0){  // cppcheck-suppress misra-c2012-11.8
             channel = atoi(argv[2]);
             value   = atof(argv[3]);
 

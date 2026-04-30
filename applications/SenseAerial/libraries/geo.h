@@ -44,7 +44,7 @@
  */
 
 #ifndef _GEO_H_
-#define _GEO_H_
+#define GEO_H_
 #include <stdbool.h>
 #include <stdint.h>
 #include "mathlib.h"

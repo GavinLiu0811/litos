@@ -19,10 +19,11 @@ void actuator_start(void);
 void manual_start(void);
 void controller_start(void);
 void pilink_start(void);
+void app_start(void);
 
-void app_start(void )
+void app_start(void )  // cppcheck-suppress misra-c2012-8.7
 {
-    lt_thread_create( lt_lsh_main, (const char *) "lsh", 1024, NULL, 30);
+    (void)lt_thread_create( lt_lsh_main, (const char *) "lsh", 1024, NULL, 30);
     lt_msleep(200);
     pilink_start();
     lt_msleep(200);
@@ -46,5 +47,5 @@ void app_start(void )
     calibrator_start(); 
 
     lt_msleep(1000);
-    param_load();
+    (void)param_load();
 }

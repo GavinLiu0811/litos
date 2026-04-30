@@ -1,5 +1,5 @@
-#ifndef _ATT_EST_H_
-#define _ATT_EST_H_
+#ifndef ATT_EST_H_
+#define ATT_EST_H_
 
 #include <stdint.h>
 #include "vector.h"
@@ -15,8 +15,6 @@ struct attitude_s{
 };
 
 
-void att_est_thread(void *argv);
 void att_est_start(void);
-int  att_est_main(int argc,char *argv[]);
 
 #endif
