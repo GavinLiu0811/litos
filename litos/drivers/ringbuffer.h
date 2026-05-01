@@ -1,5 +1,5 @@
-#ifndef _RINGBUFFER_H_
-#define _RINGBUFFER_H_
+#ifndef RINGBUFFER_H_
+#define RINGBUFFER_H_
 
 
 struct ring_buffer_s

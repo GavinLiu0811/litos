@@ -18,5 +18,14 @@
 #include "serial.h"
 #endif
 
+/* time */
+#ifdef __cplusplus
+extern "C" {
+#endif
+unsigned int lt_get_tick_count(void);
+#ifdef __cplusplus
+}
+#endif
+
 
 #endif

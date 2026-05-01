@@ -2,324 +2,355 @@
 #include "device_types.h"
 #include "stm32f4xx.h"
 
-// RA = Register Address
+/* Register addresses */
+enum {
+    MPU_RA_XG_OFFS_TC        = 0x00U,  /*[7] PWR_MODE, [6:1] XG_OFFS_TC, [0] OTP_BNK_VLD*/
+    MPU_RA_YG_OFFS_TC        = 0x01U,  /*[7] PWR_MODE, [6:1] YG_OFFS_TC, [0] OTP_BNK_VLD*/
+    MPU_RA_ZG_OFFS_TC        = 0x02U,  /*[7] PWR_MODE, [6:1] ZG_OFFS_TC, [0] OTP_BNK_VLD*/
+    MPU_RA_X_FINE_GAIN       = 0x03U,  /*[7:0] X_FINE_GAIN*/
+    MPU_RA_Y_FINE_GAIN       = 0x04U,  /*[7:0] Y_FINE_GAIN*/
+    MPU_RA_Z_FINE_GAIN       = 0x05U,  /*[7:0] Z_FINE_GAIN*/
+    MPU_RA_XA_OFFS_H         = 0x06U,  /*[15:0] XA_OFFS*/
+    MPU_RA_XA_OFFS_L_TC      = 0x07U,
+    MPU_RA_YA_OFFS_H         = 0x08U,  /*[15:0] YA_OFFS*/
+    MPU_RA_YA_OFFS_L_TC      = 0x09U,
+    MPU_RA_ZA_OFFS_H         = 0x0AU,  /*[15:0] ZA_OFFS*/
+    MPU_RA_ZA_OFFS_L_TC      = 0x0BU,
+    MPU_RA_PRODUCT_ID        = 0x0CU,  /* Product ID Register*/
+    MPU_RA_XG_OFFS_USRH      = 0x13U,  /*[15:0] XG_OFFS_USR*/
+    MPU_RA_XG_OFFS_USRL      = 0x14U,
+    MPU_RA_YG_OFFS_USRH      = 0x15U,  /*[15:0] YG_OFFS_USR*/
+    MPU_RA_YG_OFFS_USRL      = 0x16U,
+    MPU_RA_ZG_OFFS_USRH      = 0x17U,  /*[15:0] ZG_OFFS_USR*/
+    MPU_RA_ZG_OFFS_USRL      = 0x18U,
+    MPU_RA_SMPLRT_DIV        = 0x19U,
+    MPU_RA_CONFIG            = 0x1AU,
+    MPU_RA_GYRO_CONFIG       = 0x1BU,
+    MPU_RA_ACCEL_CONFIG      = 0x1CU,
+    MPU_RA_FF_THR            = 0x1DU,
+    MPU_RA_FF_DUR            = 0x1EU,
+    MPU_RA_MOT_THR           = 0x1FU,
+    MPU_RA_MOT_DUR           = 0x20U,
+    MPU_RA_ZRMOT_THR         = 0x21U,
+    MPU_RA_ZRMOT_DUR         = 0x22U,
+    MPU_RA_FIFO_EN           = 0x23U,
+    MPU_RA_I2C_MST_CTRL      = 0x24U,
+    MPU_RA_I2C_SLV0_ADDR     = 0x25U,
+    MPU_RA_I2C_SLV0_REG      = 0x26U,
+    MPU_RA_I2C_SLV0_CTRL     = 0x27U,
+    MPU_RA_I2C_SLV1_ADDR     = 0x28U,
+    MPU_RA_I2C_SLV1_REG      = 0x29U,
+    MPU_RA_I2C_SLV1_CTRL     = 0x2AU,
+    MPU_RA_I2C_SLV2_ADDR     = 0x2BU,
+    MPU_RA_I2C_SLV2_REG      = 0x2CU,
+    MPU_RA_I2C_SLV2_CTRL     = 0x2DU,
+    MPU_RA_I2C_SLV3_ADDR     = 0x2EU,
+    MPU_RA_I2C_SLV3_REG      = 0x2FU,
+    MPU_RA_I2C_SLV3_CTRL     = 0x30U,
+    MPU_RA_I2C_SLV4_ADDR     = 0x31U,
+    MPU_RA_I2C_SLV4_REG      = 0x32U,
+    MPU_RA_I2C_SLV4_DO       = 0x33U,
+    MPU_RA_I2C_SLV4_CTRL     = 0x34U,
+    MPU_RA_I2C_SLV4_DI       = 0x35U,
+    MPU_RA_I2C_MST_STATUS    = 0x36U,
+    MPU_RA_INT_PIN_CFG       = 0x37U,
+    MPU_RA_INT_ENABLE        = 0x38U,
+    MPU_RA_DMP_INT_STATUS    = 0x39U,
+    MPU_RA_INT_STATUS        = 0x3AU,
+    MPU_RA_ACCEL_XOUT_H      = 0x3BU,
+    MPU_RA_ACCEL_XOUT_L      = 0x3CU,
+    MPU_RA_ACCEL_YOUT_H      = 0x3DU,
+    MPU_RA_ACCEL_YOUT_L      = 0x3EU,
+    MPU_RA_ACCEL_ZOUT_H      = 0x3FU,
+    MPU_RA_ACCEL_ZOUT_L      = 0x40U,
+    MPU_RA_TEMP_OUT_H        = 0x41U,
+    MPU_RA_TEMP_OUT_L        = 0x42U,
+    MPU_RA_GYRO_XOUT_H       = 0x43U,
+    MPU_RA_GYRO_XOUT_L       = 0x44U,
+    MPU_RA_GYRO_YOUT_H       = 0x45U,
+    MPU_RA_GYRO_YOUT_L       = 0x46U,
+    MPU_RA_GYRO_ZOUT_H       = 0x47U,
+    MPU_RA_GYRO_ZOUT_L       = 0x48U,
+    MPU_RA_EXT_SENS_DATA_00  = 0x49U,
+    MPU_RA_MOT_DETECT_STATUS = 0x61U,
+    MPU_RA_I2C_SLV0_DO       = 0x63U,
+    MPU_RA_I2C_SLV1_DO       = 0x64U,
+    MPU_RA_I2C_SLV2_DO       = 0x65U,
+    MPU_RA_I2C_SLV3_DO       = 0x66U,
+    MPU_RA_I2C_MST_DELAY_CTRL = 0x67U,
+    MPU_RA_SIGNAL_PATH_RESET = 0x68U,
+    MPU_RA_MOT_DETECT_CTRL   = 0x69U,
+    MPU_RA_USER_CTRL         = 0x6AU,
+    MPU_RA_PWR_MGMT_1        = 0x6BU,
+    MPU_RA_PWR_MGMT_2        = 0x6CU,
+    MPU_RA_BANK_SEL          = 0x6DU,
+    MPU_RA_MEM_START_ADDR    = 0x6EU,
+    MPU_RA_MEM_R_W           = 0x6FU,
+    MPU_RA_DMP_CFG_1         = 0x70U,
+    MPU_RA_DMP_CFG_2         = 0x71U,
+    MPU_RA_FIFO_COUNTH       = 0x72U,
+    MPU_RA_FIFO_COUNTL       = 0x73U,
+    MPU_RA_FIFO_R_W          = 0x74U,
+    MPU_RA_WHO_AM_I          = 0x75U
+};
 
-#define MPU_RA_XG_OFFS_TC       0x00    //[7] PWR_MODE, [6:1] XG_OFFS_TC, [0] OTP_BNK_VLD
-#define MPU_RA_YG_OFFS_TC       0x01    //[7] PWR_MODE, [6:1] YG_OFFS_TC, [0] OTP_BNK_VLD
-#define MPU_RA_ZG_OFFS_TC       0x02    //[7] PWR_MODE, [6:1] ZG_OFFS_TC, [0] OTP_BNK_VLD
-#define MPU_RA_X_FINE_GAIN      0x03    //[7:0] X_FINE_GAIN
-#define MPU_RA_Y_FINE_GAIN      0x04    //[7:0] Y_FINE_GAIN
-#define MPU_RA_Z_FINE_GAIN      0x05    //[7:0] Z_FINE_GAIN
-#define MPU_RA_XA_OFFS_H        0x06    //[15:0] XA_OFFS
-#define MPU_RA_XA_OFFS_L_TC     0x07
-#define MPU_RA_YA_OFFS_H        0x08    //[15:0] YA_OFFS
-#define MPU_RA_YA_OFFS_L_TC     0x09
-#define MPU_RA_ZA_OFFS_H        0x0A    //[15:0] ZA_OFFS
-#define MPU_RA_ZA_OFFS_L_TC     0x0B
-#define MPU_RA_PRODUCT_ID       0x0C    // Product ID Register
-#define MPU_RA_XG_OFFS_USRH     0x13    //[15:0] XG_OFFS_USR
-#define MPU_RA_XG_OFFS_USRL     0x14
-#define MPU_RA_YG_OFFS_USRH     0x15    //[15:0] YG_OFFS_USR
-#define MPU_RA_YG_OFFS_USRL     0x16
-#define MPU_RA_ZG_OFFS_USRH     0x17    //[15:0] ZG_OFFS_USR
-#define MPU_RA_ZG_OFFS_USRL     0x18
-#define MPU_RA_SMPLRT_DIV       0x19
-#define MPU_RA_CONFIG           0x1A
-#define MPU_RA_GYRO_CONFIG      0x1B
-#define MPU_RA_ACCEL_CONFIG     0x1C
-#define MPU_RA_FF_THR           0x1D
-#define MPU_RA_FF_DUR           0x1E
-#define MPU_RA_MOT_THR          0x1F
-#define MPU_RA_MOT_DUR          0x20
-#define MPU_RA_ZRMOT_THR        0x21
-#define MPU_RA_ZRMOT_DUR        0x22
-#define MPU_RA_FIFO_EN          0x23
-#define MPU_RA_I2C_MST_CTRL     0x24
-#define MPU_RA_I2C_SLV0_ADDR    0x25
-#define MPU_RA_I2C_SLV0_REG     0x26
-#define MPU_RA_I2C_SLV0_CTRL    0x27
-#define MPU_RA_I2C_SLV1_ADDR    0x28
-#define MPU_RA_I2C_SLV1_REG     0x29
-#define MPU_RA_I2C_SLV1_CTRL    0x2A
-#define MPU_RA_I2C_SLV2_ADDR    0x2B
-#define MPU_RA_I2C_SLV2_REG     0x2C
-#define MPU_RA_I2C_SLV2_CTRL    0x2D
-#define MPU_RA_I2C_SLV3_ADDR    0x2E
-#define MPU_RA_I2C_SLV3_REG     0x2F
-#define MPU_RA_I2C_SLV3_CTRL    0x30
-#define MPU_RA_I2C_SLV4_ADDR    0x31
-#define MPU_RA_I2C_SLV4_REG     0x32
-#define MPU_RA_I2C_SLV4_DO      0x33
-#define MPU_RA_I2C_SLV4_CTRL    0x34
-#define MPU_RA_I2C_SLV4_DI      0x35
-#define MPU_RA_I2C_MST_STATUS   0x36
-#define MPU_RA_INT_PIN_CFG      0x37
-#define MPU_RA_INT_ENABLE       0x38
-#define MPU_RA_DMP_INT_STATUS   0x39
-#define MPU_RA_INT_STATUS       0x3A
-#define MPU_RA_ACCEL_XOUT_H     0x3B
-#define MPU_RA_ACCEL_XOUT_L     0x3C
-#define MPU_RA_ACCEL_YOUT_H     0x3D
-#define MPU_RA_ACCEL_YOUT_L     0x3E
-#define MPU_RA_ACCEL_ZOUT_H     0x3F
-#define MPU_RA_ACCEL_ZOUT_L     0x40
-#define MPU_RA_TEMP_OUT_H       0x41
-#define MPU_RA_TEMP_OUT_L       0x42
-#define MPU_RA_GYRO_XOUT_H      0x43
-#define MPU_RA_GYRO_XOUT_L      0x44
-#define MPU_RA_GYRO_YOUT_H      0x45
-#define MPU_RA_GYRO_YOUT_L      0x46
-#define MPU_RA_GYRO_ZOUT_H      0x47
-#define MPU_RA_GYRO_ZOUT_L      0x48
-#define MPU_RA_EXT_SENS_DATA_00 0x49
-#define MPU_RA_MOT_DETECT_STATUS    0x61
-#define MPU_RA_I2C_SLV0_DO      0x63
-#define MPU_RA_I2C_SLV1_DO      0x64
-#define MPU_RA_I2C_SLV2_DO      0x65
-#define MPU_RA_I2C_SLV3_DO      0x66
-#define MPU_RA_I2C_MST_DELAY_CTRL   0x67
-#define MPU_RA_SIGNAL_PATH_RESET    0x68
-#define MPU_RA_MOT_DETECT_CTRL      0x69
-#define MPU_RA_USER_CTRL        0x6A
-#define MPU_RA_PWR_MGMT_1       0x6B
-#define MPU_RA_PWR_MGMT_2       0x6C
-#define MPU_RA_BANK_SEL         0x6D
-#define MPU_RA_MEM_START_ADDR   0x6E
-#define MPU_RA_MEM_R_W          0x6F
-#define MPU_RA_DMP_CFG_1        0x70
-#define MPU_RA_DMP_CFG_2        0x71
-#define MPU_RA_FIFO_COUNTH      0x72
-#define MPU_RA_FIFO_COUNTL      0x73
-#define MPU_RA_FIFO_R_W         0x74
-#define MPU_RA_WHO_AM_I         0x75
+enum {
+    MPU6000_WHO_AM_I_VALUE   = 0x68U,
+    MPU6000A_WHO_AM_I_VALUE  = 0x98U
+};
 
-#define MPU6000_WHO_AM_I_VALUE		0x68
-#define MPU6000A_WHO_AM_I_VALUE		0x98
+/* Bit masks */
+enum {
+    BIT_SLEEP                  = 0x40U,
+    BIT_H_RESET                = 0x80U,
+    BITS_CLKSEL                = 0x07U,
+    MPU_CLK_SEL_PLLGYROX       = 0x01U,
+    MPU_CLK_SEL_PLLGYROZ       = 0x03U,
+    MPU_EXT_SYNC_GYROX         = 0x02U,
+    BITS_FS_250DPS             = 0x00U,
+    BITS_FS_500DPS             = 0x08U,
+    BITS_FS_1000DPS            = 0x10U,
+    BITS_FS_2000DPS            = 0x18U,
+    BITS_FS_2G                 = 0x00U,
+    BITS_FS_4G                 = 0x08U,
+    BITS_FS_8G                 = 0x10U,
+    BITS_FS_16G                = 0x18U,
+    BITS_FS_MASK               = 0x18U,
+    BITS_DLPF_CFG_256HZ        = 0x00U,
+    BITS_DLPF_CFG_188HZ        = 0x01U,
+    BITS_DLPF_CFG_98HZ         = 0x02U,
+    BITS_DLPF_CFG_42HZ         = 0x03U,
+    BITS_DLPF_CFG_20HZ         = 0x04U,
+    BITS_DLPF_CFG_10HZ         = 0x05U,
+    BITS_DLPF_CFG_5HZ          = 0x06U,
+    BITS_DLPF_CFG_2100HZ_NOLPF = 0x07U,
+    BITS_DLPF_CFG_MASK         = 0x07U,
+    BIT_INT_ANYRD_2CLEAR       = 0x10U,
+    BIT_RAW_RDY_EN             = 0x01U,
+    BIT_I2C_IF_DIS             = 0x10U,
+    BIT_INT_STATUS_DATA        = 0x01U,
+    BIT_GYRO                   = 3U,
+    BIT_ACC                    = 2U,
+    BIT_TEMP                   = 1U
+};
 
-// Bits
-#define BIT_SLEEP                   0x40
-#define BIT_H_RESET                 0x80
-#define BITS_CLKSEL                 0x07
-#define MPU_CLK_SEL_PLLGYROX        0x01
-#define MPU_CLK_SEL_PLLGYROZ        0x03
-#define MPU_EXT_SYNC_GYROX          0x02
-#define BITS_FS_250DPS              0x00
-#define BITS_FS_500DPS              0x08
-#define BITS_FS_1000DPS             0x10
-#define BITS_FS_2000DPS             0x18
-#define BITS_FS_2G                  0x00
-#define BITS_FS_4G                  0x08
-#define BITS_FS_8G                  0x10
-#define BITS_FS_16G                 0x18
-#define BITS_FS_MASK                0x18
-#define BITS_DLPF_CFG_256HZ         0x00
-#define BITS_DLPF_CFG_188HZ         0x01
-#define BITS_DLPF_CFG_98HZ          0x02
-#define BITS_DLPF_CFG_42HZ          0x03
-#define BITS_DLPF_CFG_20HZ          0x04
-#define BITS_DLPF_CFG_10HZ          0x05
-#define BITS_DLPF_CFG_5HZ           0x06
-#define BITS_DLPF_CFG_2100HZ_NOLPF  0x07
-#define BITS_DLPF_CFG_MASK          0x07
-#define BIT_INT_ANYRD_2CLEAR        0x10
-#define BIT_RAW_RDY_EN              0x01
-#define BIT_I2C_IF_DIS              0x10
-#define BIT_INT_STATUS_DATA         0x01
-#define BIT_GYRO                    3
-#define BIT_ACC                     2
-#define BIT_TEMP                    1
+/* Forward declarations */
+static void mpu6000_write_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t dat);
+static void mpu6000_read_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t *dat);
+static void mpu6000_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num);
+static void mpu6000_delay_us(uint32_t ms);
+static int mpu6000_init(struct lt_dev_s *dev);
+static int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag);
+static int mpu6000_close(struct lt_dev_s *dev);
+static int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size, int pos);
+void mpu6000_register(void);
 
-
-void mpu6000_write_reg(struct lt_dev_s *dev,uint8_t reg,uint8_t dat)
+static void mpu6000_write_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t dat)
 {
-	struct lt_spi_msg_s msg;
+    struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
     uint8_t recv_buffer[2];
-	
-	msg.recv_buffer = recv_buffer;
-	msg.send_buffer = send_buffer;
-	msg.length      = 2;
-	msg.cs_release  = 1;
-	msg.cs_take     = 1;
-    
-    send_buffer[0] =  reg;
+
+    msg.recv_buffer = recv_buffer;
+    msg.send_buffer = send_buffer;
+    msg.length      = 2U;
+    msg.cs_release  = 1U;
+    msg.cs_take     = 1U;
+
+    send_buffer[0] = reg;
     send_buffer[1] = dat;
-	
-	spi_transfer(dev,&msg);
+
+    (void)spi_transfer(dev, &msg);
 }
 
-void mpu6000_read_reg(struct lt_dev_s *dev,uint8_t reg,uint8_t *dat)
+static void mpu6000_read_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t *dat)
 {
-	struct lt_spi_msg_s msg;
+    struct lt_spi_msg_s msg;
     uint8_t send_buffer[2];
     uint8_t recv_buffer[2];
-	
-	msg.recv_buffer = recv_buffer;
-	msg.send_buffer = send_buffer;
-	msg.length      = 2;
-	msg.cs_release  = 1;
-	msg.cs_take     = 1;
-    
-    send_buffer[0] = (0x80 | reg);
-    send_buffer[1] = 0x00;//(0x80 | reg);
-	spi_transfer(dev,&msg);
-    
+
+    msg.recv_buffer = recv_buffer;
+    msg.send_buffer = send_buffer;
+    msg.length      = 2U;
+    msg.cs_release  = 1U;
+    msg.cs_take     = 1U;
+
+    send_buffer[0] = (uint8_t)(0x80U | reg);
+    send_buffer[1] = 0x00U;
+    recv_buffer[0] = 0x00U;
+    recv_buffer[1] = 0x00U;
+    (void)spi_transfer(dev, &msg);
+
     *dat = recv_buffer[1];
 }
 
-static void mpu6000_read_multi(struct lt_dev_s *dev,uint8_t reg, uint8_t *buff, uint8_t num)
+static void mpu6000_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num)
 {
-	uint8_t cmd = (0x80 | reg);
-	struct lt_spi_msg_s msg;
-	
-	msg.recv_buffer = NULL;
-	msg.send_buffer = &cmd;
-	msg.length      = 1;
-	msg.cs_take     = 1;
-	msg.cs_release  = 0;
-    
-	spi_transfer(dev,&msg);
-    
-	msg.recv_buffer = buff;
-	msg.send_buffer = NULL;
-	msg.length      = num;
-	msg.cs_take     = 0;
-	msg.cs_release  = 1;
-	
-	spi_transfer(dev,&msg);
+    uint8_t cmd = (uint8_t)(0x80U | reg);
+    struct lt_spi_msg_s msg;
+
+    msg.recv_buffer = NULL;
+    msg.send_buffer = &cmd;
+    msg.length      = 1U;
+    msg.cs_take     = 1U;
+    msg.cs_release  = 0U;
+
+    (void)spi_transfer(dev, &msg);
+
+    msg.recv_buffer = buff;
+    msg.send_buffer = NULL;
+    msg.length      = num;
+    msg.cs_take     = 0U;
+    msg.cs_release  = 1U;
+
+    (void)spi_transfer(dev, &msg);
 }
 
 static void mpu6000_delay_us(uint32_t ms)
 {
-    volatile int i,j;
-    for(i = ms;i > 0;i--){
-        for(j = 20;j > 0;j--);
+    volatile int i;
+    volatile int j;
+
+    for (i = (int)ms; i > 0; i--) {
+        for (j = 20; j > 0; j--) {
+        }
     }
 }
 
-struct mpu6000_config_s{
-	float acc_range;
-	float gyro_range;
-	float acc_scale;
-	float gyro_scale;
+struct mpu6000_config_s {
+    float acc_range;
+    float gyro_range;
+    float acc_scale;
+    float gyro_scale;
 };
 
-int mpu6000_init(struct lt_dev_s *dev)
+static int mpu6000_init(struct lt_dev_s *dev)
 {
-	uint8_t reg_val;
-	struct lt_spi_dev_s *spidev = (struct lt_spi_dev_s *)dev;
-	
-	
-	spidev->cfg.speed = 1000000;
-    spi_configure(dev,&spidev->cfg);
-	
-	mpu6000_read_reg(dev,MPU_RA_WHO_AM_I,&reg_val);
-	
-	if(reg_val != MPU6000_WHO_AM_I_VALUE){
-		return -1;
-	}
-	// Device Reset
-	mpu6000_write_reg(dev,MPU_RA_PWR_MGMT_1,BIT_H_RESET);
-	mpu6000_delay_us(15000);
-	mpu6000_write_reg(dev,MPU_RA_SIGNAL_PATH_RESET,BIT_GYRO | BIT_ACC | BIT_TEMP);
-	mpu6000_delay_us(15000);
-	// Clock Source PPL with Z axis gyro reference
-	mpu6000_write_reg(dev,MPU_RA_PWR_MGMT_1,MPU_CLK_SEL_PLLGYROZ);
-	mpu6000_delay_us(15);
-	// Disable Primary I2C Interface
-    mpu6000_write_reg(dev, MPU_RA_USER_CTRL, BIT_I2C_IF_DIS);
-    mpu6000_delay_us(15);
-	mpu6000_write_reg(dev, MPU_RA_PWR_MGMT_2, 0x00);
-    mpu6000_delay_us(15);
-	mpu6000_write_reg(dev, MPU_RA_SMPLRT_DIV, 0x00);
-    mpu6000_delay_us(15);
-	// Gyro +/- 1000 DPS Full Scale
-    mpu6000_write_reg(dev, MPU_RA_GYRO_CONFIG, BITS_FS_2000DPS);
-    mpu6000_delay_us(15);
-    // Accel +/- 8 G Full Scale
-    mpu6000_write_reg(dev, MPU_RA_ACCEL_CONFIG, BITS_FS_8G);
-    mpu6000_delay_us(15);
-	
+    int ret = -1;
+    uint8_t reg_val = 0U;
+#pragma cppcheck_suppress misra-c2012-11.5
+    struct lt_spi_dev_s *spidev = (struct lt_spi_dev_s *)(void *)dev;
 
-	spidev->cfg.speed = 10000000;
-    spi_configure(dev,&spidev->cfg);
+    spidev->cfg.speed = 1000000;
+    (void)spi_configure(dev, &spidev->cfg);
 
-	return 0;
+    mpu6000_read_reg(dev, (uint8_t)MPU_RA_WHO_AM_I, &reg_val);
+
+    if (reg_val == (uint8_t)MPU6000_WHO_AM_I_VALUE) {
+        /* Device Reset */
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_PWR_MGMT_1, (uint8_t)BIT_H_RESET);
+        mpu6000_delay_us(15000U);
+
+        {
+            uint8_t rst_mask = (uint8_t)((uint8_t)BIT_GYRO | (uint8_t)BIT_ACC | (uint8_t)BIT_TEMP);
+            mpu6000_write_reg(dev, (uint8_t)MPU_RA_SIGNAL_PATH_RESET, rst_mask);
+        }
+        mpu6000_delay_us(15000U);
+        /* Clock Source PPL with Z axis gyro reference */
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_PWR_MGMT_1, (uint8_t)MPU_CLK_SEL_PLLGYROZ);
+        mpu6000_delay_us(15U);
+        /* Disable Primary I2C Interface */
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_USER_CTRL, (uint8_t)BIT_I2C_IF_DIS);
+        mpu6000_delay_us(15U);
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_PWR_MGMT_2, 0x00U);
+        mpu6000_delay_us(15U);
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_SMPLRT_DIV, 0x00U);
+        mpu6000_delay_us(15U);
+        /* Gyro +/- 2000 DPS Full Scale */
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_GYRO_CONFIG, (uint8_t)BITS_FS_2000DPS);
+        mpu6000_delay_us(15U);
+        /* Accel +/- 8 G Full Scale */
+        mpu6000_write_reg(dev, (uint8_t)MPU_RA_ACCEL_CONFIG, (uint8_t)BITS_FS_8G);
+        mpu6000_delay_us(15U);
+
+        spidev->cfg.speed = 10000000;
+        (void)spi_configure(dev, &spidev->cfg);
+        ret = 0;
+    }
+    return ret;
 }
-int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag)
+
+static int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag)
 {
-	return 0;
+    (void)dev;
+    (void)oflag;
+    return 0;
 }
 
-int mpu6000_close(struct lt_dev_s *dev)
+static int mpu6000_close(struct lt_dev_s *dev)
 {
-	/* we can sleep mpu6000 here for saving power */
-	return 0;
+    /* we can sleep mpu6000 here for saving power */
+    (void)dev;
+    return 0;
 }
 
-int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size,int pos)
-{ 
-	int i = 0;
-	uint8_t buff[14];
-	int16_t acc[3];
-	int16_t temp;
-	int16_t gyro[3];
-	struct imu_report_s *imu = (struct imu_report_s *)buffer;
-	struct mpu6000_config_s *config = dev->priv_data;
-	int read_num = size / sizeof(struct imu_report_s);
+static int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size, int pos)
+{
+    int i = 0;
+    uint8_t buff[14];
+    int16_t acc[3];
+    int16_t temp;
+    int16_t gyro[3];
+    void *vbuf = buffer;
+#pragma cppcheck_suppress misra-c2012-11.5
+    struct imu_report_s *imu = (struct imu_report_s *)vbuf;
+    void *pdata = dev->priv_data;
+#pragma cppcheck_suppress misra-c2012-11.5
+    struct mpu6000_config_s *config = (struct mpu6000_config_s *)pdata;
+    int read_num = (int)((int32_t)size / (int32_t)sizeof(struct imu_report_s));
 
-	for(i = 0; i < read_num;i++){
-		mpu6000_read_multi(dev, MPU_RA_ACCEL_XOUT_H,buff,14);
-		acc[0]  = buff[0]  << 8|buff[1];
-		acc[1]  = buff[2]  << 8|buff[3];
-		acc[2]  = buff[4]  << 8|buff[5];
-		temp    = buff[6]  << 8|buff[7];
-		gyro[0] = buff[8]  << 8|buff[9];
-		gyro[1] = buff[10] << 8|buff[11];
-		gyro[2] = buff[12] << 8|buff[13];
+    (void)pos;
 
-		imu->acc.data[0] = acc[0] * config->acc_scale;
-		imu->acc.data[1] = acc[1] * config->acc_scale;
-		imu->acc.data[2] = acc[2] * config->acc_scale;
-		
-		imu->gyro.data[0] = gyro[0] * config->gyro_scale;
-		imu->gyro.data[1] = gyro[1] * config->gyro_scale;
-		imu->gyro.data[2] = gyro[2] * config->gyro_scale;
+    for (i = 0; i < read_num; i++) {
+        mpu6000_read_multi(dev, (uint8_t)MPU_RA_ACCEL_XOUT_H, buff, (uint8_t)14U);
+        { uint16_t tmp = ((uint16_t)buff[0] << 8U) | (uint16_t)buff[1]; acc[0] = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[2] << 8U) | (uint16_t)buff[3]; acc[1] = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[4] << 8U) | (uint16_t)buff[5]; acc[2] = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[6] << 8U) | (uint16_t)buff[7]; temp = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[8] << 8U) | (uint16_t)buff[9]; gyro[0] = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[10] << 8U) | (uint16_t)buff[11]; gyro[1] = (int16_t)(int32_t)tmp; }
+        { uint16_t tmp = ((uint16_t)buff[12] << 8U) | (uint16_t)buff[13]; gyro[2] = (int16_t)(int32_t)tmp; }
 
-		imu->acc.temperature  = 36.53f + (float)temp / 340.0f;
-		imu->gyro.temperature = imu->acc.temperature;
-		
-		imu++;
-	}
-	return size;
+        imu->acc.data[0] = (float)acc[0] * config->acc_scale;
+        imu->acc.data[1] = (float)acc[1] * config->acc_scale;
+        imu->acc.data[2] = (float)acc[2] * config->acc_scale;
+
+        imu->gyro.data[0] = (float)gyro[0] * config->gyro_scale;
+        imu->gyro.data[1] = (float)gyro[1] * config->gyro_scale;
+        imu->gyro.data[2] = (float)gyro[2] * config->gyro_scale;
+
+        imu->acc.temperature = 36.53f + (float)temp / 340.0f;
+        imu->gyro.temperature = imu->acc.temperature;
+
+        imu++;
+    }
+    return size;
 }
 
+#pragma cppcheck_suppress misra-c2012-8.4
+static struct lt_spi_dev_s       mpu6000_spi;
+#pragma cppcheck_suppress misra-c2012-8.4
+static struct mpu6000_config_s   mpu6000_config;
 
-struct lt_spi_dev_s     mpu6000_spi;
-struct mpu6000_config_s mpu6000_config;
-
+#pragma cppcheck_suppress misra-c2012-8.7
 void mpu6000_register(void)
 {
-	mpu6000_spi.port       = 0;
-    mpu6000_spi.cs_id      = 1;
-	mpu6000_spi.cfg.speed  = 10000000;
-	mpu6000_spi.cfg.mode   = LT_SPI_MODE_3 | LT_SPI_MSB;
-	mpu6000_spi.cfg.width  = 8;
+    mpu6000_spi.port = 0U;
+    mpu6000_spi.cs_id = 1U;
+    mpu6000_spi.cfg.speed = 10000000;
+    mpu6000_spi.cfg.mode = (int)((int)LT_SPI_MODE_3 | (int)LT_SPI_MSB);
+    mpu6000_spi.cfg.width = 8;
 
+    mpu6000_spi.dev.init = mpu6000_init;
+    mpu6000_spi.dev.open = mpu6000_open;
+    mpu6000_spi.dev.close = mpu6000_close;
+    mpu6000_spi.dev.read = mpu6000_read;
 
-	mpu6000_spi.dev.init  = mpu6000_init;
-	mpu6000_spi.dev.open  = mpu6000_open;
-	mpu6000_spi.dev.close = mpu6000_close;
-	mpu6000_spi.dev.read  = mpu6000_read;
+    mpu6000_config.acc_range = 8.0f;     /* G */
+    mpu6000_config.gyro_range = 2000.0f; /* d/s */
+    mpu6000_config.acc_scale = (float)(mpu6000_config.acc_range * 9.8f / 32767.0f);
+    mpu6000_config.gyro_scale = mpu6000_config.gyro_range / 57.3f / 32767.0f;
+    mpu6000_spi.dev.priv_data = &mpu6000_config;
 
-	mpu6000_config.acc_range  = 8.0f;     /* G */
-	mpu6000_config.gyro_range = 2000.0f;  /* d/s */
-	mpu6000_config.acc_scale  = mpu6000_config.acc_range *  9.8f / 32767.0f;
-	mpu6000_config.gyro_scale = mpu6000_config.gyro_range  / 57.3f / 32767.0f;
-	mpu6000_spi.dev.priv_data = &mpu6000_config;
-
-	spi_device_register(&mpu6000_spi,"imu0",O_RDONLY | LT_DEVICE_FLAG_STANDALONE);
+    (void)spi_device_register(&mpu6000_spi, "imu0", O_RDONLY | LT_DEVICE_FLAG_STANDALONE);
 }
-
-
-

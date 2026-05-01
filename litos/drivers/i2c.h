@@ -1,5 +1,5 @@
-#ifndef _I2C_H_
-#define _I2C_H_
+#ifndef I2C_H_
+#define I2C_H_
 
 
 #include "device.h"
@@ -9,16 +9,9 @@ extern "C" {
 #endif
 
 
-#define I2C_ADAPTER_NUM_MAX  5
-#define LT_I2C_MSG_LEN_MAX   256
+enum { I2C_ADAPTER_NUM_MAX = 5, LT_I2C_MSG_LEN_MAX = 256 };
 
-#define LT_I2C_WR                0x0000
-#define LT_I2C_RD               (1u << 0)
-#define LT_I2C_ADDR_10BIT       (1u << 2)  /* this is a ten bit chip address */
-#define LT_I2C_NO_START         (1u << 4)
-#define LT_I2C_IGNORE_NACK      (1u << 5)
-#define LT_I2C_NO_READ_ACK      (1u << 6)  /* when I2C reading, we do not ACK */
-#define LT_I2C_REPEATED_START   (1u << 7)  /* use repeated START instead of STOP+START */
+enum { LT_I2C_WR = 0x0000, LT_I2C_RD = (1u << 0), LT_I2C_ADDR_10BIT = (1u << 2), LT_I2C_NO_START = (1u << 4), LT_I2C_IGNORE_NACK = (1u << 5), LT_I2C_NO_READ_ACK = (1u << 6), LT_I2C_REPEATED_START = (1u << 7) };
 
 /**
  * I2C configuration structure

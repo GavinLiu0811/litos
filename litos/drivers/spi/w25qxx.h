@@ -16,24 +16,24 @@
 #ifndef _LITOS_W25QXX_H_
 #define _LITOS_W25QXX_H_
 
-#include "stm32f4xx.h"
+#include "stm32f4xx.h"  // cppcheck-suppress misra-c2012-21.1
 
 #include <litos.h>
 
-
-#define FLASH_CS_PORT              	GPIOB
-#define FLASH_CS_CLK               	RCC_AHB1Periph_GPIOB
-#define FLASH_CS_PIN               	GPIO_Pin_12
-#define FLASH_CS_SET  			   	FLASH_CS_PORT->BSRRL = FLASH_CS_PIN 
-#define FLASH_CS_CLR				FLASH_CS_PORT->BSRRH = FLASH_CS_PIN 
+/* HW register and pin macros (STM32 HAL constants, cannot be enum) */
+// cppcheck-suppress misra-c2012-2.5
+#define FLASH_CS_PORT                GPIOB
+// cppcheck-suppress misra-c2012-2.5
+#define FLASH_CS_CLK                 RCC_AHB1Periph_GPIOB
+// cppcheck-suppress misra-c2012-2.5
+#define FLASH_CS_PIN                 GPIO_Pin_12
 
 struct w25qxx_dev_s
 {
-	struct lt_dev_block_geometry_s geometry;
+    struct lt_dev_block_geometry_s geometry;
     mutex_t            lock;
 };
 
 int w25qxx_init(void);
 
-
-#endif 
+#endif

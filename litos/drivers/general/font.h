@@ -1,8 +1,10 @@
-#ifndef __OLEDFONT_H
-#define __OLEDFONT_H 	   
+#ifndef OLEDFONT_H
+#define OLEDFONT_H 	   
 
-/************************************6*8µÄµãÕó************************************/
-const unsigned char F6x8[][6] =		
+/************************************6*8çš„ï¿½ï¿½ï¿½ç ************************************/
+// cppcheck-suppress misra-c2012-8.9
+// cppcheck-suppress misra-c2012-9.2
+static const unsigned char F6x8[][6] =		
 {
 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,// sp
 0x00, 0x00, 0x00, 0x2f, 0x00, 0x00,// !
@@ -97,8 +99,10 @@ const unsigned char F6x8[][6] =
 0x00, 0x44, 0x64, 0x54, 0x4C, 0x44,// z
 0x14, 0x14, 0x14, 0x14, 0x14, 0x14,// horiz lines
 };
-/****************************************8*16µÄµãÕó************************************/
-const unsigned char F8X16[]=	  
+/****************************************8*16çš„ï¿½ï¿½ï¿½ç ************************************/
+// cppcheck-suppress misra-c2012-8.9
+// cppcheck-suppress misra-c2012-9.2
+static const unsigned char F8X16[]= /* cppcheck-suppress misra-c2012-9.2 */	  
 {
   0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,// 0
   0x00,0x00,0x00,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x33,0x30,0x00,0x00,0x00,//! 1

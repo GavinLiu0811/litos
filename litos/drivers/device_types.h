@@ -1,5 +1,5 @@
-#ifndef _DEV_DATA_IO_H_
-#define _DEV_DATA_IO_H_
+#ifndef DEV_DATA_IO_H_
+#define DEV_DATA_IO_H_
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,7 +54,7 @@ struct encoder_report_s{
     int valid_channels;
 };
 
-#define PWM_CHANNEL_MAX    16
+enum { PWM_CHANNEL_MAX = 16 };
 
 struct pwm_data_s{
     float frequency;
@@ -74,22 +74,13 @@ struct rgb_color_s{
     unsigned char blue;
 };
 
-#define LT_GPIO_MODE_INPUT     0
-#define LT_GPIO_MODE_OUTPUT    1
-#define LT_GPIO_MODE_AF        2
-#define LT_GPIO_MODE_ANALOG    3
+enum { LT_GPIO_MODE_INPUT = 0, LT_GPIO_MODE_OUTPUT = 1, LT_GPIO_MODE_AF = 2, LT_GPIO_MODE_ANALOG = 3 };
 
-#define LT_GPIO_PULL_NONE      0
-#define LT_GPIO_PULLUP         1
-#define LT_GPIO_PULLDOWN       2
+enum { LT_GPIO_PULL_NONE = 0, LT_GPIO_PULLUP = 1, LT_GPIO_PULLDOWN = 2 };
 
-#define LT_GPIO_OTYPE_PP       0
-#define LT_GPIO_OTYPE_OD       1
+enum { LT_GPIO_OTYPE_PP = 0, LT_GPIO_OTYPE_OD = 1 };
 
-#define LT_GPIO_SPEED_LOW        0
-#define LT_GPIO_SPEED_MEDIUM     1
-#define LT_GPIO_SPEED_HIGH       2
-#define LT_GPIO_SPEED_VERYHIGH   3
+enum { LT_GPIO_SPEED_LOW = 0, LT_GPIO_SPEED_MEDIUM = 1, LT_GPIO_SPEED_HIGH = 2, LT_GPIO_SPEED_VERYHIGH = 3 };
 
 enum GPIO_port_e{
     GPIO_PORT_A = 0x2000,

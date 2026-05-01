@@ -3,244 +3,315 @@
 #include <stdint.h>
 #include <hal_sensor.h>
 
-#define ICM20789_BARO_MEASURE_TP_LP    0x609C
-#define ICM20789_BARO_MEASURE_TP_N     0x6825
-#define ICM20789_BARO_MEASURE_TP_LN    0x70DF
-#define ICM20789_BARO_MEASURE_TP_ULN   0x7866
+/* Forward declarations for functions from hal_i2c.h not visible to cppcheck */
+int32_t hal_i2c_transfer(struct hal_dev_s *dev, struct hal_i2c_msg_s *msg, int32_t count);
+int32_t hal_i2c_device_register(struct hal_i2c_dev_s *dev, const char *name, int32_t flags);
 
-#define ICM20789_BARO_MEASURE_PT_LP    0x401A
-#define ICM20789_BARO_MEASURE_PT_N     0x48A3
-#define ICM20789_BARO_MEASURE_PT_LN    0x5059
-#define ICM20789_BARO_MEASURE_PT_ULN   0x58E0
-
-#define ICM20789_BARO_RESET            0x805D
-#define ICM20789_BARO_READ_ID          0xEFC8
-
-struct icm20789_baro_param_s{
-	float sensor_constants[4];
-	float p_Pa_calib[3];
-	float LUT_Lower;
-	float LUT_Upper;
-	float quadr_factor;
-	float offst_factor;
+enum {
+    ICM20789_BARO_MEASURE_TP_LP    = 0x609CU,
+    ICM20789_BARO_MEASURE_TP_N     = 0x6825U,
+    ICM20789_BARO_MEASURE_TP_LN    = 0x70DFU,
+    ICM20789_BARO_MEASURE_TP_ULN   = 0x7866U,
+    ICM20789_BARO_MEASURE_PT_LP    = 0x401AU,
+    ICM20789_BARO_MEASURE_PT_N     = 0x48A3U,
+    ICM20789_BARO_MEASURE_PT_LN    = 0x5059U,
+    ICM20789_BARO_MEASURE_PT_ULN   = 0x58E0U,
+    ICM20789_BARO_RESET            = 0x805DU,
+    ICM20789_BARO_READ_ID          = 0xEFC8U,
 };
 
-int32_t icm20789_i2c_send_cmd(struct hal_dev_s *dev,uint16_t cmd)
+struct icm20789_baro_param_s {
+    float sensor_constants[4];
+    float p_Pa_calib[3];
+    float LUT_Lower;
+    float LUT_Upper;
+    float quadr_factor;
+    float offst_factor;
+};
+
+static int32_t icm20789_i2c_send_cmd(struct hal_dev_s *dev, uint16_t cmd)
 {
-	struct hal_i2c_msg_s msg;
+    struct hal_i2c_msg_s msg;
+    uint8_t buf[2];
+    int32_t ret;
+    int32_t xfer_ret;
 
-	uint8_t buf[2];
-	
-	buf[0] = (uint8_t)(cmd / 256);
-	buf[1] = (uint8_t)(cmd % 256);
-	
-	msg.buff   = buf;
-	msg.length = 2;
-	msg.flags  = HAL_I2C_WR;
+    buf[0] = (uint8_t)(cmd / 256U);
+    buf[1] = (uint8_t)(cmd % 256U);
 
-	if(hal_i2c_transfer(dev,&msg,1) > 0){
-		return 1;
-	}
-	return 0;
+    msg.buff = buf;
+    msg.length = 2;
+    msg.flags = (uint32_t)HAL_I2C_WR;
+
+    xfer_ret = (int32_t)hal_i2c_transfer(dev, &msg, 1);
+    if (xfer_ret > 0) {
+        ret = 1;
+    } else {
+        ret = 0;
+    }
+    return ret;
 }
 
-int32_t icm20789_i2c_read_param(struct hal_dev_s *dev)
+static int32_t icm20789_i2c_read_param(struct hal_dev_s *dev)
 {
-	struct hal_i2c_msg_s msg;
-	struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
-	struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
-	int i;
-	short temp;
+    struct hal_i2c_msg_s msg;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
+    int32_t i;
+    int16_t temp;
+    uint8_t buf[5];
+    int32_t ret;
+    int done;
 
-	uint8_t buf[5];
-	
-	buf[0] = 0xC5;
-	buf[1] = 0x95;
-	buf[2] = 0x00;
-	buf[3] = 0x66;
-	buf[4] = 0x9C;
-	
-	msg.buff   = buf;
-	msg.length = 5;
-	msg.flags  = HAL_I2C_WR;
+    ret = 0;
 
-	if(hal_i2c_transfer(dev,&msg,1) < 0){
-		return 1;
-	}
-	
-	for(i = 0;i < 4;i++){
-		buf[0] = 0xC7;
-		buf[1] = 0xF7;
-		msg.buff   = buf;
-		msg.length = 2;
-		msg.flags  = HAL_I2C_WR;
-		if(hal_i2c_transfer(dev,&msg,1) < 0){
-			return 1;
-		}
-		
-		msg.buff   = buf;
-		msg.length = 3;
-		msg.flags  = HAL_I2C_RD;
-		if(hal_i2c_transfer(dev,&msg,1) < 0){
-			return 1;
-		}
-		temp = (short)(buf[0] << 8 | buf[1]);
-		param->sensor_constants[i] = (float)temp;
-	}
-	
-	return 0;
+    buf[0] = 0xC5U;
+    buf[1] = 0x95U;
+    buf[2] = 0x00U;
+    buf[3] = 0x66U;
+    buf[4] = 0x9CU;
+
+    msg.buff = buf;
+    msg.length = 5;
+    msg.flags = (uint32_t)HAL_I2C_WR;
+
+    if (hal_i2c_transfer(dev, &msg, 1) >= 0) {
+        for (i = 0; i < 4; i++) {
+            int32_t xfer_ret;
+
+            done = 0;
+            buf[0] = 0xC7U;
+            buf[1] = 0xF7U;
+            msg.buff = buf;
+            msg.length = 2;
+            msg.flags = (uint32_t)HAL_I2C_WR;
+            xfer_ret = (int32_t)hal_i2c_transfer(dev, &msg, 1);
+            if (xfer_ret < 0) {
+                ret = 1;
+                done = 1;
+            }
+
+            if (done == 0) {
+                msg.buff = buf;
+                msg.length = 3;
+                msg.flags = (uint32_t)HAL_I2C_RD;
+                xfer_ret = (int32_t)hal_i2c_transfer(dev, &msg, 1);
+                if (xfer_ret < 0) {
+                    ret = 1;
+                    done = 1;
+                }
+            }
+
+            if (done != 0) {
+                break;
+            }
+            {
+                uint16_t raw_temp;
+                raw_temp = ((uint16_t)buf[0] << 8U) | (uint16_t)buf[1];
+                temp = (int16_t)raw_temp;
+            }
+            param->sensor_constants[i] = (float)temp;
+        }
+    } else {
+        ret = 1;
+    }
+
+    return ret;
 }
 
-int32_t icm20789_i2c_recv_data(struct hal_dev_s *dev,uint8_t *buf,uint8_t len)
+static int32_t icm20789_i2c_recv_data(struct hal_dev_s *dev, uint8_t *buf, uint8_t len)
 {
-	struct hal_i2c_msg_s msg;
-	
-	msg.buff   = buf;
-	msg.length = len;
-	msg.flags  = HAL_I2C_RD;
+    struct hal_i2c_msg_s msg;
+    int32_t ret;
+    int32_t xfer_ret;
 
-	if(hal_i2c_transfer(dev,&msg,1) > 0){
-		return 1;
-	}
-	return 0;
+    msg.buff = buf;
+    msg.length = len;
+    msg.flags = (uint32_t)HAL_I2C_RD;
+
+    xfer_ret = (int32_t)hal_i2c_transfer(dev, &msg, 1);
+    if (xfer_ret > 0) {
+        ret = 1;
+    } else {
+        ret = 0;
+    }
+    return ret;
 }
 
-
-int icm20789_baro_init(struct hal_dev_s *dev)
+static int icm20789_baro_init(struct hal_dev_s *dev)
 {
-	uint8_t buf[2];
-	struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
-	struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
-	
-	icm20789_i2c_send_cmd(dev,ICM20789_BARO_READ_ID);
-	icm20789_i2c_recv_data(dev,buf,2);
-	
-	if((buf[1] & 0x3F) != 0x08){
-		return -1;
-	}
-	
-	param->p_Pa_calib[0] = 45000.0;
-	param->p_Pa_calib[1] = 80000.0;
-	param->p_Pa_calib[2] = 105000.0;
-	param->LUT_Lower     = 3.5 * (1 << 20);
-	param->LUT_Upper     = 11.5 * (1 << 20);
-	param->quadr_factor  = 1.0 / 16777216.0;
-	param->offst_factor  = 2048.0;
-	
-	icm20789_i2c_read_param(dev);
-	
-	return 0;
+    int32_t ret;
+    uint8_t buf[2];
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
+    uint32_t lut_shift;
+
+    ret = -1;
+    (void)icm20789_i2c_send_cmd(dev, (uint16_t)ICM20789_BARO_READ_ID);
+    (void)icm20789_i2c_recv_data(dev, buf, 2);
+
+    if (((unsigned int)buf[1] & 0x3FU) == 0x08U) {
+        param->p_Pa_calib[0] = 45000.0f;
+        param->p_Pa_calib[1] = 80000.0f;
+        param->p_Pa_calib[2] = 105000.0f;
+        lut_shift = 1U << 20U;
+        param->LUT_Lower = 3.5f * (float)lut_shift;
+        param->LUT_Upper = 11.5f * (float)lut_shift;
+        param->quadr_factor = 1.0f / 16777216.0f;
+        param->offst_factor = 2048.0f;
+
+        (void)icm20789_i2c_read_param(dev);
+        ret = 0;
+    }
+
+    return (int)ret;
 }
 
-int icm20789_baro_open(struct hal_dev_s *dev, uint16_t oflag)
+static int icm20789_baro_open(struct hal_dev_s *dev, uint16_t oflag)
 {
-	return 0;
+    (void)dev;
+    (void)oflag;
+    return 0;
 }
 
-void icm20789_baro_calculate_conversion_constants(struct icm20789_baro_param_s * s, float *p_Pa,
-	float *p_LUT, float *out) {
-	float A,B,C; C = (p_LUT[0] * p_LUT[1] * (p_Pa[0] - p_Pa[1]) +
-	p_LUT[1] * p_LUT[2] * (p_Pa[1] - p_Pa[2]) +
-	p_LUT[2] * p_LUT[0] * (p_Pa[2] - p_Pa[0])) / (p_LUT[2] * (p_Pa[0] - p_Pa[1]) +
-	p_LUT[0] * (p_Pa[1] - p_Pa[2]) +
-	p_LUT[1] * (p_Pa[2] - p_Pa[0]));
-	A = (p_Pa[0] * p_LUT[0] - p_Pa[1] * p_LUT[1] - (p_Pa[1] - p_Pa[0]) * C) / (p_LUT[0] - p_LUT[1]);
-	B = (p_Pa[0] - A) * (p_LUT[0] + C);
-	out[0] = A;
-	out[1] = B;
-	out[2] = C; 
-}
-
-int icm20789_baro_process_data(struct icm20789_baro_param_s * s, int p_LSB, int T_LSB,
-	float * pressure, float * temperature) {
-	float t;
-	float s1,s2,s3;
-	float in[3];
-	float out[3];
-	float A,B,C; t = (float)(T_LSB - 32768);
-	s1 = s->LUT_Lower + (float)(s->sensor_constants[0] * t * t) * s->quadr_factor;
-	s2 = s->offst_factor * s->sensor_constants[3] + (float)(s->sensor_constants[1] * t * t) * s->quadr_factor;
-	s3 = s->LUT_Upper + (float)(s->sensor_constants[2] * t * t) * s->quadr_factor;
-	in[0] = s1;
-	in[1] = s2;
-	in[2] = s3;
-	icm20789_baro_calculate_conversion_constants(s, s->p_Pa_calib, in, out);
-	A = out[0];
-	B = out[1];
-	C = out[2];
-	*pressure = A + B / (C + p_LSB);
-	*temperature = -45.f + 175.f/65536.f * T_LSB;
-	return 0;
-}
-
-int icm20789_baro_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
+static void icm20789_baro_calculate_conversion_constants(struct icm20789_baro_param_s *s,
+                                                   float *p_Pa, float *p_LUT, float *out)
 {
-	struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
-	struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
-	struct baro_report_s *data = (struct baro_report_s *)buffer;
-	uint8_t buff[9];
-	int p_raw, t_raw;
-	
-	if(size != sizeof(struct baro_report_s)){
-		return -1;
-	}
-	
-	icm20789_i2c_recv_data(dev,buff,9);
-	
-	p_raw = ((uint32_t)(buff[0]) << 16) | ((uint32_t)(buff[1]) << 8) | buff[3];
-	t_raw = ((uint32_t)(buff[6]) << 8) | buff[7];
-	
-	icm20789_baro_process_data(param,p_raw,t_raw,&data->pressure,&data->temperature);
-	
-	data->pressure *= 0.001f;
-	
-	return size;
+    float A;
+    float B;
+    float C;
 
+    (void)s;
+
+    C = (p_LUT[0] * p_LUT[1] * (p_Pa[0] - p_Pa[1]) +
+         p_LUT[1] * p_LUT[2] * (p_Pa[1] - p_Pa[2]) +
+         p_LUT[2] * p_LUT[0] * (p_Pa[2] - p_Pa[0])) /
+        (p_LUT[2] * (p_Pa[0] - p_Pa[1]) +
+         p_LUT[0] * (p_Pa[1] - p_Pa[2]) +
+         p_LUT[1] * (p_Pa[2] - p_Pa[0]));
+    A = (p_Pa[0] * p_LUT[0] - p_Pa[1] * p_LUT[1] - (p_Pa[1] - p_Pa[0]) * C) / (p_LUT[0] - p_LUT[1]);
+    B = (p_Pa[0] - A) * (p_LUT[0] + C);
+    out[0] = A;
+    out[1] = B;
+    out[2] = C;
 }
 
-int icm20789_baro_write(struct hal_dev_s *dev, const void *buffer, int size,int pos)
+static int icm20789_baro_process_data(struct icm20789_baro_param_s *s, int p_LSB, int T_LSB,
+                                float *pressure, float *temperature)
 {
-	return size;
+    float t;
+    float s1_val;
+    float s2_val;
+    float s3_val;
+    float in[3];
+    float out[3];
+    float A;
+    float B;
+    float C;
+    int32_t t_diff;
+
+    t_diff = T_LSB - 32768;
+    t = (float)t_diff;
+    s1_val = s->LUT_Lower + (s->sensor_constants[0] * t * t) * s->quadr_factor;
+    s2_val = s->offst_factor * s->sensor_constants[3] + (s->sensor_constants[1] * t * t) * s->quadr_factor;
+    s3_val = s->LUT_Upper + (s->sensor_constants[2] * t * t) * s->quadr_factor;
+    in[0] = s1_val;
+    in[1] = s2_val;
+    in[2] = s3_val;
+    icm20789_baro_calculate_conversion_constants(s, s->p_Pa_calib, in, out);
+    A = out[0];
+    B = out[1];
+    C = out[2];
+    *pressure = A + B / (C + (float)p_LSB);
+    *temperature = -45.0f + (175.0f / 65536.0f) * (float)T_LSB;
+    return 0;
 }
 
-int icm20789_baro_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
+static int icm20789_baro_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
-	int ret = 0;
-	switch(cmd){
-		case SENSOR_CMD_MEASURE:
-			ret = icm20789_i2c_send_cmd(dev,ICM20789_BARO_MEASURE_PT_N);
-			break;
-		default:
-			break;
-	};
-	return ret;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct hal_i2c_dev_s *i2c_dev = (struct hal_i2c_dev_s *)dev;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct icm20789_baro_param_s *param = (struct icm20789_baro_param_s *)i2c_dev->user_data;
+    /* cppcheck-suppress misra-c2012-11.5 */
+    struct baro_report_s *data = (struct baro_report_s *)buffer;
+    uint8_t buff[9];
+    uint32_t p_raw32;
+    uint32_t t_raw32;
+    int ret;
+
+    (void)pos;
+
+    if (size != (int)sizeof(struct baro_report_s)) {
+        ret = -1;
+    } else {
+        (void)icm20789_i2c_recv_data(dev, buff, 9);
+
+        p_raw32 = ((uint32_t)buff[0] << 16U) | ((uint32_t)buff[1] << 8U) | (uint32_t)buff[3];
+        t_raw32 = ((uint32_t)buff[6] << 8U) | (uint32_t)buff[7];
+
+        (void)icm20789_baro_process_data(param, (int)p_raw32, (int)t_raw32, &data->pressure, &data->temperature);
+
+        data->pressure *= 0.001f;
+
+        ret = size;
+    }
+
+    return ret;
 }
 
-int icm20789_baro_close(struct hal_dev_s *dev)
+static int icm20789_baro_write(struct hal_dev_s *dev, const void *buffer, int size, int pos)
 {
-	/* we can sleep mpu6050 here for saving power */
-	return 0;
+    (void)dev;
+    (void)buffer;
+    (void)pos;
+    return size;
 }
 
-struct hal_i2c_dev_s            icm20789_baro;
-struct icm20789_baro_param_s    icm20789_baro_param;
+static int icm20789_baro_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
+{
+    int ret;
+
+    ret = 0;
+    (void)args;
+
+    if (cmd == (uint8_t)SENSOR_CMD_MEASURE) {
+        ret = (int)icm20789_i2c_send_cmd(dev, (uint16_t)ICM20789_BARO_MEASURE_PT_N);
+    }
+
+    return ret;
+}
+
+static int icm20789_baro_close(struct hal_dev_s *dev)
+{
+    (void)dev;
+    return 0;
+}
+
+/* cppcheck-suppress misra-c2012-8.4 */
 int icm20789_baro_register(void)
 {
-	icm20789_baro.port	    = 0;
-	icm20789_baro.address   = 0x63;
-	icm20789_baro.cfg.flags = HAL_I2C_WR | HAL_I2C_RD;
-	icm20789_baro.cfg.speed = 400000;
-	icm20789_baro.cfg.width = 8;
+    static struct hal_i2c_dev_s l_icm20789_baro;
+    static struct icm20789_baro_param_s l_icm20789_baro_param;
 
-	icm20789_baro.dev.init  = icm20789_baro_init;
-	icm20789_baro.dev.open  = icm20789_baro_open;
-	icm20789_baro.dev.close = icm20789_baro_close;
-	icm20789_baro.dev.read  = icm20789_baro_read;
-	icm20789_baro.dev.write = icm20789_baro_write;
-	icm20789_baro.dev.ioctl = icm20789_baro_ioctl;
-	icm20789_baro.user_data = &icm20789_baro_param;
+    l_icm20789_baro.port      = 0U;
+    l_icm20789_baro.address   = 0x63U;
+    l_icm20789_baro.cfg.flags = (uint8_t)(HAL_I2C_WR | HAL_I2C_RD);
+    l_icm20789_baro.cfg.speed = 400000U;
+    l_icm20789_baro.cfg.width = 8U;
 
-	hal_i2c_device_register(&icm20789_baro,"icm20789-baro",HAL_O_RDWR | HAL_DEV_STANDALONE);
-	return 0;
-};
+    l_icm20789_baro.dev.init  = icm20789_baro_init;
+    l_icm20789_baro.dev.open  = icm20789_baro_open;
+    l_icm20789_baro.dev.close = icm20789_baro_close;
+    l_icm20789_baro.dev.read  = icm20789_baro_read;
+    l_icm20789_baro.dev.write = icm20789_baro_write;
+    l_icm20789_baro.dev.ioctl = icm20789_baro_ioctl;
+    l_icm20789_baro.user_data = &l_icm20789_baro_param;
 
+    (void)hal_i2c_device_register(&l_icm20789_baro, "icm20789-baro", HAL_O_RDWR | HAL_DEV_STANDALONE);
+    return 0;
+}

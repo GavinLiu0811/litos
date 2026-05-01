@@ -1,5 +1,16 @@
-#ifndef _SERIAL_H_
-#define _SERIAL_H_
+/*
+ * @file          serial.h
+ * @author        Gavin Liu
+ * @version       v0.1
+ * @brief         generic serial device driver define
+ *                
+ * Change Logs:
+ * Date           Author       Notes
+ * 2016-05-22     Gavin Liu    release
+ */
+
+#ifndef SERIAL_H_
+#define SERIAL_H_
 
 #include "device.h"
 #include "stdbool.h"
@@ -8,36 +19,19 @@
 extern "C" {
 #endif
 
-#define SERIAL_BUFFER_LENGTH            512
-#define SERIAL_DMA_RX_BUFFER_LENGTH     16
-#define SERIAL_DMA_TX_BUFFER_LENGTH     16
+enum { SERIAL_BUFFER_LENGTH = 512, SERIAL_DMA_RX_BUFFER_LENGTH = 16, SERIAL_DMA_TX_BUFFER_LENGTH = 16 };
 
-#define DATA_BITS_5                     5
-#define DATA_BITS_6                     6
-#define DATA_BITS_7                     7
-#define DATA_BITS_8                     8
-#define DATA_BITS_9                     9
+enum { DATA_BITS_5 = 5, DATA_BITS_6 = 6, DATA_BITS_7 = 7, DATA_BITS_8 = 8, DATA_BITS_9 = 9 };
 
-#define STOP_BITS_1                     0
-#define STOP_BITS_2                     1
-#define STOP_BITS_3                     2
-#define STOP_BITS_4                     3
+enum { STOP_BITS_1 = 0, STOP_BITS_2 = 1, STOP_BITS_3 = 2, STOP_BITS_4 = 3 };
 
-#define PARITY_NONE                     0
-#define PARITY_ODD                      1
-#define PARITY_EVEN                     2
+enum { PARITY_NONE = 0, PARITY_ODD = 1, PARITY_EVEN = 2 };
 
-#define BIT_ORDER_LSB                   0
-#define BIT_ORDER_MSB                   1
+enum { BIT_ORDER_LSB = 0, BIT_ORDER_MSB = 1 };
 
-#define NRZ_NORMAL                      0       /* Non Return to Zero : normal mode */
-#define NRZ_INVERTED                    1       /* Non Return to Zero : inverted mode */
+enum { NRZ_NORMAL = 0, NRZ_INVERTED = 1 };       /* Non Return to Zero : normal/inverted mode */
 
-#define SERIAL_INT_TXDONE     			(uint8_t)0x01
-#define SERIAL_INT_RXDONE 				(uint8_t)0x02
-#define SERIAL_INT_DMATXDONE			(uint8_t)0x03
-#define SERIAL_INT_DMARXDONE			(uint8_t)0x04
-#define SERIAL_INT_IDLE			        (uint8_t)0x05
+enum { SERIAL_INT_TXDONE = (uint8_t)0x01, SERIAL_INT_RXDONE = (uint8_t)0x02, SERIAL_INT_DMATXDONE = (uint8_t)0x03, SERIAL_INT_DMARXDONE = (uint8_t)0x04, SERIAL_INT_IDLE = (uint8_t)0x05 };
 
 struct serial_buffer_s
 {
@@ -50,13 +44,13 @@ struct serial_buffer_s
 struct lt_serial_cfg_s
 {
 	int32_t buad_rate                 ;
-    int32_t data_bits               :4;
-    int32_t stop_bits               :2;
-    int32_t parity                  :2;
-    int32_t bit_order               :1;
-    int32_t invert                  :1;
-	int32_t bufsz					:16;
-    int32_t reserved                :6;
+    unsigned int data_bits               :4;
+    unsigned int stop_bits               :2;
+    unsigned int parity                  :2;
+    unsigned int bit_order               :1;
+    unsigned int invert                  :1;
+	unsigned int bufsz					:16;
+    unsigned int reserved                :6;
 };
 
 extern struct lt_serial_cfg_s serial_default_cfg;
@@ -108,7 +102,7 @@ struct lt_serial_s
 };
 
 void     serial_buffer_init(struct serial_buffer_s *buffer);
-int32_t  serial_buffer_put(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size);
+int32_t  serial_buffer_put(struct serial_buffer_s *buffer,const unsigned char *ch,int32_t size);
 int32_t  serial_buffer_get(struct serial_buffer_s *buffer,unsigned char *ch,int32_t size);
 
 int32_t  serial_device_register(struct lt_serial_s *serial,char *name,uint16_t flag);

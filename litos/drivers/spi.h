@@ -1,5 +1,5 @@
-#ifndef _SPI_H_
-#define _SPI_H_
+#ifndef SPI_H_
+#define SPI_H_
 
 #include "device.h"
 
@@ -7,10 +7,9 @@
 extern "C" {
 #endif
 
-#define SPI_ADAPTER_NUM_MAX  5
+enum { SPI_ADAPTER_NUM_MAX = 5 };
 
-#define LT_SPI_CPHA     (1<<0)                             /* bit[0]:CPHA, clock phase */
-#define LT_SPI_CPOL     (1<<1)                             /* bit[1]:CPOL, clock polarity */
+enum { LT_SPI_CPHA = (1<<0), LT_SPI_CPOL = (1<<1) };            /* clock phase, clock polarity */
 /**
  * At CPOL=0 the base value of the clock is zero
  *  - For CPHA=0, data are captured on the clock's rising edge (low��high transition)
@@ -23,23 +22,15 @@ extern "C" {
  *  - For CPHA=1, data are captured on clock's rising edge and data are propagated
  *    on a falling edge.
  */
-#define LT_SPI_LSB      (0<<2)                             /* bit[2]: 0-LSB */
-#define LT_SPI_MSB      (1<<2)                             /* bit[2]: 1-MSB */
+enum { LT_SPI_LSB = (0<<2), LT_SPI_MSB = (1<<2) };
 
-#define LT_SPI_MASTER   (0<<3)                             /* SPI master device */
-#define LT_SPI_SLAVE    (1<<3)                             /* SPI slave device */
+enum { LT_SPI_MASTER = (0<<3), LT_SPI_SLAVE = (1<<3) };
 
-#define LT_SPI_MODE_0       (0 | 0)                        /* CPOL = 0, CPHA = 0 */
-#define LT_SPI_MODE_1       (0 | LT_SPI_CPHA)              /* CPOL = 0, CPHA = 1 */
-#define LT_SPI_MODE_2       (LT_SPI_CPOL | 0)              /* CPOL = 1, CPHA = 0 */
-#define LT_SPI_MODE_3       (LT_SPI_CPOL | LT_SPI_CPHA)    /* CPOL = 1, CPHA = 1 */
+enum { LT_SPI_MODE_0 = (0 | 0), LT_SPI_MODE_1 = (0 | LT_SPI_CPHA), LT_SPI_MODE_2 = (LT_SPI_CPOL | 0), LT_SPI_MODE_3 = (LT_SPI_CPOL | LT_SPI_CPHA) };
 
-#define LT_SPI_MODE_MASK    (LT_SPI_CPHA | LT_SPI_CPOL | LT_SPI_MSB)
+enum { LT_SPI_MODE_MASK = (LT_SPI_CPHA | LT_SPI_CPOL | LT_SPI_MSB) };
 
-#define LT_SPI_CS_HIGH  (1<<4)                             /* Chipselect active high */
-#define LT_SPI_NO_CS    (1<<5)                             /* No chipselect */
-#define LT_SPI_3WIRE    (1<<6)                             /* SI/SO pin shared */
-#define LT_SPI_READY    (1<<7)                             /* Slave pulls low to pause */
+enum { LT_SPI_CS_HIGH = (1<<4), LT_SPI_NO_CS = (1<<5), LT_SPI_3WIRE = (1<<6), LT_SPI_READY = (1<<7) };
 
 typedef void (*cs_init_t)(void) ;
 typedef void (*cs_handle_t)(int) ;

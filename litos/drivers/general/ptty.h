@@ -1,5 +1,5 @@
-#ifndef _PTTY_H_
-#define _PTTY_H_
+#ifndef PTTY_H
+#define PTTY_H
 
 #include "litos.h"
 #include "device.h"
@@ -11,8 +11,10 @@ extern "C" {
 #endif
 
 
-#define PTTY_BUFFER_SIZE 256
-#define PTTY_IO_TIMEOUT  128
+enum {
+    PTTY_BUFFER_SIZE = 256,
+    PTTY_IO_TIMEOUT = 128
+};
 
 
 struct ptty_device_s{

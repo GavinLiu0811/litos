@@ -3,49 +3,90 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <errno.h>
+#include <reent.h>
+#include <stdint.h>
 
-int _write(int file, const char *ptr, int len) {
+/* Forward declarations for newlib syscall stubs (MISRA 8.4) */
+extern int _write(int file, const char *ptr, int len);
+extern int _read(int file, char *ptr, int len);
+extern int _close(int file);
+extern int _fstat(int file, struct stat *st);
+extern int _isatty(int file);
+extern int _lseek(int file, int ptr, int dir);
+extern int _kill(int pid, int sig);
+extern int _getpid(void);
+extern void *_sbrk(ptrdiff_t incr);
+extern void _exit(int status);
+
+extern int _write(int file, const char *ptr, int len)
+{
+    (void)file;
+    (void)ptr;
     return len;
 }
 
-int _read(int file, char *ptr, int len) {
+extern int _read(int file, char *ptr, int len)
+{
+    (void)file;
+    (void)ptr;
+    (void)len;
     return 0;
 }
 
-int _close(int file) {
+extern int _close(int file)
+{
+    (void)file;
+    (void)file; /* explicitly reference parameter twice to suppress unused warning */
     return -1;
 }
 
-int _fstat(int file, struct stat *st) {
-    st->st_mode = S_IFCHR;  // 返回字符设备类型
+extern int _fstat(int file, struct stat *st)
+{
+    (void)file;
+    st->st_mode = S_IFCHR;  /* return char device type */
     return 0;
 }
 
-int _isatty(int file) {
+extern int _isatty(int file)
+{
+    (void)file;
     return 1;
 }
 
-int _lseek(int file, int ptr, int dir) {
+extern int _lseek(int file, int ptr, int dir)
+{
+    (void)file;
+    (void)ptr;
+    (void)dir;
     return 0;
 }
 
-int _kill(int pid, int sig) {
+extern int _kill(int pid, int sig)
+{
+    (void)pid;
+    (void)sig;
     errno = EINVAL;
     return -1;
 }
 
-int _getpid(void) {
+extern int _getpid(void)
+{
     return 1;
 }
 
-// Dummy _sbrk: 禁用 heap，防止 newlib/malloc 使用
-void* _sbrk(ptrdiff_t incr) {
+/* Dummy _sbrk: disable heap, prevent newlib/malloc usage */
+extern void *_sbrk(ptrdiff_t incr)
+{
+    (void)incr;
     errno = ENOMEM;
-    return (void*)-1;
+    /* cppcheck-suppress misra-c2012-11.6 */
+    return (void *)(intptr_t)(-1);
 }
 
-void _exit(int status) {
-    while (1) {
-        // 或者直接触发系统重启
+extern void _exit(int status)
+{
+    (void)status;
+    for (;;) {
+        /* loop forever or trigger system reset */
     }
 }

@@ -12,6 +12,7 @@ extern "C" {
 queue_t lt_queue_create(const unsigned int queue_length, const unsigned int item_size);
 lt_status lt_queue_send(queue_t que, const void * const buffer,unsigned int timeout,queue_position pos);
 lt_status lt_queue_recv(queue_t que, void*  buffer,unsigned int timeout);
+lt_status lt_queue_delete(queue_t que);
 
 
 /**** mutex ****/

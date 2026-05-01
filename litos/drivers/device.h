@@ -9,8 +9,8 @@
  * 2016-05-22     Gavin Liu    release
  */
 
-#ifndef _DEVICE_H_
-#define _DEVICE_H_
+#ifndef DEVICE_H_
+#define DEVICE_H_
 
 #include "litos_port.h"
 #include "ipc.h"
@@ -19,34 +19,40 @@
 extern "C" {
 #endif
     
-#define LT_DEV_NUM_MAX                  64
+#ifndef LT_DEV_NUM_MAX
+enum { LT_DEV_NUM_MAX = 64 };
+#endif
     
-#define LT_DEVICE_FLAG_CLOSE            (uint16_t)0x0000          /**< device is closed */	
-#define LT_DEVICE_FLAG_RDONLY           (uint16_t)0x0001          /**< read only access */	
-#define LT_DEVICE_FLAG_WRONLY           (uint16_t)0x0002          /**< write only access */	
-#define LT_DEVICE_FLAG_RDWR             (uint16_t)0x0003          /**< read and write */
-#define LT_DEVICE_FLAG_POLL             (uint16_t)0x0004          /**< block */
+enum { 
+    LT_DEVICE_FLAG_CLOSE  = (uint16_t)0x0000,         /**< device is closed */
+    LT_DEVICE_FLAG_RDONLY = (uint16_t)0x0001,         /**< read only access */
+    LT_DEVICE_FLAG_WRONLY = (uint16_t)0x0002,         /**< write only access */
+    LT_DEVICE_FLAG_RDWR   = (uint16_t)0x0003,         /**< read and write */
+    LT_DEVICE_FLAG_POLL   = (uint16_t)0x0004,         /**< block */
+};
 	
-#define LT_DEVICE_FLAG_REMOVABLE        (uint16_t)0x0008          /**< removable device */	
-#define LT_DEVICE_FLAG_STANDALONE       (uint16_t)0x0010          /**< standalone device */	
-#define LT_DEVICE_FLAG_ACTIVATED        (uint16_t)0x0020          /**< device is activated */	
-#define LT_DEVICE_FLAG_SUSPENDED        (uint16_t)0x0040          /**< device is suspended */	
-#define LT_DEVICE_FLAG_STREAM           (uint16_t)0x0080          /**< stream mode */	
-#define LT_DEVICE_FLAG_INT_RX           (uint16_t)0x0100          /**< INT mode on Rx */	
-#define LT_DEVICE_FLAG_DMA_RX           (uint16_t)0x0200          /**< DMA mode on Rx */	
-#define LT_DEVICE_FLAG_INT_TX           (uint16_t)0x0400          /**< INT mode on Tx */	
-#define LT_DEVICE_FLAG_DMA_TX           (uint16_t)0x0800          /**< DMA mode on Tx */
+enum {
+    LT_DEVICE_FLAG_REMOVABLE  = (uint16_t)0x0008,  /**< removable device */
+    LT_DEVICE_FLAG_STANDALONE = (uint16_t)0x0010,  /**< standalone device */
+    LT_DEVICE_FLAG_ACTIVATED  = (uint16_t)0x0020,  /**< device is activated */
+    LT_DEVICE_FLAG_SUSPENDED  = (uint16_t)0x0040,  /**< device is suspended */
+    LT_DEVICE_FLAG_STREAM     = (uint16_t)0x0080,  /**< stream mode */
+    LT_DEVICE_FLAG_INT_RX     = (uint16_t)0x0100,  /**< INT mode on Rx */
+    LT_DEVICE_FLAG_DMA_RX     = (uint16_t)0x0200,  /**< DMA mode on Rx */
+    LT_DEVICE_FLAG_INT_TX     = (uint16_t)0x0400,  /**< INT mode on Tx */
+    LT_DEVICE_FLAG_DMA_TX     = (uint16_t)0x0800,  /**< DMA mode on Tx */
+};
 	
-#define LT_DEVICE_CTRL_CONFIG           (uint16_t)0x0001    		/* configure device */
-#define LT_DEVICE_CTRL_SET_INT          (uint16_t)0x0002    		/* enable receive irq */	
-#define LT_DEVICE_CTRL_CLR_INT          (uint16_t)0x0004    		/* disable receive irq */	
-#define LT_DEVICE_CTRL_GET_INT          (uint16_t)0x0008	
-#define LT_DEVICE_CTRL_BLK_GETGEOME   	(uint16_t)0x0010
-#define LT_DEVICE_CTRL_FIFOFLUSH        (uint16_t)0x0020
+enum {
+    LT_DEVICE_CTRL_CONFIG      = (uint16_t)0x0001,   /* configure device */
+    LT_DEVICE_CTRL_SET_INT     = (uint16_t)0x0002,   /* enable receive irq */
+    LT_DEVICE_CTRL_CLR_INT     = (uint16_t)0x0004,   /* disable receive irq */
+    LT_DEVICE_CTRL_GET_INT     = (uint16_t)0x0008,
+    LT_DEVICE_CTRL_BLK_GETGEOME = (uint16_t)0x0010,
+    LT_DEVICE_CTRL_FIFOFLUSH   = (uint16_t)0x0020,
+};
 
-#define O_RDONLY    LT_DEVICE_FLAG_RDONLY  
-#define O_WRONLY    LT_DEVICE_FLAG_WRONLY  
-#define O_RDWR      LT_DEVICE_FLAG_RDWR	
+enum { O_RDONLY = LT_DEVICE_FLAG_RDONLY, O_WRONLY = LT_DEVICE_FLAG_WRONLY, O_RDWR = LT_DEVICE_FLAG_RDWR };	
 	
 enum lt_device_class_type
 {
@@ -84,6 +90,7 @@ struct lt_dev_s
 /**
  * block device geometry structure
  */
+// cppcheck-suppress misra-c2012-2.4
 struct lt_dev_block_geometry_s
 {
     uint32_t sector_count;                           /**< count of sectors */
@@ -94,6 +101,7 @@ struct lt_dev_block_geometry_s
 /**
  * sector arrange struct on block device
  */
+// cppcheck-suppress misra-c2012-2.4
 struct lt_dev_block_sectors_s
 {
     uint32_t sector_begin;                           /**< begin sector */
@@ -103,6 +111,7 @@ struct lt_dev_block_sectors_s
 /**
  * device information structure
  */
+// cppcheck-suppress misra-c2012-2.4
 struct lt_dev_info_s
 {
     char name[LT_MAX_OBJ_NAME_LEN];                  /**< device name */

@@ -1,5 +1,5 @@
-#ifndef _DEVFS_H_
-#define _DEVFS_H_
+#ifndef DEVFS_H_
+#define DEVFS_H_
 
 #ifdef __cplusplus
 extern "C" {

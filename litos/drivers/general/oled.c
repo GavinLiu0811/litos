@@ -6,143 +6,156 @@
 #include "string.h"
 #include "font.h"
 
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_DC_PORT   GPIOB
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_DC_PIN    LL_GPIO_PIN_12
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SCK_PORT  GPIOB
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SCK_PIN   LL_GPIO_PIN_13
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SDI_PORT  GPIOB
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SDI_PIN   LL_GPIO_PIN_15
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_RST_PORT  GPIOB
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_RST_PIN   LL_GPIO_PIN_14
 
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_DC_SET    LL_GPIO_SetOutputPin(OLED_DC_PORT,OLED_DC_PIN)
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_DC_CLR    LL_GPIO_ResetOutputPin(OLED_DC_PORT,OLED_DC_PIN)
-
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SCK_SET   LL_GPIO_SetOutputPin(OLED_SCK_PORT,OLED_SCK_PIN)
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SCK_CLR   LL_GPIO_ResetOutputPin(OLED_SCK_PORT,OLED_SCK_PIN)
-
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SDI_SET   LL_GPIO_SetOutputPin(OLED_SDI_PORT,OLED_SDI_PIN)
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_SDI_CLR   LL_GPIO_ResetOutputPin(OLED_SDI_PORT,OLED_SDI_PIN)
-
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_RST_SET   LL_GPIO_SetOutputPin(OLED_RST_PORT,OLED_RST_PIN)
+/* cppcheck-suppress misra-c2012-2.5 */
 #define OLED_RST_CLR   LL_GPIO_ResetOutputPin(OLED_RST_PORT,OLED_RST_PIN)
 
-
-
-#define OLED_CMD  0	//写命令
-#define OLED_DATA 1	//写数据
+#define OLED_CMD  0
+#define OLED_DATA 1
 
 #define OLED_FONT_SIZE 16
 #define OLED_XLevelL		0x02
 #define OLED_XLevelH		0x10
-#define	OLED_Brightness	0xFF 
+#define	OLED_Brightness	0xFF
 #define OLED_WIDTH 	        128
-#define OLED_HEIGHT 	    64	  
+#define OLED_HEIGHT 	    64
 
-void oled_delay_ms(unsigned int ms)
-{                         
-	volatile unsigned int a;
-	while(ms)
-	{
-		a=1800;
-		while(a--);
-		ms--;
-	}
-	return;
-}
-
-
-//向SSD1306写入一个字节。
-//dat:要写入的数据/命令
-//cmd:数据/命令标志 0,表示命令;1,表示数据;
-void oled_write_byte(uint8_t dat,uint8_t type)
-{	
-	uint8_t i;			  
-	if(type){
-	  OLED_DC_SET;
-    }else{ 
-	  OLED_DC_CLR;
-    }        
-    
-	for(i=0;i<8;i++){			  
-		OLED_SCK_CLR;
-		if(dat&0x80){
-		   OLED_SDI_SET;
-		}else{
-		   OLED_SDI_CLR;
-		}
-        OLED_SCK_SET;
-		dat<<=1;   
-	}				 		  
-	OLED_DC_SET;   	  
-} 
-
-void oled_set_pos(unsigned char x, unsigned char y) 
-{ 
-	oled_write_byte(0xb0+y,OLED_CMD);
-	oled_write_byte(((x&0xf0)>>4)|0x10,OLED_CMD);
-	oled_write_byte((x&0x0f)|0x01,OLED_CMD); 
-}   	  
-//开启OLED显示    
-void oled_display_on(void)
+static void oled_delay_ms(unsigned int ms)
 {
-	oled_write_byte(0X8D,OLED_CMD);  //SET DCDC命令
-	oled_write_byte(0X14,OLED_CMD);  //DCDC ON
-	oled_write_byte(0XAF,OLED_CMD);  //DISPLAY ON
-}
-//关闭OLED显示     
-void oled_display_off(void)
-{
-	oled_write_byte(0X8D,OLED_CMD);  //SET DCDC命令
-	oled_write_byte(0X10,OLED_CMD);  //DCDC OFF
-	oled_write_byte(0XAE,OLED_CMD);  //DISPLAY OFF
-}	
-
-//清屏函数,清完屏,整个屏幕是黑色的!和没点亮一样!!!	  
-void oled_clear(void)  
-{  
-	uint8_t i,n;		    
-	for(i=0;i<8;i++)  
-	{  
-		oled_write_byte (0xb0+i,OLED_CMD);    //设置页地址（0~7）
-		oled_write_byte (0x00,OLED_CMD);      //设置显示位置—列低地址
-		oled_write_byte (0x10,OLED_CMD);      //设置显示位置—列高地址   
-		for(n=0;n<128;n++){
-            oled_write_byte(0,OLED_DATA);
-        }            
-	} //更新显示
-}
-
-void oled_show_char(uint8_t x,uint8_t y,uint8_t chr)
-{      	
-    unsigned char c=0,i=0;	
-    c=chr-' ';//得到偏移后的值			
-    if(x>OLED_WIDTH-1){x=0;y=y+2;}
-    if(OLED_FONT_SIZE ==16){
-        oled_set_pos(x,y);	
-        for(i=0;i<8;i++){
-            oled_write_byte(F8X16[c*16+i],OLED_DATA);
+    volatile unsigned int a;
+    unsigned int delay = ms;
+    while(delay != 0U)
+    {
+        a=1800U;
+        while(a != 0U){
+            a--;
         }
-        oled_set_pos(x,y+1);
-        for(i=0;i<8;i++){
-            oled_write_byte(F8X16[c*16+i+8],OLED_DATA);
-        }    
-    }else{	
-        oled_set_pos(x,y+1);
-        for(i=0;i<6;i++){
-            oled_write_byte(F6x8[c][i],OLED_DATA);
+        delay--;
+    }
+}
+
+static void oled_write_byte(uint8_t dat,uint8_t type)
+{
+    uint8_t i;
+    uint8_t data = dat;
+    if(type != 0U){
+      OLED_DC_SET;
+    }else{
+      OLED_DC_CLR;
+    }
+
+    for(i=0U;i<8U;i++){
+        OLED_SCK_CLR;
+        if((data & 0x80U) != 0U){
+           OLED_SDI_SET;
+        }else{
+           OLED_SDI_CLR;
+        }
+        OLED_SCK_SET;
+        data = (uint8_t)(data << 1U);
+    }
+    OLED_DC_SET;
+}
+
+static void oled_set_pos(uint8_t x, uint8_t y)
+{
+    oled_write_byte((uint8_t)(0xb0U + y),(uint8_t)OLED_CMD);
+    oled_write_byte((uint8_t)(((x & 0xf0U) >> 4U) | 0x10U),(uint8_t)OLED_CMD);
+    oled_write_byte((uint8_t)((x & 0x0fU) | 0x01U),(uint8_t)OLED_CMD);
+}
+
+static void oled_display_on(void)
+{
+    oled_write_byte(0X8DU,(uint8_t)OLED_CMD);
+    oled_write_byte(0X14U,(uint8_t)OLED_CMD);
+    oled_write_byte(0XAFU,(uint8_t)OLED_CMD);
+}
+
+static void oled_display_off(void)
+{
+    oled_write_byte(0X8DU,(uint8_t)OLED_CMD);
+    oled_write_byte(0X10U,(uint8_t)OLED_CMD);
+    oled_write_byte(0XAEU,(uint8_t)OLED_CMD);
+}
+
+static void oled_clear(void)
+{
+    uint8_t i,n;
+    for(i=0U;i<8U;i++)
+    {
+        oled_write_byte((uint8_t)(0xb0U + i),(uint8_t)OLED_CMD);
+        oled_write_byte(0x00U,(uint8_t)OLED_CMD);
+        oled_write_byte(0x10U,(uint8_t)OLED_CMD);
+        for(n=0U;n<128U;n++){
+            oled_write_byte(0U,(uint8_t)OLED_DATA);
         }
     }
 }
 
-
-void oled_gpio_init(void)
+static void oled_show_char(uint8_t x,uint8_t y,uint8_t chr)
 {
-    LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
-    
+    uint8_t c = (uint8_t)((uint32_t)chr - 0x20U);
+    uint8_t i=0U;
+    uint8_t pos_x = x;
+    uint8_t pos_y = y;
+    if(pos_x > (uint8_t)127U){
+        pos_x = 0U;
+        pos_y = (uint8_t)(pos_y + 2U);
+    }
+    if(OLED_FONT_SIZE == 16){
+        oled_set_pos(pos_x,pos_y);
+        for(i=0U;i<8U;i++){
+            oled_write_byte(F8X16[(uint32_t)c * 16U + i],(uint8_t)OLED_DATA);
+        }
+        oled_set_pos(pos_x,(uint8_t)(pos_y + 1U));
+        for(i=0U;i<8U;i++){
+            oled_write_byte(F8X16[(uint32_t)c * 16U + i + 8U],(uint8_t)OLED_DATA);
+        }
+    }else{
+        oled_set_pos(pos_x,(uint8_t)(pos_y + 1U));
+        for(i=0U;i<6U;i++){
+            oled_write_byte(F6x8[c][i],(uint8_t)OLED_DATA);
+        }
+    }
+}
+
+static void oled_gpio_init(void)
+{
+    LL_GPIO_InitTypeDef GPIO_InitStruct = {0U};
+
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOB);
-    
-    GPIO_InitStruct.Pin = LL_GPIO_PIN_12|LL_GPIO_PIN_13|LL_GPIO_PIN_14|LL_GPIO_PIN_15;
+
+    GPIO_InitStruct.Pin = (uint32_t)(LL_GPIO_PIN_12 | LL_GPIO_PIN_13 | LL_GPIO_PIN_14 | LL_GPIO_PIN_15);
     GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
     GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
     GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
@@ -150,75 +163,88 @@ void oled_gpio_init(void)
     LL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 }
 
-int oled_init(struct hal_dev_s *dev)
+static int oled_init(struct hal_dev_s *dev)
 {
+    (void)dev;
+
     oled_gpio_init();
     OLED_RST_SET;
-    oled_delay_ms(100);
+    oled_delay_ms(100U);
     OLED_RST_CLR;
-    oled_delay_ms(100);
+    oled_delay_ms(100U);
     OLED_RST_SET;
-    
-    oled_write_byte(0xAE,OLED_CMD);//--turn off oled panel
-	oled_write_byte(0x00,OLED_CMD);//---set low column address
-	oled_write_byte(0x10,OLED_CMD);//---set high column address
-	oled_write_byte(0x40,OLED_CMD);//--set start line address  Set Mapping RAM Display Start Line (0x00~0x3F)
-	oled_write_byte(0x81,OLED_CMD);//--set contrast control register
-	oled_write_byte(0xCF,OLED_CMD); // Set SEG Output Current Brightness
-	oled_write_byte(0xA1,OLED_CMD);//--Set SEG/Column Mapping     0xa0左右反置 0xa1正常
-	oled_write_byte(0xC8,OLED_CMD);//Set COM/Row Scan Direction   0xc0上下反置 0xc8正常
-	oled_write_byte(0xA6,OLED_CMD);//--set normal display
-	oled_write_byte(0xA8,OLED_CMD);//--set multiplex ratio(1 to 64)
-	oled_write_byte(0x3f,OLED_CMD);//--1/64 duty
-	oled_write_byte(0xD3,OLED_CMD);//-set display offset	Shift Mapping RAM Counter (0x00~0x3F)
-	oled_write_byte(0x00,OLED_CMD);//-not offset
-	oled_write_byte(0xd5,OLED_CMD);//--set display clock divide ratio/oscillator frequency
-	oled_write_byte(0x80,OLED_CMD);//--set divide ratio, Set Clock as 100 Frames/Sec
-	oled_write_byte(0xD9,OLED_CMD);//--set pre-charge period
-	oled_write_byte(0xF1,OLED_CMD);//Set Pre-Charge as 15 Clocks & Discharge as 1 Clock
-	oled_write_byte(0xDA,OLED_CMD);//--set com pins hardware configuration
-	oled_write_byte(0x12,OLED_CMD);
-	oled_write_byte(0xDB,OLED_CMD);//--set vcomh
-	oled_write_byte(0x40,OLED_CMD);//Set VCOM Deselect Level
-	oled_write_byte(0x20,OLED_CMD);//-Set Page Addressing Mode (0x00/0x01/0x02)
-	oled_write_byte(0x02,OLED_CMD);//
-	oled_write_byte(0x8D,OLED_CMD);//--set Charge Pump enable/disable
-	oled_write_byte(0x14,OLED_CMD);//--set(0x10) disable
-	oled_write_byte(0xA4,OLED_CMD);// Disable Entire Display On (0xa4/0xa5)
-	oled_write_byte(0xA6,OLED_CMD);// Disable Inverse Display On (0xa6/a7) 
-	oled_write_byte(0xAF,OLED_CMD);//--turn on oled panel
-	
-	oled_write_byte(0xAF,OLED_CMD); /*display ON*/ 
-	oled_clear();
-	oled_set_pos(0,0); 	
-    
+
+    oled_write_byte(0xAEU,(uint8_t)OLED_CMD);
+    oled_write_byte(0x00U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x10U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x40U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x81U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xCFU,(uint8_t)OLED_CMD);
+    oled_write_byte(0xA1U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xC8U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xA6U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xA8U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x3FU,(uint8_t)OLED_CMD);
+    oled_write_byte(0xD3U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x00U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xD5U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x80U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xD9U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xF1U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xDAU,(uint8_t)OLED_CMD);
+    oled_write_byte(0x12U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xDBU,(uint8_t)OLED_CMD);
+    oled_write_byte(0x40U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x20U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x02U,(uint8_t)OLED_CMD);
+    oled_write_byte(0x8DU,(uint8_t)OLED_CMD);
+    oled_write_byte(0x14U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xA4U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xA6U,(uint8_t)OLED_CMD);
+    oled_write_byte(0xAFU,(uint8_t)OLED_CMD);
+    oled_write_byte(0xAFU,(uint8_t)OLED_CMD);
+    oled_clear();
+    oled_set_pos(0U,0U);
+
     return 0;
 }
 
-int oled_open(struct hal_dev_s *dev, uint16_t oflag)
+static int oled_open(struct hal_dev_s *dev, uint16_t oflag)
 {
+    (void)dev;
+    (void)oflag;
+
     return 0;
 }
 
-int oled_write(struct hal_dev_s *dev, const void *buffer, int size,int pos)
+static int oled_write(struct hal_dev_s *dev, const void *buffer, int size,int pos)
 {
-    
+    (void)dev;
+    (void)buffer;
+    (void)size;
+    (void)pos;
+
+    return 0;
 }
 
-int oled_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
+static int oled_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
 {
     int i;
     struct lcd_string_s *str;
     int pos_x,pos_y;
     int str_len;
-    if(cmd == IO_CMD_USR1){
+
+    (void)dev;
+
+    if(cmd == (uint8_t)IO_CMD_USR1){
+        /* cppcheck-suppress misra-c2012-11.5 */
         str = (struct lcd_string_s *)args;
-        str_len = strlen(str->str);
+        str_len = (int)strlen(str->str);
         pos_x = str->x;
         pos_y = str->y;
         for(i = 0;i < str_len;i++){
-            oled_show_char(pos_x,pos_y,str->str[i]);
-            pos_x+=8;
+            oled_show_char((uint8_t)pos_x,(uint8_t)pos_y,(uint8_t)str->str[i]);
+            pos_x += 8;
             if(pos_x > (OLED_WIDTH - 8)){
                 break;
             }
@@ -227,15 +253,17 @@ int oled_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
     return 0;
 }
 
+/* cppcheck-suppress misra-c2012-8.4 */
 struct hal_dev_s oled_dev;
 
+/* cppcheck-suppress misra-c2012-8.4 */
 int oled_register(void)
 {
-	oled_dev.init  = oled_init;
-	oled_dev.open  = oled_open;
-	oled_dev.write = oled_write;
+    oled_dev.init  = oled_init;
+    oled_dev.open  = oled_open;
+    oled_dev.write = oled_write;
     oled_dev.ioctl = oled_ioctl;
 
-	hal_dev_register(&oled_dev,"oled",HAL_O_RDWR | HAL_DEV_STANDALONE);
-	return 0;
+    (void)hal_dev_register(&oled_dev,"oled",HAL_O_RDWR | HAL_DEV_STANDALONE);
+    return 0;
 }

@@ -113,7 +113,10 @@
     * @retval the operation status, RT_EOK on OK, -RT_ERROR on error
     */
   int32_t orb_get_topic_info(int index,struct orb_topic_s *info,int size);
-  
+  struct orb_topic_s *orb_topic_find(char *name);
+  int orb_subscriber_init(struct orb_subscriber_s *subscriber, void *data_addr, uint32_t size);
+  int orb_topic_add_subcriber(struct orb_topic_s *topic, struct orb_subscriber_s *subscriber);
+
   #ifdef __cplusplus
   }
   #endif

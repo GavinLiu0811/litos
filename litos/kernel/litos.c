@@ -4,7 +4,7 @@
 extern "C" {
 #endif
 
-unsigned int  lt_get_tick_count(void)
+extern unsigned int lt_get_tick_count(void)
 {
     return (unsigned int)xTaskGetTickCount();
 }
