@@ -21,7 +21,9 @@
 extern struct orb_topic_s orb_nodes;
 extern mutex_t orb_nodes_lock;
 
+/** @brief Head of the ORB topic linked list */
 struct orb_topic_s orb_nodes;
+/** @brief Mutex protecting the ORB topic list */
 mutex_t orb_nodes_lock;
 
 /**
@@ -111,6 +113,12 @@ extern orb_topic_t orb_advertise(char *name, int32_t size)
     return (orb_topic_t)new_topic;
 }
 
+/**
+  * @name   orb_topic_find
+  * @brief  find a topic by name
+  * @param  *name: name of the topic to find
+  * @retval pointer to the found topic, NULL if not found
+  */
 extern struct orb_topic_s *orb_topic_find(char *name)
 {
     struct orb_topic_s *topic_ptr = NULL;
@@ -135,6 +143,14 @@ extern struct orb_topic_s *orb_topic_find(char *name)
     return matched;
 }
 
+/**
+  * @name   orb_subscriber_init
+  * @brief  initialize a subscriber structure
+  * @param  *subscriber: pointer to the subscriber structure to initialize
+  * @param  *data_addr : address of the data buffer
+  * @param  size       : size of the data buffer
+  * @retval 1 on success, -1 on failure
+  */
 extern int orb_subscriber_init(struct orb_subscriber_s *subscriber, void *data_addr, uint32_t size)
 {
     int ret;
@@ -154,6 +170,13 @@ extern int orb_subscriber_init(struct orb_subscriber_s *subscriber, void *data_a
     return ret;
 }
 
+/**
+  * @name   orb_topic_add_subcriber
+  * @brief  add a subscriber to a topic's subscriber list
+  * @param  *topic     : pointer to the topic
+  * @param  *subscriber: pointer to the subscriber to add
+  * @retval 1 on success, -1 on failure
+  */
 extern int orb_topic_add_subcriber(struct orb_topic_s *topic, struct orb_subscriber_s *subscriber)
 {
     int ret = -1;
@@ -304,6 +327,14 @@ extern int32_t orb_copy(orb_id_t id, void *buffer, int size, int timeout)
 }
 
 
+/**
+  * @name   orb_get_topic_info
+  * @brief  get topic information by index
+  * @param  index: index of the topic in the topic list
+  * @param  *info: pointer to the output topic info structure
+  * @param  size : size of the info buffer in bytes
+  * @retval size of data copied on success, negative error code on failure
+  */
 extern int32_t orb_get_topic_info(int index, struct orb_topic_s *info, int size)
 {
     struct orb_topic_s *ptr = &orb_nodes;

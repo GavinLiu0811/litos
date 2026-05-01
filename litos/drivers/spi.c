@@ -1,8 +1,32 @@
+/**
+ * @file          spi.c
+ * @author        Gavin Liu
+ * @version       v0.1
+ * @brief         SPI bus driver implementation for litos RTOS.
+ *                Manages SPI adapter registration, device registration,
+ *                and transfer operations. Supports multiple SPI buses,
+ *                chip select management, and convenience functions for
+ *                common SPI transaction patterns (write-then-read,
+ *                write-only, read-only).
+ *
+ * Change Logs:
+ * Date           Author       Notes
+ * 2016-05-22     Gavin Liu    release
+ */
+
 #include "spi.h"
 
+/** @brief Static list of registered SPI adapters, indexed by port number */
 static struct lt_spi_adapter_s *spi_adapter_list[SPI_ADAPTER_NUM_MAX];
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Initialize the SPI subsystem
+ *
+ * Clears the SPI adapter table to all NULL pointers.
+ *
+ * @return 0 on success
+ */
 int spi_init(void)
 {
     int i;
@@ -18,6 +42,17 @@ int spi_init(void)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register an SPI adapter on a specific port
+ *
+ * Creates a mutex for the adapter, calls the init callback,
+ * and stores it in the adapter list.
+ *
+ * @param adpt Pointer to the SPI adapter structure
+ * @param port Port number (0 to SPI_ADAPTER_NUM_MAX-1)
+ *
+ * @return 0 on success, -1 if port already occupied
+ */
 int spi_adapter_register(struct lt_spi_adapter_s *adpt, int port)
 {
     int ret;
@@ -36,6 +71,18 @@ int spi_adapter_register(struct lt_spi_adapter_s *adpt, int port)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register an SPI device
+ *
+ * Sets the device class to SPIDevice and registers with the device
+ * management subsystem.
+ *
+ * @param spi_dev Pointer to the SPI device structure
+ * @param name    Device name string
+ * @param flags   Device flags
+ *
+ * @return Result of lt_dev_register (0 on success, -1 on failure)
+ */
 int spi_device_register(struct lt_spi_dev_s *spi_dev, char *name, uint16_t flags)
 {
     int ret = 0;
@@ -50,6 +97,16 @@ int spi_device_register(struct lt_spi_dev_s *spi_dev, char *name, uint16_t flags
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Attach chip select control functions to an SPI adapter
+ *
+ * Sets the CS init/take/release callbacks and calls init if provided.
+ *
+ * @param adpt    Pointer to the SPI adapter
+ * @param init    Chip select GPIO init function
+ * @param take    Chip select assert function
+ * @param release Chip select deassert function
+ */
 void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_handle_t take, cs_handle_t release)
 {
     adpt->cs_init = init;
@@ -62,6 +119,17 @@ void spi_adapter_attach_cs(struct lt_spi_adapter_s *adpt, cs_init_t init, cs_han
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Perform an SPI data transfer
+ *
+ * Takes the adapter lock, configures the adapter if the owner changed,
+ * manages chip select (assert/deassert), and executes the transfer.
+ *
+ * @param dev Pointer to the SPI device
+ * @param msg Pointer to the SPI message structure
+ *
+ * @return Number of bytes transferred on success, -1 on failure
+ */
 int spi_transfer(struct lt_dev_s *dev, struct lt_spi_msg_s *msg)
 {
     int transferd = 0;
@@ -116,6 +184,16 @@ int spi_transfer(struct lt_dev_s *dev, struct lt_spi_msg_s *msg)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Configure an SPI device
+ *
+ * Applies the SPI device's configuration to its adapter.
+ *
+ * @param dev Pointer to the SPI device
+ * @param cfg Pointer to the SPI configuration (unused, config from device is used)
+ *
+ * @return LT_OK on success, LT_ERR on failure
+ */
 lt_status spi_configure(struct lt_dev_s *dev, struct lt_spi_cfg_s *cfg)
 {
     lt_status ret = LT_ERR;
@@ -148,6 +226,20 @@ lt_status spi_configure(struct lt_dev_s *dev, struct lt_spi_cfg_s *cfg)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Write then read in one SPI transaction (CS held between)
+ *
+ * Sends txbuf (n_tx bytes), then receives into rxbuf (n_rx bytes).
+ * Chip select is taken before the write and released after the read.
+ *
+ * @param dev   Pointer to the SPI device
+ * @param txbuf Transmit buffer
+ * @param n_tx  Number of bytes to transmit
+ * @param rxbuf Receive buffer
+ * @param n_rx  Number of bytes to receive
+ *
+ * @return Result of the second (read) transfer
+ */
 int spi_write_then_read(struct lt_dev_s *dev,
                         void *txbuf, unsigned n_tx,
                         void *rxbuf, unsigned n_rx)
@@ -179,6 +271,19 @@ int spi_write_then_read(struct lt_dev_s *dev,
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Write two blocks in one SPI transaction (CS held between)
+ *
+ * Sends txbuf1 then txbuf2 in a single CS-asserted transaction.
+ *
+ * @param dev    Pointer to the SPI device
+ * @param txbuf1 First transmit buffer
+ * @param n_tx1  Number of bytes in first block
+ * @param txbuf2 Second transmit buffer
+ * @param n_tx2  Number of bytes in second block
+ *
+ * @return Result of the second transfer
+ */
 int spi_write_then_write(struct lt_dev_s *dev,
                          void *txbuf1, unsigned n_tx1,
                          void *txbuf2, unsigned n_tx2)
@@ -209,6 +314,17 @@ int spi_write_then_write(struct lt_dev_s *dev,
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief SPI write convenience function
+ *
+ * Sends data with chip select automatically managed.
+ *
+ * @param dev  Pointer to the SPI device
+ * @param buf  Transmit buffer
+ * @param n_tx Number of bytes to transmit
+ *
+ * @return Number of bytes transferred on success
+ */
 int spi_write(struct lt_dev_s *dev, void *buf, unsigned n_tx)
 {
     struct lt_spi_msg_s msg;
@@ -224,6 +340,17 @@ int spi_write(struct lt_dev_s *dev, void *buf, unsigned n_tx)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief SPI read convenience function
+ *
+ * Receives data with chip select automatically managed.
+ *
+ * @param dev  Pointer to the SPI device
+ * @param buf  Receive buffer
+ * @param n_rx Number of bytes to receive
+ *
+ * @return Number of bytes transferred on success
+ */
 int spi_read(struct lt_dev_s *dev, void *buf, unsigned n_rx)
 {
     struct lt_spi_msg_s msg;

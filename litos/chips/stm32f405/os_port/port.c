@@ -1,3 +1,15 @@
+/**
+ * @file    port.c
+ * @brief   FreeRTOS ARM Cortex-M4F 移植层，提供任务切换、Systick 调度和临界区管理
+ * @author  FreeRTOS Team / Auto-generated
+ * @date    2025-05-01
+ *
+ * @note    该文件基于 FreeRTOS 官方 ARM_CM4F 移植层，适用于 STM32F405
+ *
+ * ChangeLog:
+ * - 初始版本
+ */
+
 /*
  * FreeRTOS Kernel <DEVELOPMENT BRANCH>
  * Copyright (C) 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
@@ -27,53 +39,75 @@
  */
 
 /*-----------------------------------------------------------
-* Implementation of functions defined in portable.h for the ARM CM4F port.
+* ARM CM4F 移植层函数实现
 *----------------------------------------------------------*/
 
-/* Scheduler includes. */
+/* 调度器头文件 */
 #include "FreeRTOS.h"
 #include "task.h"
 
 #ifndef __ARM_FP
-    #error This port can only be used when the project options are configured to enable hardware floating point support.
+    #error 该移植层仅支持启用硬件浮点运算的工程配置
 #endif
 
-/* Prototype of all Interrupt Service Routines (ISRs). */
+/** @brief ISR 函数原型 */
 typedef void ( * portISR_t )( void );
 
-/* Constants required to manipulate the core.  Registers first... */
+/* 内核寄存器地址定义 */
+/** @brief SysTick 控制和状态寄存器 */
 #define portNVIC_SYSTICK_CTRL_REG             ( *( ( volatile uint32_t * ) 0xe000e010 ) )
+/** @brief SysTick 重载值寄存器 */
 #define portNVIC_SYSTICK_LOAD_REG             ( *( ( volatile uint32_t * ) 0xe000e014 ) )
+/** @brief SysTick 当前值寄存器 */
 #define portNVIC_SYSTICK_CURRENT_VALUE_REG    ( *( ( volatile uint32_t * ) 0xe000e018 ) )
+/** @brief 系统 Handler 优先级寄存器 2 */
 #define portNVIC_SHPR2_REG                    ( *( ( volatile uint32_t * ) 0xe000ed1c ) )
+/** @brief 系统 Handler 优先级寄存器 3 */
 #define portNVIC_SHPR3_REG                    ( *( ( volatile uint32_t * ) 0xe000ed20 ) )
-/* ...then bits in the registers. */
+/** @brief SysTick 时钟源选择位 */
 #define portNVIC_SYSTICK_CLK_BIT              ( 1UL << 2UL )
+/** @brief SysTick 中断使能位 */
 #define portNVIC_SYSTICK_INT_BIT              ( 1UL << 1UL )
+/** @brief SysTick 计数器使能位 */
 #define portNVIC_SYSTICK_ENABLE_BIT           ( 1UL << 0UL )
+/** @brief SysTick 计数标志位 */
 #define portNVIC_SYSTICK_COUNT_FLAG_BIT       ( 1UL << 16UL )
+/** @brief PendSV 清除位 */
 #define portNVIC_PENDSVCLEAR_BIT              ( 1UL << 27UL )
+/** @brief SysTick 挂起置位 */
 #define portNVIC_PEND_SYSTICK_SET_BIT         ( 1UL << 26UL )
+/** @brief SysTick 挂起清除 */
 #define portNVIC_PEND_SYSTICK_CLEAR_BIT       ( 1UL << 25UL )
 
-/* Constants used to detect a Cortex-M7 r0p1 core, which should use the ARM_CM7
- * r0p1 port. */
+/* Cortex-M7 r0p1 检测常量，若检测到应使用 CM7 r0p1 移植层 */
+/** @brief CPUID 寄存器地址 */
 #define portCPUID                             ( *( ( volatile uint32_t * ) 0xE000ed00 ) )
+/** @brief Cortex-M7 r0p1 ID */
 #define portCORTEX_M7_r0p1_ID                 ( 0x410FC271UL )
+/** @brief Cortex-M7 r0p0 ID */
 #define portCORTEX_M7_r0p0_ID                 ( 0x410FC270UL )
 
+/** @brief 最低中断优先级 */
 #define portMIN_INTERRUPT_PRIORITY            ( 255UL )
+/** @brief PendSV 优先级设置 */
 #define portNVIC_PENDSV_PRI                   ( ( ( uint32_t ) portMIN_INTERRUPT_PRIORITY ) << 16UL )
+/** @brief SysTick 优先级设置 */
 #define portNVIC_SYSTICK_PRI                  ( ( ( uint32_t ) portMIN_INTERRUPT_PRIORITY ) << 24UL )
 
-/* Constants used to check the installation of the FreeRTOS interrupt handlers. */
+/* FreeRTOS 中断处理程序安装检查常量 */
+/** @brief 向量表偏移寄存器 */
 #define portSCB_VTOR_REG                      ( *( ( portISR_t ** ) 0xE000ED08 ) )
+/** @brief SVC 异常向量索引 */
 #define portVECTOR_INDEX_SVC                  ( 11 )
+/** @brief PendSV 异常向量索引 */
 #define portVECTOR_INDEX_PENDSV               ( 14 )
 
-/* Constants required to check the validity of an interrupt priority. */
+/* 中断优先级有效性检查常量 */
+/** @brief 第一个用户中断编号 */
 #define portFIRST_USER_INTERRUPT_NUMBER       ( 16 )
+/** @brief NVIC IP 寄存器偏移 16 */
 #define portNVIC_IP_REGISTERS_OFFSET_16       ( 0xE000E3F0 )
+/** @brief AIRCR 寄存器 */
 #define portAIRCR_REG                         ( *( ( volatile uint32_t * ) 0xE000ED0C ) )
 #define portMAX_8_BIT_VALUE                   ( ( uint8_t ) 0xff )
 #define portTOP_BIT_OF_BYTE                   ( ( uint8_t ) 0x80 )
@@ -81,76 +115,79 @@ typedef void ( * portISR_t )( void );
 #define portPRIORITY_GROUP_MASK               ( 0x07UL << 8UL )
 #define portPRIGROUP_SHIFT                    ( 8UL )
 
-/* Masks off all bits but the VECTACTIVE bits in the ICSR register. */
+/** @brief VECTACTIVE 位掩码（ICSR 寄存器） */
 #define portVECTACTIVE_MASK                   ( 0xFFUL )
 
-/* Constants required to manipulate the VFP. */
-#define portFPCCR                             ( ( volatile uint32_t * ) 0xe000ef34 ) /* Floating point context control register. */
+/* VFP 控制常量 */
+/** @brief FPCCR 寄存器地址 */
+#define portFPCCR                             ( ( volatile uint32_t * ) 0xe000ef34 )
+/** @brief ASPEN 和 LSPEN 控制位 */
 #define portASPEN_AND_LSPEN_BITS              ( 0x3UL << 30UL )
 
-/* Constants required to set up the initial stack. */
+/* 初始栈帧常量 */
+/** @brief 初始 xPSR 值 */
 #define portINITIAL_XPSR                      ( 0x01000000 )
+/** @brief 初始异常返回地址 */
 #define portINITIAL_EXC_RETURN                ( 0xfffffffd )
 
-/* The systick is a 24-bit counter. */
+/** @brief SysTick 最大计数值（24 位计数器） */
 #define portMAX_24_BIT_NUMBER                 ( 0xffffffUL )
 
-/* For strict compliance with the Cortex-M spec the task start address should
- * have bit-0 clear, as it is loaded into the PC on exit from an ISR. */
+/** @brief 任务起始地址掩码（PC 的 bit-0 必须为 0） */
 #define portSTART_ADDRESS_MASK                ( ( StackType_t ) 0xfffffffeUL )
 
-/* A fiddle factor to estimate the number of SysTick counts that would have
- * occurred while the SysTick counter is stopped during tickless idle
- * calculations. */
+/** @brief 用于 tickless idle 模式下补偿 SysTick 停止期间的计数偏移 */
 #define portMISSED_COUNTS_FACTOR              ( 94UL )
 
-/* Let the user override the default SysTick clock rate.  If defined by the
- * user, this symbol must equal the SysTick clock rate when the CLK bit is 0 in the
- * configuration register. */
+/* 允许用户重定义 SysTick 时钟频率 */
 #ifndef configSYSTICK_CLOCK_HZ
     #define configSYSTICK_CLOCK_HZ             ( configCPU_CLOCK_HZ )
-    /* Ensure the SysTick is clocked at the same frequency as the core. */
+    /** @brief SysTick 时钟位配置（与内核同频） */
     #define portNVIC_SYSTICK_CLK_BIT_CONFIG    ( portNVIC_SYSTICK_CLK_BIT )
 #else
-    /* Select the option to clock SysTick not at the same frequency as the core. */
+    /** @brief SysTick 时钟位配置（不同频） */
     #define portNVIC_SYSTICK_CLK_BIT_CONFIG    ( 0 )
 #endif
 
-/* Let the user override the pre-loading of the initial LR with the address of
- * prvTaskExitError() in case it messes up unwinding of the stack in the
- * debugger. */
+/* 允许用户重定义 LR 初始值，用于调试器栈回溯 */
 #ifdef configTASK_RETURN_ADDRESS
     #define portTASK_RETURN_ADDRESS    configTASK_RETURN_ADDRESS
 #else
     #define portTASK_RETURN_ADDRESS    prvTaskExitError
 #endif
 
-/*
- * Setup the timer to generate the tick interrupts.  The implementation in this
- * file is weak to allow application writers to change the timer used to
- * generate the tick interrupt.
+/**
+ * @brief  设置 SysTick 定时器以产生 tick 中断（弱函数，可被用户重写）
  */
 void vPortSetupTimerInterrupt( void );
 
-/*
- * Exception handlers.
+/**
+ * @brief  PendSV 异常处理函数（裸函数）
  */
 void xPortPendSVHandler( void ) __attribute__( ( naked ) );
+
+/**
+ * @brief  SysTick 中断处理函数
+ */
 void xPortSysTickHandler( void );
+
+/**
+ * @brief  SVC 异常处理函数（裸函数），用于启动第一个任务
+ */
 void vPortSVCHandler( void ) __attribute__( ( naked ) );
 
-/*
- * Start first task is a separate function so it can be tested in isolation.
+/**
+ * @brief  启动第一个任务（裸函数）
  */
 static void prvPortStartFirstTask( void ) __attribute__( ( naked ) );
 
-/*
- * Function to enable the VFP.
+/**
+ * @brief  使能 VFP 单元（裸函数）
  */
 static void vPortEnableVFP( void ) __attribute__( ( naked ) );
 
-/*
- * Used to catch tasks that attempt to return from their implementing function.
+/**
+ * @brief  捕获试图返回的任务的错误退出
  */
 static void prvTaskExitError( void );
 

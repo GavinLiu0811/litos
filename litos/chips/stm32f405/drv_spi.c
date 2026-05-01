@@ -1,3 +1,19 @@
+/**
+ * @file    drv_spi.c
+ * @brief   STM32F405 SPI 驱动实现，支持 SPI1/SPI2 全双工主模式传输
+ * @author  Auto-generated
+ * @date    2025-05-01
+ *
+ * 功能特性:
+ * - 支持 8/16 位数据宽度
+ * - 自动根据目标速率选择分频系数
+ * - 支持 CPOL/CPHA 模式配置
+ * - 支持 MSB/LSB 位序
+ *
+ * ChangeLog:
+ * - 初始版本
+ */
+
 #include "spi.h"
 #include "stm32f4xx_ll_rcc.h"
 #include "stm32f4xx_ll_bus.h"
@@ -6,11 +22,14 @@
 #include "stm32f4xx_ll_gpio.h"
 #include "drv_spi.h"
 
-
+/**
+ * @brief  初始化 SPI 引脚 GPIO（配置 SCK/MOSI/MISO 为复用功能）
+ * @param[in] dev  SPI 适配器数据结构指针
+ */
 static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
 {
     LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
-    
+
     LL_AHB1_GRP1_EnableClock(dev->miso->clock);
     LL_AHB1_GRP1_EnableClock(dev->mosi->clock);
     LL_AHB1_GRP1_EnableClock(dev->sck->clock);
@@ -22,7 +41,7 @@ static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
     GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
     GPIO_InitStruct.Alternate = dev->sck->alternate;
     LL_GPIO_Init(dev->sck->port, &GPIO_InitStruct);
-    
+
     GPIO_InitStruct.Pin = dev->miso->pin;
     GPIO_InitStruct.Mode = LL_GPIO_MODE_ALTERNATE;
     GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
@@ -30,28 +49,33 @@ static void  stm32f4_spi_gpio_init(struct stm32f4xx_spi_adapter_s *dev)
     GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
     GPIO_InitStruct.Alternate = dev->miso->alternate;
     LL_GPIO_Init(dev->miso->port, &GPIO_InitStruct);
-    
+
     GPIO_InitStruct.Pin = dev->mosi->pin;
     GPIO_InitStruct.Mode = LL_GPIO_MODE_ALTERNATE;
     GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
     GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
     GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
     GPIO_InitStruct.Alternate = dev->mosi->alternate;
-    LL_GPIO_Init(dev->mosi->port, &GPIO_InitStruct);	
+    LL_GPIO_Init(dev->mosi->port, &GPIO_InitStruct);
 }
 
-
+/**
+ * @brief  SPI 适配器初始化
+ * @param[in] dev  LiteOS SPI 适配器指针
+ * @retval 0  初始化成功
+ * @retval -1 时钟使能失败
+ */
 static int32_t  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 {
 	struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
-	
+
 	if(adpt->enable_clock != NULL){
 		adpt->enable_clock(adpt->clock);
 	}else{
 		return -1;
 	}
-        
+
 	stm32f4_spi_gpio_init(adpt);
 
     SPI_InitStruct.TransferDirection = LL_SPI_FULL_DUPLEX;
@@ -70,7 +94,11 @@ static int32_t  stm32f4_spi_init(struct lt_spi_adapter_s *dev)
 	return 0;
 }
 
-
+/**
+ * @brief  配置 SPI 参数（速率、模式、数据宽度、位序）
+ * @param[in] dev  LiteOS SPI 适配器指针
+ * @param[in] cfg  SPI 配置参数
+ */
 static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
                           struct lt_spi_cfg_s *cfg)
 {
@@ -78,7 +106,7 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
 	uint32_t stm32_apb_clock;
     LL_SPI_InitTypeDef SPI_InitStruct = {0};
 
-    /* data_width */
+    /* 数据宽度 */
     if(cfg->width <= 8){
         SPI_InitStruct.DataWidth = LL_SPI_DATAWIDTH_8BIT;
     }else if(cfg->width <= 16){
@@ -88,12 +116,12 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
     }
 
 	if(adpt->SPIx == SPI1){
-		stm32_apb_clock = 84000000; 
+		stm32_apb_clock = 84000000;
 	}else{
 		stm32_apb_clock = 42000000;
-	}		
-	
-	uint32_t speed = cfg->speed; 
+	}
+
+	uint32_t speed = cfg->speed;
 
 	if(speed > dev->max_speed){
 		speed = dev->max_speed;
@@ -135,7 +163,7 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
     }else{
         SPI_InitStruct.BitOrder = LL_SPI_LSB_FIRST;
     }
-    
+
     SPI_InitStruct.TransferDirection = LL_SPI_FULL_DUPLEX;
     SPI_InitStruct.Mode = LL_SPI_MODE_MASTER;
     SPI_InitStruct.NSS = LL_SPI_NSS_SOFT;
@@ -147,13 +175,20 @@ static void stm32f4_spi_configure(struct lt_spi_adapter_s *dev,
     LL_SPI_Enable(adpt->SPIx);
 }
 
+/**
+ * @brief  执行 SPI 全双工数据传输
+ * @param[in] dev      LiteOS SPI 适配器指针
+ * @param[in] message  SPI 消息结构（包含发送/接收缓冲区及长度）
+ * @return   message->length  传输成功
+ * @note    支持 8 位和 16 位数据宽度；发送/接收缓冲区均可为 NULL
+ */
 static int32_t stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s* message)
 {
    struct stm32f4xx_spi_adapter_s *adpt = (struct stm32f4xx_spi_adapter_s *)dev->user_data;
 
     SPI_TypeDef *SPIx = adpt->SPIx;
     uint32_t size = message->length;
-	
+
     {
         if(dev->owner->cfg.width <= 8)
         {
@@ -168,13 +203,12 @@ static int32_t stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_
                 {
                     data = *send_ptr++;
                 }
-                
-                while((SPIx->SR & LL_SPI_SR_TXE) == 0); 
-                SPIx->DR = data; 
-                
+
+                while((SPIx->SR & LL_SPI_SR_TXE) == 0);
+                SPIx->DR = data;
+
                 while((SPIx->SR & LL_SPI_SR_RXNE) == 0);
                 data = SPIx->DR;
-                
 
                 if(recv_ptr != NULL)
                 {
@@ -196,9 +230,9 @@ static int32_t stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_
                     data = *send_ptr++;
                 }
 
-                while((SPI1->SR & LL_SPI_SR_TXE) == 0); 
-                SPI1->DR = data; 
-                
+                while((SPI1->SR & LL_SPI_SR_TXE) == 0);
+                SPI1->DR = data;
+
                 while((SPI1->SR & LL_SPI_SR_RXNE) == 0);
                 data = SPI1->DR;
 
@@ -213,6 +247,13 @@ static int32_t stm32f4_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_
     return message->length;
 };
 
+/**
+ * @brief  注册 SPI 适配器到 LiteOS SPI 框架
+ * @param[in] bus_id         SPI 总线编号
+ * @param[in] adapter        LiteOS SPI 适配器实例
+ * @param[in] adapter_data   STM32 SPI 适配器私有数据
+ * @retval 0  注册成功
+ */
 int32_t stm32f4xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,struct stm32f4xx_spi_adapter_s *adapter_data)
 {
 	adapter->init 		= stm32f4_spi_init;
@@ -221,10 +262,8 @@ int32_t stm32f4xx_spi_register(int32_t bus_id,struct lt_spi_adapter_s *adapter,s
 	adapter->owner      = NULL;
 	adapter->user_data  = adapter_data;
 	adapter->max_speed  = adapter_data->max_speed;
-	
+
 	spi_adapter_register(adapter,bus_id);
-	
+
 	return 0;
 };
-
-

@@ -1,7 +1,25 @@
+/**
+ * @file mpu6000.c
+ * @brief MPU-6000 SPI 六轴 IMU 传感器驱动
+ * @author litos
+ * @date 2021
+ *
+ * ChangeLog:
+ * - 2021: Initial version
+ *
+ * 本驱动通过 SPI 接口与 InvenSense MPU-6000 IMU 通信，
+ * 配置加速度计和陀螺仪的量程，读取 6 轴数据和温度数据。
+ */
+
 #include "spi.h"
 #include "device_types.h"
 #include "stm32f4xx.h"
 
+/**
+ * @defgroup MPU6000_Registers MPU6000 Register Addresses
+ * @brief MPU-6000 寄存器地址定义
+ * @{
+ */
 /* Register addresses */
 enum {
     MPU_RA_XG_OFFS_TC        = 0x00U,  /*[7] PWR_MODE, [6:1] XG_OFFS_TC, [0] OTP_BNK_VLD*/
@@ -93,12 +111,26 @@ enum {
     MPU_RA_FIFO_R_W          = 0x74U,
     MPU_RA_WHO_AM_I          = 0x75U
 };
+/** @} */
+
+/**
+ * @defgroup MPU6000_WHOAMI MPU6000 WHOAMI Values
+ * @brief 芯片 ID 定义
+ * @{
+ */
+
 
 enum {
     MPU6000_WHO_AM_I_VALUE   = 0x68U,
     MPU6000A_WHO_AM_I_VALUE  = 0x98U
 };
+/** @} */
 
+/**
+ * @defgroup MPU6000_BitMasks MPU6000 Bit Masks
+ * @brief 寄存器位掩码定义
+ * @{
+ */
 /* Bit masks */
 enum {
     BIT_SLEEP                  = 0x40U,
@@ -133,18 +165,83 @@ enum {
     BIT_ACC                    = 2U,
     BIT_TEMP                   = 1U
 };
+/** @} */
+
 
 /* Forward declarations */
+/**
+ * @brief 向 MPU-6000 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] dat 要写入的数据
+ */
 static void mpu6000_write_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t dat);
+/**
+ * @brief 从 MPU-6000 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] dat 读取的数据缓冲区
+ */
 static void mpu6000_read_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t *dat);
+/**
+ * @brief 从 MPU-6000 连续读取多个寄存器
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void mpu6000_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num);
+/**
+ * @brief 微秒级延时（软件延时循环）
+ * @param[in] ms 延时计数
+ */
 static void mpu6000_delay_us(uint32_t ms);
+/**
+ * @brief 初始化 MPU-6000 传感器
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int mpu6000_init(struct lt_dev_s *dev);
+/**
+ * @brief 打开 MPU-6000 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag);
+/**
+ * @brief 关闭 MPU-6000 设备
+ * @param[in] dev LT 设备指针
+ * @return 0 成功
+ */
 static int mpu6000_close(struct lt_dev_s *dev);
+/**
+ * @brief 读取 MPU-6000 传感器数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区（imu_report_s）
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return size
+ */
 static int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size, int pos);
+/**
+ * @brief 注册 MPU-6000 SPI 设备
+ */
+/**
+ * @brief 注册 MPU-6000 SPI 设备
+ *
+ * 初始化 SPI 总线配置（端口 0, CS=1, 速率 10MHz, SPI 模式 3），
+ * 设置加速度计量程 8G、陀螺仪量程 2000dps，
+ * 然后注册到设备管理框架。
+ */
 void mpu6000_register(void);
 
+/**
+ * @brief 向 MPU-6000 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] dat 要写入的数据
+ */
 static void mpu6000_write_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t dat)
 {
     struct lt_spi_msg_s msg;
@@ -163,6 +260,12 @@ static void mpu6000_write_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t dat)
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 从 MPU-6000 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] dat 读取的数据缓冲区
+ */
 static void mpu6000_read_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t *dat)
 {
     struct lt_spi_msg_s msg;
@@ -184,6 +287,13 @@ static void mpu6000_read_reg(struct lt_dev_s *dev, uint8_t reg, uint8_t *dat)
     *dat = recv_buffer[1];
 }
 
+/**
+ * @brief 从 MPU-6000 连续读取多个寄存器
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void mpu6000_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num)
 {
     uint8_t cmd = (uint8_t)(0x80U | reg);
@@ -206,6 +316,10 @@ static void mpu6000_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff,
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 微秒级延时（软件延时循环）
+ * @param[in] ms 延时计数
+ */
 static void mpu6000_delay_us(uint32_t ms)
 {
     volatile int i;
@@ -217,13 +331,26 @@ static void mpu6000_delay_us(uint32_t ms)
     }
 }
 
+/**
+ * @brief MPU-6000 IMU 配置结构体
+ *
+ * 存储加速度计和陀螺仪的量程及比例因子。
+ */
 struct mpu6000_config_s {
-    float acc_range;
-    float gyro_range;
-    float acc_scale;
-    float gyro_scale;
+    float acc_range;   /**< 加速度计量程 (G) */
+    float gyro_range;  /**< 陀螺仪量程 (dps) */
+    float acc_scale;   /**< 加速度计比例因子 */
+    float gyro_scale;  /**< 陀螺仪比例因子 */
 };
 
+/**
+ * @brief 初始化 MPU-6000 传感器
+ *
+ * 执行复位、校验芯片 ID、配置时钟源、I2C 接口禁用、
+ * 采样率、陀螺仪和加速度计量程。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int mpu6000_init(struct lt_dev_s *dev)
 {
     int ret = -1;
@@ -270,6 +397,12 @@ static int mpu6000_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 打开 MPU-6000 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -277,6 +410,13 @@ static int mpu6000_open(struct lt_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 关闭 MPU-6000 设备
+ *
+ * 可在此处进入睡眠模式以节省功耗。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功
+ */
 static int mpu6000_close(struct lt_dev_s *dev)
 {
     /* we can sleep mpu6000 here for saving power */
@@ -284,6 +424,17 @@ static int mpu6000_close(struct lt_dev_s *dev)
     return 0;
 }
 
+/**
+ * @brief 读取 MPU-6000 传感器的加速度、陀螺仪和温度数据
+ *
+ * 通过多字节读取一次性获取 14 字节原始数据，
+ * 转换为物理单位后填入 IMU 报告结构体。
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer IMU 报告缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return size（全部读取）
+ */
 static int mpu6000_read(struct lt_dev_s *dev, void *buffer, int size, int pos)
 {
     int i = 0;

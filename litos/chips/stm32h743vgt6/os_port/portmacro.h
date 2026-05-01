@@ -1,3 +1,14 @@
+/**
+ * @file    portmacro.h
+ * @brief   FreeRTOS Cortex-M7 (STM32H743VGT6) 端口宏定义
+ * @author  FreeRTOS Team / LitOS Team
+ * @date    2021
+ *
+ * @details FreeRTOS ARMv7-M (Cortex-M7) 架构相关配置。
+ *          定义了数据类型、调度器原语、临界区管理、任务选择优化、
+ *          中断优先级验证等宏和函数。
+ */
+
 /*
  * FreeRTOS Kernel <DEVELOPMENT BRANCH>
  * Copyright (C) 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
@@ -185,6 +196,12 @@ extern void vPortExitCritical( void );
     #define portFORCE_INLINE    inline __attribute__( ( always_inline ) )
 #endif
 
+/**
+ * @brief 判断当前是否在中断上下文中
+ * @return pdTRUE 如果在中断中，否则 pdFALSE
+ *
+ * @details 读取 IPSR 寄存器（当前异常号），非零表示在中断/异常中。
+ */
 portFORCE_INLINE static BaseType_t xPortIsInsideInterrupt( void )
 {
     uint32_t ulCurrentInterrupt;
@@ -207,6 +224,13 @@ portFORCE_INLINE static BaseType_t xPortIsInsideInterrupt( void )
 
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 禁用中断（设置 BASEPRI）
+ *
+ * @details 将 configMAX_SYSCALL_INTERRUPT_PRIORITY 写入 BASEPRI，
+ *          屏蔽所有优先级低于此值的中断。
+ *          CPSID I / CPSIE I 序列用于解决 Cortex-M7 r0p1 Errata 837070。
+ */
 portFORCE_INLINE static void vPortRaiseBASEPRI( void )
 {
     uint32_t ulNewBASEPRI;
@@ -225,6 +249,13 @@ portFORCE_INLINE static void vPortRaiseBASEPRI( void )
 
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 在 ISR 中禁用中断并保存原 BASEPRI 值
+ * @return 原 BASEPRI 值，用于后续恢复
+ *
+ * @details 与 vPortRaiseBASEPRI 类似，但返回中断打开之前的 BASEPRI 值，
+ *          以便 ISR 退出时恢复。
+ */
 portFORCE_INLINE static uint32_t ulPortRaiseBASEPRI( void )
 {
     uint32_t ulOriginalBASEPRI, ulNewBASEPRI;
@@ -247,6 +278,10 @@ portFORCE_INLINE static uint32_t ulPortRaiseBASEPRI( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 设置 BASEPRI 寄存器以恢复或开启中断
+ * @param ulNewMaskValue 要写入的 BASEPRI 值（0 表示全部开启）
+ */
 portFORCE_INLINE static void vPortSetBASEPRI( uint32_t ulNewMaskValue )
 {
     __asm volatile

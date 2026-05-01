@@ -1,3 +1,17 @@
+/**
+ * @file    mpu6050.c
+ * @brief   MPU6050 六轴 IMU（加速度计+陀螺仪）I2C 驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details MPU6050 是 InvenSense 出品的 6 轴运动跟踪传感器，
+ *          集成三轴加速度计和三轴陀螺仪，支持 I2C 接口。
+ *          本驱动提供设备配置、加速度/陀螺仪/温度数据读取。
+ */
+
 #include "hal_i2c.h"
 #include "hal_sensor.h"
 #include <string.h>
@@ -11,53 +25,66 @@ int mpu6050_write(struct hal_dev_s *dev, const void *buffer, int size, int pos);
 int mpu6050_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args);
 int mpu6050_register(void);
 
-/* Register addresses */
+/**
+ * @name Register Addresses
+ * @brief MPU6050 寄存器地址
+ * @{
+ */
 enum {
-    MPU6050REG_SMPLRT_DIV    = 0x19U,
-    MPU6050REG_CONFIG        = 0x1AU,
-    MPU6050REG_GYRO_CONFIG   = 0x1BU,
-    MPU6050REG_ACCEL_CONFIG  = 0x1CU,
-    MPU6050REG_INT_PIN_CFG   = 0x37U,
-    MPU6050REG_INT_ENABLE    = 0x38U,
-    MPU6050REG_INT_STATUS    = 0x3AU,
-    MPU6050REG_ACCEL_XOUT_H  = 0x3BU,
-    MPU6050REG_ACCEL_XOUT_L  = 0x3CU,
-    MPU6050REG_ACCEL_YOUT_H  = 0x3DU,
-    MPU6050REG_ACCEL_YOUT_L  = 0x3EU,
-    MPU6050REG_ACCEL_ZOUT_H  = 0x3FU,
-    MPU6050REG_ACCEL_ZOUT_L  = 0x40U,
-    MPU6050REG_TEMP_OUT_H    = 0x41U,
-    MPU6050REG_TEMP_OUT_L    = 0x42U,
-    MPU6050REG_GYRO_XOUT_H   = 0x43U,
-    MPU6050REG_GYRO_XOUT_L   = 0x44U,
-    MPU6050REG_GYRO_YOUT_H   = 0x45U,
-    MPU6050REG_GYRO_YOUT_L   = 0x46U,
-    MPU6050REG_GYRO_ZOUT_H   = 0x47U,
-    MPU6050REG_GYRO_ZOUT_L   = 0x48U,
-    MPU6050REG_PWR_MGMT_1    = 0x6BU,
-    MPU6050REG_WHO_AM_I      = 0x75U,
+    MPU6050REG_SMPLRT_DIV    = 0x19U, /**< 采样率分频寄存器 */
+    MPU6050REG_CONFIG        = 0x1AU, /**< 配置寄存器 */
+    MPU6050REG_GYRO_CONFIG   = 0x1BU, /**< 陀螺仪配置寄存器 */
+    MPU6050REG_ACCEL_CONFIG  = 0x1CU, /**< 加速度计配置寄存器 */
+    MPU6050REG_INT_PIN_CFG   = 0x37U, /**< 中断引脚配置 */
+    MPU6050REG_INT_ENABLE    = 0x38U, /**< 中断使能 */
+    MPU6050REG_INT_STATUS    = 0x3AU, /**< 中断状态 */
+    MPU6050REG_ACCEL_XOUT_H  = 0x3BU, /**< 加速度 X 高字节 */
+    MPU6050REG_ACCEL_XOUT_L  = 0x3CU, /**< 加速度 X 低字节 */
+    MPU6050REG_ACCEL_YOUT_H  = 0x3DU, /**< 加速度 Y 高字节 */
+    MPU6050REG_ACCEL_YOUT_L  = 0x3EU, /**< 加速度 Y 低字节 */
+    MPU6050REG_ACCEL_ZOUT_H  = 0x3FU, /**< 加速度 Z 高字节 */
+    MPU6050REG_ACCEL_ZOUT_L  = 0x40U, /**< 加速度 Z 低字节 */
+    MPU6050REG_TEMP_OUT_H    = 0x41U, /**< 温度高字节 */
+    MPU6050REG_TEMP_OUT_L    = 0x42U, /**< 温度低字节 */
+    MPU6050REG_GYRO_XOUT_H   = 0x43U, /**< 陀螺仪 X 高字节 */
+    MPU6050REG_GYRO_XOUT_L   = 0x44U, /**< 陀螺仪 X 低字节 */
+    MPU6050REG_GYRO_YOUT_H   = 0x45U, /**< 陀螺仪 Y 高字节 */
+    MPU6050REG_GYRO_YOUT_L   = 0x46U, /**< 陀螺仪 Y 低字节 */
+    MPU6050REG_GYRO_ZOUT_H   = 0x47U, /**< 陀螺仪 Z 高字节 */
+    MPU6050REG_GYRO_ZOUT_L   = 0x48U, /**< 陀螺仪 Z 低字节 */
+    MPU6050REG_PWR_MGMT_1    = 0x6BU, /**< 电源管理寄存器 1 */
+    MPU6050REG_WHO_AM_I      = 0x75U, /**< WHO_AM_I 寄存器 */
 };
+/** @} */
 
-/* WHO_AM_I values */
+/** @name WHO_AM_I Values */
+/** @{ */
 enum {
-    MPU6050_WHO_AM_I_VALUE   = 0x68U,
-    MPU6050A_WHO_AM_I_VALUE  = 0x98U,
+    MPU6050_WHO_AM_I_VALUE   = 0x68U, /**< MPU6050 ID 值 */
+    MPU6050A_WHO_AM_I_VALUE  = 0x98U, /**< MPU6050A ID 值 */
 };
+/** @} */
 
-/* DLPF configuration */
+/** @name DLPF Configuration */
+/** @{ */
 enum {
-    BITS_DLPF_CFG_256HZ_NOLPF2 = 0x00U,
-    BITS_DLPF_CFG_188HZ        = 0x01U,
-    BITS_DLPF_CFG_98HZ         = 0x02U,
-    BITS_DLPF_CFG_42HZ         = 0x03U,
-    BITS_DLPF_CFG_20HZ         = 0x04U,
-    BITS_DLPF_CFG_10HZ         = 0x05U,
-    BITS_DLPF_CFG_5HZ          = 0x06U,
-    BITS_DLPF_CFG_2100HZ_NOLPF = 0x07U,
-    BITS_DLPF_CFG_MASK         = 0x07U,
-    MODE_CHANGE_DELAY_MS       = 50U,
+    BITS_DLPF_CFG_256HZ_NOLPF2 = 0x00U, /**< 256Hz, 无 LPF2 */
+    BITS_DLPF_CFG_188HZ        = 0x01U, /**< 188Hz LPF */
+    BITS_DLPF_CFG_98HZ         = 0x02U, /**< 98Hz LPF */
+    BITS_DLPF_CFG_42HZ         = 0x03U, /**< 42Hz LPF */
+    BITS_DLPF_CFG_20HZ         = 0x04U, /**< 20Hz LPF */
+    BITS_DLPF_CFG_10HZ         = 0x05U, /**< 10Hz LPF */
+    BITS_DLPF_CFG_5HZ          = 0x06U, /**< 5Hz LPF */
+    BITS_DLPF_CFG_2100HZ_NOLPF = 0x07U, /**< 2100Hz, 无 LPF */
+    BITS_DLPF_CFG_MASK         = 0x07U, /**< DLPF 配置掩码 */
+    MODE_CHANGE_DELAY_MS       = 50U,   /**< 模式切换延时 (ms) */
 };
+/** @} */
 
+/**
+ * @brief  微秒级忙等待延时
+ * @param[in] us 延时的微秒数
+ */
 static void mpu6050_delay_us(uint32_t us)
 {
     volatile int32_t i;
@@ -69,13 +96,23 @@ static void mpu6050_delay_us(uint32_t us)
     }
 }
 
+/**
+ * @struct  mpu6050_config_s
+ * @brief   MPU6050 配置参数结构体
+ */
 struct mpu6050_config_s {
-    float acc_range;
-    float gyro_range;
-    float acc_scale;
-    float gyro_scale;
+    float acc_range;   /**< 加速度计量程 (g) */
+    float gyro_range;  /**< 陀螺仪量程 (deg/s) */
+    float acc_scale;   /**< 加速度计缩放系数 */
+    float gyro_scale;  /**< 陀螺仪缩放系数 */
 };
 
+/**
+ * @brief  初始化 MPU6050：读取 WHO_AM_I 确认设备类型
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  MPU6050/MPU6050A 检测成功
+ * @retval -1 设备未找到或 ID 不匹配
+ */
 int mpu6050_init(struct hal_dev_s *dev)
 {
     uint8_t result;
@@ -99,6 +136,12 @@ int mpu6050_init(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  配置 MPU6050 设备寄存器：电源管理、采样率、滤波器、量程
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  成功
+ * @retval -1 配置失败
+ */
 static int mpu6050_init_device(struct hal_dev_s *dev)
 {
     uint8_t reg_val;
@@ -151,12 +194,23 @@ static int mpu6050_init_device(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  打开 MPU6050 设备并初始化寄存器
+ * @param[in] dev    HAL 设备指针
+ * @param[in] oflag  打开标志（未使用）
+ * @return  mpu6050_init_device 执行结果
+ */
 int mpu6050_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     (void)oflag;
     return mpu6050_init_device(dev);
 }
 
+/**
+ * @brief  关闭 MPU6050 设备
+ * @param[in] dev  HAL 设备指针（未使用）
+ * @retval 0  总是成功
+ */
 int mpu6050_close(struct hal_dev_s *dev)
 {
     (void)dev;
@@ -164,6 +218,16 @@ int mpu6050_close(struct hal_dev_s *dev)
     return 0;
 }
 
+/**
+ * @brief  读取 MPU6050 传感器数据（加速度、陀螺仪、温度）
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 输出缓冲区（imu_report_s 数组）
+ * @param[in]  size   缓冲区总大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return  累积 I2C 读取字节数
+ *
+ * @note 加速度单位：g，陀螺仪单位：deg/s，温度单位：degC
+ */
 int mpu6050_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
     int32_t i;
@@ -210,6 +274,14 @@ int mpu6050_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
     return ret;
 }
 
+/**
+ * @brief  写 MPU6050 设备（空操作）
+ * @param[in] dev    HAL 设备指针（未使用）
+ * @param[in] buffer 写数据缓冲区（未使用）
+ * @param[in] size   数据大小
+ * @param[in] pos    写位置（未使用）
+ * @return  返回 size
+ */
 int mpu6050_write(struct hal_dev_s *dev, const void *buffer, int size, int pos)
 {
     (void)dev;
@@ -219,6 +291,13 @@ int mpu6050_write(struct hal_dev_s *dev, const void *buffer, int size, int pos)
     return size;
 }
 
+/**
+ * @brief  MPU6050 控制接口（空操作）
+ * @param[in] dev  HAL 设备指针（未使用）
+ * @param[in] cmd  IOCTL 命令（未使用）
+ * @param[in] args 命令参数（未使用）
+ * @retval 0  总是成功
+ */
 int mpu6050_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
 {
     (void)dev;
@@ -228,6 +307,12 @@ int mpu6050_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
     return 0;
 }
 
+/**
+ * @brief  注册 MPU6050 设备到 HAL 框架
+ * @retval 0  总是成功
+ * @note   配置 I2C 地址 0x69，速率 1.2MHz，
+ *         默认加速度计量程 ±8g，陀螺仪量程 ±2000deg/s
+ */
 /* cppcheck-suppress misra-c2012-8.7 */
 int mpu6050_register(void)
 {

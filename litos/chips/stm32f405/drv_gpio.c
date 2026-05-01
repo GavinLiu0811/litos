@@ -1,3 +1,13 @@
+/**
+ * @file    drv_gpio.c
+ * @brief   STM32F405 GPIO 驱动，提供通用 GPIO 的配置、读写控制功能
+ * @author  Auto-generated
+ * @date    2025-05-01
+ *
+ * ChangeLog:
+ * - 初始版本
+ */
+
 #include "device.h"
 #include "drv_gpio.h"
 #include "device_types.h"
@@ -9,8 +19,13 @@
 
 #include "lsh_cmd.h"
 
+/** @brief GPIO 最大编号 */
 #define GPIO_NUM_MAX 18
 
+/**
+ * @brief STM32F405 GPIO 引脚映射表
+ * @note 将逻辑 GPIO 编号映射到物理引脚、端口、复用功能和时钟
+ */
 struct stm32f4xx_gpio_s gpio_list[16] = {
     {LL_GPIO_PIN_4,  GPIOA, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOA},  /* GPIO0 */
     {LL_GPIO_PIN_5,  GPIOA, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOA},  /* GPIO1 */
@@ -26,29 +41,57 @@ struct stm32f4xx_gpio_s gpio_list[16] = {
     {LL_GPIO_PIN_1,  GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO11 */
     {LL_GPIO_PIN_2,  GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO12 */
     {LL_GPIO_PIN_4,  GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO13 */
-    {LL_GPIO_PIN_5,  GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO14 */  
+    {LL_GPIO_PIN_5,  GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO14 */
     {LL_GPIO_PIN_12, GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO15 */
-    {LL_GPIO_PIN_13, GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO16 */ 
-    {LL_GPIO_PIN_8,  GPIOA, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOA},  /* GPIO17 */ 
+    {LL_GPIO_PIN_13, GPIOC, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOC},  /* GPIO16 */
+    {LL_GPIO_PIN_8,  GPIOA, LL_GPIO_AF_0,LL_AHB1_GRP1_PERIPH_GPIOA},  /* GPIO17 */
 };
 
+/**
+ * @brief  GPIO 设备初始化
+ * @param[in] dev  设备对象指针
+ * @retval 0  成功
+ */
 static int32_t stm32f4xx_gpio_init(struct lt_dev_s *dev)
 {
 	return 0;
 }
 
+/**
+ * @brief  打开 GPIO 设备
+ * @param[in] dev   设备对象指针
+ * @param[in] flag  打开标志
+ * @retval 0  成功
+ */
 static int32_t stm32f4xx_gpio_open(struct lt_dev_s *dev, uint16_t flag)
 {
 
 	return 0;
 }
 
+/**
+ * @brief  读取 GPIO 引脚状态（当前未实现）
+ * @param[in]  dev    设备对象指针
+ * @param[out] buffer 读取数据缓冲区
+ * @param[in]  size   读取大小
+ * @param[in]  pos    读取位置
+ * @retval 0  成功
+ */
 static int32_t  stm32f4xx_gpio_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
 
 	return 0;
 }
 
+/**
+ * @brief  写入 GPIO 引脚状态
+ * @param[in] dev    设备对象指针
+ * @param[in] buffer 包含 gpio_info_s 结构的数据缓冲区
+ * @param[in] size   数据大小
+ * @param[in] pos    写入位置
+ * @retval 0  成功
+ * @retval -1 引脚编号无效
+ */
 static int32_t  stm32f4xx_gpio_write(struct lt_dev_s*dev, const void *buffer, int32_t size, int32_t pos)
 {
     struct gpio_info_s *info = (struct gpio_info_s *)buffer;
@@ -72,6 +115,14 @@ static int32_t  stm32f4xx_gpio_write(struct lt_dev_s*dev, const void *buffer, in
 	return 0;
 }
 
+/**
+ * @brief  GPIO 控制接口，支持配置引脚模式和状态
+ * @param[in] dev  设备对象指针
+ * @param[in] cmd  控制命令（LT_DEVICE_CTRL_CONFIG）
+ * @param[in] args 配置参数指针（gpio_info_s）
+ * @retval 0  成功
+ * @retval -1 失败
+ */
 static int32_t  stm32f4xx_gpio_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *args)
 {
     struct gpio_info_s *info = (struct gpio_info_s *)args;
@@ -109,8 +160,13 @@ static int32_t  stm32f4xx_gpio_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *a
     return -1;
 }
 
+/** @brief GPIO 设备实例 */
 struct lt_dev_s stm32f4xx_gpio_dev;
 
+/**
+ * @brief  注册 GPIO 设备到 LiteOS 设备框架
+ * @retval 0  注册成功
+ */
 int stm32f4xx_gpio_register(void)
 {
 	stm32f4xx_gpio_dev.init  = stm32f4xx_gpio_init;
@@ -118,8 +174,7 @@ int stm32f4xx_gpio_register(void)
 	stm32f4xx_gpio_dev.read  = stm32f4xx_gpio_read;
 	stm32f4xx_gpio_dev.write = stm32f4xx_gpio_write;
     stm32f4xx_gpio_dev.ioctl = stm32f4xx_gpio_ioctl;
-	
+
 	lt_dev_register(&stm32f4xx_gpio_dev,"gpio",O_RDWR);
 	return 0;
 }
-

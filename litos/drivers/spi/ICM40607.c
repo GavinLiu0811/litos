@@ -1,19 +1,50 @@
+/**
+ * @file ICM40607.c
+ * @brief ICM-40607/ICM-42688 SPI 六轴 IMU 传感器驱动
+ * @author litos
+ * @date 2021
+ *
+ * ChangeLog:
+ * - 2021: Initial version
+ *
+ * 本驱动通过 SPI 接口与 InvenSense ICM-40607/ICM-42688 IMU 通信，
+ * 支持 FIFO 模式读取加速度计、陀螺仪和温度数据。
+ */
+
 #include "spi.h"
 #include "device_types.h"
 #include "litos.h"
 #include "string.h"
 #include "lsh.h"
 
+/**
+ * @defgroup ICM40607_WHOAMI ICM40607 WHOAMI Values
+ * @brief 芯片 ID 定义
+ * @{
+ */
 /* WHOAMI */
 enum {
     ICM_40607_WHOAMI_VALUE = 0x38U,
     ICM_42688_WHOAMI_VALUE = 71U
 };
 
-/* Temperature */
+/** @} */
+
+/**
+ * @brief 温度灵敏度 (LSB/°C)
+ */
 static const float TEMPERATURE_SENSITIVITY = 132.48f;
+
+/**
+ * @brief 温度偏移量 (°C)
+ */
 static const float TEMPERATURE_OFFSET = 25.0f;
 
+/**
+ * @defgroup ICM40607_Registers ICM40607 Register Addresses
+ * @brief Bank0 寄存器地址定义
+ * @{
+ */
 /* Register addresses */
 enum {
     ICM_BANK0_REG_DEVICE_CONFIG       = 0x11U,
@@ -65,6 +96,13 @@ enum {
     ICM_BANK0_REG_REG_BANK_SEL        = 0x76U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_GyroFS ICM40607 Gyro Full Scale
+ * @brief 陀螺仪满量程配置
+ * @{
+ */
 /* Gyro full scale */
 enum {
     ICM_GYRO_FS_2000DPS  = 0x00U,
@@ -77,6 +115,13 @@ enum {
     ICM_GYRO_FS_15_625DPS = 0xE0U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_GyroODR ICM40607 Gyro ODR
+ * @brief 陀螺仪输出数据速率配置
+ * @{
+ */
 /* Gyro ODR */
 enum {
     ICM_GYRO_ODR_32KHZ    = 0x01U,
@@ -93,6 +138,13 @@ enum {
     ICM_GYRO_ODR_12_5HZ   = 0x0BU
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_AccFS ICM40607 Accel Full Scale
+ * @brief 加速度计满量程配置
+ * @{
+ */
 /* Accel full scale */
 enum {
     ICM40607_ACC_FS_16G   = 0x00U,
@@ -101,6 +153,13 @@ enum {
     ICM40607_ACC_FS_2G    = 0x60U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_AccODR ICM40607 Accel ODR
+ * @brief 加速度计输出数据速率配置
+ * @{
+ */
 /* Accel ODR */
 enum {
     ICM_ACC_ODR_32KHZ     = 0x01U,
@@ -120,6 +179,13 @@ enum {
     ICM_ACC_ODR_1_5625HZ  = 0x0EU
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_TempBW ICM40607 Temp Filter Bandwidth
+ * @brief 温度传感器滤波器带宽配置
+ * @{
+ */
 /* Temp filter BW */
 enum {
     TEMP_FILTER_BW_4KHZ   = 0x00U,
@@ -131,6 +197,13 @@ enum {
     TEMP_FILTER_BW_5HZ    = 0x0BU
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_GyroFilter ICM40607 Gyro UI Filter Order
+ * @brief 陀螺仪 UI 滤波器阶数配置
+ * @{
+ */
 /* Gyro UI filter order */
 enum {
     ICM_GYRO_UI_FILTER_1ORD = 0x00U,
@@ -141,6 +214,13 @@ enum {
     ICM_GYRO_DEC2_M2_3ORD   = 0x02U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_AccFilter ICM40607 Accel UI Filter Order
+ * @brief 加速度计 UI 滤波器阶数配置
+ * @{
+ */
 /* Accel UI filter order */
 enum {
     ICM_ACC_UI_FILTER_1ORD = 0x00U,
@@ -151,19 +231,38 @@ enum {
     ICM_ACC_DEC2_M2_3ORD   = 0x02U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM40607_Misc ICM40607 Miscellaneous Constants
+ * @brief 杂项常量定义
+ * @{
+ */
 enum {
-    ICM_INT_STATUS_BIT_FIFO_FULL_INT = 0x02U,
-    ICM_FIFO_SIZE = 2048
+    ICM_INT_STATUS_BIT_FIFO_FULL_INT = 0x02U, /**< FIFO 满中断标志位 */
+    ICM_FIFO_SIZE = 2048                     /**< FIFO 大小（字节） */
 };
 
+/** @} */
+
+/**
+ * @brief IMU 配置结构体
+ *
+ * 存储加速度计和陀螺仪的量程及比例因子。
+ */
 struct imu_config_s {
-    float acc_range;
-    float gyro_range;
-    float acc_scale;
-    float gyro_scale;
+    float acc_range;   /**< 加速度计量程 (G) */
+    float gyro_range;  /**< 陀螺仪量程 (dps) */
+    float acc_scale;   /**< 加速度计比例因子 */
+    float gyro_scale;  /**< 陀螺仪比例因子 */
 };
 
-/* Packet 3 */
+/**
+ * @brief ICM FIFO 数据包结构体（Packet 3 格式）
+ *
+ * 包含加速度计、陀螺仪、温度和时间戳数据。
+ * 使用 packed 属性确保与硬件寄存器布局一致。
+ */
 struct __attribute__((packed)) icm_fifo_packet_s {
     uint8_t FIFO_Header;
     uint8_t ACCEL_DATA_X1;
@@ -183,27 +282,95 @@ struct __attribute__((packed)) icm_fifo_packet_s {
     uint8_t timestamp_h;
 };
 
+/**
+ * @brief ICM FIFO 缓冲区结构体
+ *
+ * 包含中断状态、FIFO 计数器和多个 FIFO 数据包。
+ * 使用 packed 属性确保与硬件布局一致。
+ */
 struct __attribute__((packed)) icm_fifo_buffer_s {
-    uint8_t int_status;
-    uint8_t fifo_count_h;
-    uint8_t fifo_count_l;
-    struct icm_fifo_packet_s packets[ICM_FIFO_SIZE / sizeof(struct icm_fifo_packet_s)];
+    uint8_t int_status;                                         /**< 中断状态 */
+    uint8_t fifo_count_h;                                       /**< FIFO 计数值高字节 */
+    uint8_t fifo_count_l;                                       /**< FIFO 计数值低字节 */
+    struct icm_fifo_packet_s packets[ICM_FIFO_SIZE / sizeof(struct icm_fifo_packet_s)]; /**< FIFO 数据包数组 */
 };
 
 /* Forward declarations */
+/**
+ * @brief 向 ICM40607 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] val 要写入的值
+ */
 static void icm40607_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t val);
+/**
+ * @brief 从 ICM40607 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] val 读取的值
+ */
 static void icm40607_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *val);
+/**
+ * @brief 从 ICM40607 连续读取多个字节
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm40607_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, int32_t num);
+/**
+ * @brief 读取 ICM40607 FIFO 计数值
+ * @param[in] dev LT 设备指针
+ * @return FIFO 中当前的字节数
+ */
 static uint16_t icm40607_FIFO_read_count(struct lt_dev_s *dev);
+/**
+ * @brief 复位 ICM40607 FIFO
+ * @param[in] dev LT 设备指针
+ */
 static void icm40607_FIFO_reset(struct lt_dev_s *dev);
+/**
+ * @brief 从 ICM40607 FIFO 读取并校验有效数据包
+ * @param[in]  dev     LT 设备指针
+ * @param[out] buffer  FIFO 缓冲区
+ * @param[in]  samples 期望读取的样本数
+ * @return 有效样本数量
+ */
 static int32_t icm40607_FIFO_read(struct lt_dev_s *dev, struct icm_fifo_buffer_s *buffer, uint16_t samples);
+/**
+ * @brief 初始化 ICM40607 传感器
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t icm40607_init(struct lt_dev_s *dev);
+/**
+ * @brief 打开 ICM40607 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t icm40607_open(struct lt_dev_s *dev, uint16_t oflag);
+/**
+ * @brief 读取 ICM40607 FIFO 数据并进行平均
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return 成功返回 sizeof(imu_report_s), 错误返回 -1
+ */
 static int32_t icm40607_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos);
 
 /* External function prototypes */
+/**
+ * @brief 注册 ICM40607 SPI 设备
+ */
 void icm40607_register(void);
 
+/**
+ * @brief 将缓冲区指针转换为 IMU 报告结构体指针
+ * @param[in] buffer 数据缓冲区指针
+ * @return imu_report_s 结构体指针
+ */
 static struct imu_report_s *icm40607_buffer_to_report(void *buffer)
 {
     struct imu_report_s *report;
@@ -211,6 +378,11 @@ static struct imu_report_s *icm40607_buffer_to_report(void *buffer)
     return report;
 }
 
+/**
+ * @brief 将私有数据指针转换为 IMU 配置结构体指针
+ * @param[in] priv_data 私有数据指针
+ * @return imu_config_s 结构体指针
+ */
 static struct imu_config_s *icm40607_priv_data_to_config(void *priv_data)
 {
     struct imu_config_s *config;
@@ -218,24 +390,45 @@ static struct imu_config_s *icm40607_priv_data_to_config(void *priv_data)
     return config;
 }
 
+/**
+ * @brief 配置加速度计量程（暂未实现）
+ * @param[in] dev   LT 设备指针
+ * @param[in] range 量程
+ */
 static void icm40607_configure_accel(struct lt_dev_s *dev, uint32_t range)
 {
     (void)dev;
     (void)range;
 }
 
+/**
+ * @brief 配置陀螺仪量程（暂未实现）
+ * @param[in] dev   LT 设备指针
+ * @param[in] range 量程
+ */
 static void icm40607_configure_gyro(struct lt_dev_s *dev, uint32_t range)
 {
     (void)dev;
     (void)range;
 }
 
+/**
+ * @brief 配置采样率（暂未实现）
+ * @param[in] dev         LT 设备指针
+ * @param[in] sample_rate 采样率
+ */
 static void icm40607_configure_sample_rate(struct lt_dev_s *dev, int32_t sample_rate)
 {
     (void)dev;
     (void)sample_rate;
 }
 
+/**
+ * @brief 向 ICM40607 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] val 要写入的值
+ */
 static void icm40607_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t val)
 {
     struct lt_spi_msg_s msg;
@@ -254,6 +447,12 @@ static void icm40607_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t v
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 从 ICM40607 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] val 读取的值
+ */
 static void icm40607_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *val)
 {
     struct lt_spi_msg_s msg;
@@ -275,6 +474,12 @@ static void icm40607_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *v
     *val = recv_buffer[1];
 }
 
+/**
+ * @brief 将两个字节合并为 int16 值
+ * @param[in] hi 高字节
+ * @param[in] lo 低字节
+ * @return 合并后的 int16 值
+ */
 static int16_t icm40607_bytes_to_int16(uint8_t hi, uint8_t lo)
 {
     uint16_t u_val;
@@ -283,6 +488,13 @@ static int16_t icm40607_bytes_to_int16(uint8_t hi, uint8_t lo)
     return (int16_t)u_val;
 }
 
+/**
+ * @brief 从 ICM40607 连续读取多个字节
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm40607_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, int32_t num)
 {
     uint8_t cmd = (uint8_t)(0x80U | reg);
@@ -305,6 +517,11 @@ static void icm40607_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t 
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 读取 ICM40607 FIFO 计数值
+ * @param[in] dev LT 设备指针
+ * @return FIFO 中当前的字节数
+ */
 static uint16_t icm40607_FIFO_read_count(struct lt_dev_s *dev)
 {
     uint8_t fifo_count_buf[2];
@@ -314,6 +531,10 @@ static uint16_t icm40607_FIFO_read_count(struct lt_dev_s *dev)
     return (uint16_t)(((uint16_t)fifo_count_buf[0] << 8U) | (uint16_t)fifo_count_buf[1]);
 }
 
+/**
+ * @brief 复位 ICM40607 FIFO
+ * @param[in] dev LT 设备指针
+ */
 static void icm40607_FIFO_reset(struct lt_dev_s *dev)
 {
     uint8_t val;
@@ -323,6 +544,16 @@ static void icm40607_FIFO_reset(struct lt_dev_s *dev)
     icm40607_register_write(dev, (uint8_t)ICM_BANK0_REG_SIGNAL_PATH_RESET, val);
 }
 
+/**
+ * @brief 从 ICM40607 FIFO 读取并校验有效数据包
+ *
+ * 检查 FIFO 满标志、FIFO 计数溢出情况，
+ * 校验数据包头部以确保数据有效。
+ * @param[in]  dev     LT 设备指针
+ * @param[out] buffer  FIFO 缓冲区
+ * @param[in]  samples 期望读取的样本数
+ * @return 有效样本数量
+ */
 static int32_t icm40607_FIFO_read(struct lt_dev_s *dev, struct icm_fifo_buffer_s *buffer, uint16_t samples)
 {
     int32_t i;
@@ -367,6 +598,14 @@ static int32_t icm40607_FIFO_read(struct lt_dev_s *dev, struct icm_fifo_buffer_s
     return ret;
 }
 
+/**
+ * @brief 初始化 ICM40607/ICM42688 传感器
+ *
+ * 执行软复位、读取 WHOAMI 校验芯片 ID、
+ * 配置 FIFO、电源管理、陀螺仪和加速度计量程/ODR。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t icm40607_init(struct lt_dev_s *dev)
 {
     int32_t ret = 0;
@@ -399,6 +638,12 @@ static int32_t icm40607_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 打开 ICM40607 设备（复位 FIFO）
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t icm40607_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     (void)oflag;
@@ -406,6 +651,17 @@ static int32_t icm40607_open(struct lt_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 读取 ICM40607 FIFO 数据并进行平均
+ *
+ * 从 FIFO 中读取多个有效数据包，对加速度和陀螺仪数据进行
+ * 累加平均后输出一个 IMU 报告。
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer IMU 报告缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return 成功返回 sizeof(imu_report_s), size 不足返回 -1
+ */
 static int32_t icm40607_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
     int32_t i;
@@ -477,6 +733,12 @@ static int32_t icm40607_read(struct lt_dev_s *dev, void *buffer, int32_t size, i
     return ret;
 }
 
+/**
+ * @brief 注册 ICM40607 SPI 设备
+ *
+ * 初始化 SPI 总线配置和 IMU 量程比例因子，
+ * 然后通过 SPI 设备管理框架注册设备。
+ */
 void icm40607_register(void)
 {
     static struct lt_spi_dev_s  icm40607_spi_dev;

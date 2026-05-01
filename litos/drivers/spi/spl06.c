@@ -1,7 +1,23 @@
+/**
+ * @file spl06.c
+ * @brief SPL06-007 SPI 气压/温度传感器驱动
+ * @author litos
+ * @date 2021
+ *
+ * ChangeLog:
+ * - 2021: Initial version
+ *
+ * 本驱动通过 SPI 接口与 Goertek SPL06-007 气压传感器通信，
+ * 支持温度补偿的压力和温度数据读取，以及多种过采样率配置。
+ */
+
 #include "spi.h"
 #include "litos.h"
 #include "device_types.h"
 
+/** @defgroup SPL06_Registers SPL06 Register Addresses
+ *  @brief SPL06-007 寄存器地址定义
+ *  @{ */
 /* Register addresses */
 enum {
     SPL06_ADDR_PSR_B2 = 0x00,
@@ -20,7 +36,11 @@ enum {
     SPL06_ADDR_ID = 0x0D,
     SPL06_ADDR_COEF = 0x10,
 };
+/** @} */
 
+/** @defgroup SPL06_Consts SPL06 Constants
+ *  @brief 时序常量和枚举定义
+ *  @{ */
 /* Timing constants */
 enum {
     SPL06001_US = 1000,
@@ -63,35 +83,76 @@ enum {
     MR_128_PR_SEC = 7,
     MR_MAX = MR_128_PR_SEC,
 };
+/** @} */
 
+/**
+ * @brief SPL06 校准系数结构体
+ *
+ * 存储从传感器读取的工厂校准系数，用于温度和压力补偿。
+ */
 struct spl06_coef_s {
-    int16_t c0;
-    int16_t c1;
-    int32_t c00;
-    int32_t c10;
-    int16_t c01;
-    int16_t c11;
-    int16_t c20;
-    int16_t c21;
-    int16_t c30;
+    int16_t c0;  /**< 温度校准系数 C0 */
+    int16_t c1;  /**< 温度校准系数 C1 */
+    int32_t c00; /**< 压力校准系数 C00 */
+    int32_t c10; /**< 压力校准系数 C10 */
+    int16_t c01; /**< 压力校准系数 C01 */
+    int16_t c11; /**< 压力校准系数 C11 */
+    int16_t c20; /**< 压力校准系数 C20 */
+    int16_t c21; /**< 压力校准系数 C21 */
+    int16_t c30; /**< 压力校准系数 C30 */
 };
 
+/**
+ * @brief SPL06 数据标签结构体
+ *
+ * 存储校准系数、过采样率系数和 ADC 数据。
+ */
 struct spl06_data_tag {
-    struct spl06_coef_s     coef;
-    int32_t                 i32kp;
-    int32_t                 i32kt;
-    int32_t                 adc_t;
-    uint8_t                 adc_t_inited;
+    struct spl06_coef_s     coef;           /**< 校准系数 */
+    int32_t                 i32kp;          /**< 压力过采样率系数 (k_P) */
+    int32_t                 i32kt;          /**< 温度过采样率系数 (k_T) */
+    int32_t                 adc_t;          /**< 最近一次温度 ADC 值 */
+    uint8_t                 adc_t_inited;   /**< 温度 ADC 是否已初始化 */
 };
 
 /* SPL06_kScaleFactors moved inside spl06_set_rate for scope */
 
 /* Forward declarations */
+/**
+ * @brief 打开 SPL06 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t spl06_open(struct lt_dev_s *dev, uint16_t oflag);
+/**
+ * @brief 初始化 SPL06 传感器
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t spl06_init(struct lt_dev_s *dev);
+/**
+ * @brief 读取 SPL06 传感器数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置
+ * @return 读取的字节数或错误码
+ */
 static int32_t spl06_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos);
+/**
+ * @brief 注册 SPL06 SPI 设备
+ * @return spi_device_register 的返回值
+ */
 int32_t spl06_spi_register(void);
 
+/**
+ * @brief 向 SPL06 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] val 要写入的值
+ * @return spi_transfer 的返回值
+ */
 static int32_t spl06_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t val)
 {
     struct lt_spi_msg_s msg;
@@ -110,6 +171,13 @@ static int32_t spl06_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t v
     return spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 从 SPL06 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] val 读取的数据缓冲区
+ * @return spi_transfer 的返回值
+ */
 static int32_t spl06_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *val)
 {
     int32_t ret;
@@ -133,6 +201,14 @@ static int32_t spl06_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *v
     return ret;
 }
 
+/**
+ * @brief 从 SPL06 连续读取多个寄存器
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ * @return spi_transfer 的返回值
+ */
 static int32_t spl06_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, int32_t num)
 {
     int32_t ret;
@@ -157,6 +233,11 @@ static int32_t spl06_read_multi(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff
     return ret;
 }
 
+/**
+ * @brief 将私有数据指针转换为 SPL06 数据标签指针
+ * @param[in] priv_data 私有数据指针
+ * @return spl06_data_tag 结构体指针
+ */
 static struct spl06_data_tag *spl06_priv_to_tag(void *priv_data)
 {
     struct spl06_data_tag *tag;
@@ -164,6 +245,11 @@ static struct spl06_data_tag *spl06_priv_to_tag(void *priv_data)
     return tag;
 }
 
+/**
+ * @brief 将缓冲区指针转换为气压报告结构体指针
+ * @param[in] buffer 数据缓冲区指针
+ * @return baro_report_s 结构体指针
+ */
 static struct baro_report_s *spl06_buf_to_report(void *buffer)
 {
     struct baro_report_s *report;
@@ -171,6 +257,13 @@ static struct baro_report_s *spl06_buf_to_report(void *buffer)
     return report;
 }
 
+/**
+ * @brief 读取 SPL06 校准系数
+ *
+ * 从传感器一次性读取 18 字节校准系数并解析为结构化数据。
+ * @param[in] dev LT 设备指针
+ * @return >=1 成功, -1 失败
+ */
 static int32_t spl06_read_coef(struct lt_dev_s *dev)
 {
     int32_t ret;
@@ -292,6 +385,17 @@ static int32_t spl06_read_coef(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 设置 SPL06 采样率和过采样率
+ *
+ * 配置指定传感器类型（温度/压力）的测量速率和过采样率，
+ * 同时更新对应的过采样率系数 k_P 或 k_T。
+ * @param[in] dev            LT 设备指针
+ * @param[in] type           传感器类型（SPL06_SENSOR_TEMPERATURE/PRESSURE）
+ * @param[in] smpl_rate      测量速率
+ * @param[in] oversmpl_rate  过采样率
+ * @return 0 成功
+ */
 static int32_t spl06_set_rate(struct lt_dev_s *dev, uint8_t type, uint8_t smpl_rate, uint8_t oversmpl_rate)
 {
     static const uint32_t kScaleFactors[] = {524288U, 1572864U, 3670016U, 7864320U, 253952U, 516096U, 1040384U, 2088960U};
@@ -330,6 +434,12 @@ static int32_t spl06_set_rate(struct lt_dev_s *dev, uint8_t type, uint8_t smpl_r
     return res;
 }
 
+/**
+ * @brief 打开 SPL06 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t spl06_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -337,6 +447,15 @@ static int32_t spl06_open(struct lt_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 初始化 SPL06 传感器
+ *
+ * 复位传感器、校验芯片 ID（期望值为 0x10）、
+ * 等待测量配置就位、读取校准系数、
+ * 配置温度和压力的过采样率。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t spl06_init(struct lt_dev_s *dev)
 {
     int32_t ret = 0;
@@ -402,6 +521,17 @@ static int32_t spl06_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 读取 SPL06 传感器的压力和温度数据
+ *
+ * 根据测量状态（温度/压力/两者都就绪）读取相应的 ADC 值，
+ * 进行温度补偿计算后填入气压报告结构体。
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据输出缓冲区（应为 baro_report_s 结构体）
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return 成功时返回 sizeof(baro_report_s), 数据未就绪返回 0, 错误返回负值
+ */
 static int32_t spl06_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
     /* Sensor limits — local const for MISRA 8.9 */
@@ -570,6 +700,13 @@ static int32_t spl06_read(struct lt_dev_s *dev, void *buffer, int32_t size, int3
     return ret;
 }
 
+/**
+ * @brief 注册 SPL06 SPI 设备
+ *
+ * 初始化 SPI 总线配置（端口 1, CS=2, 速率 2MHz, SPI 模式 1），
+ * 注册 SPL06 到设备管理框架。
+ * @return spi_device_register 的返回值
+ */
 int32_t spl06_spi_register(void)
 {
     static struct lt_spi_dev_s spl06_lcl;

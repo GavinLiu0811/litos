@@ -1,3 +1,17 @@
+/**
+ * @file    mmc5883.c
+ * @brief   MMC5883MA 三轴磁力计传感器 Linux 内核驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details MMC5883MA 是 MEMSIC 出品的三轴磁力计传感器，
+ *          通过 I2C 接口通信。本驱动提供设备初始化、
+ *          OTP 参数读取、三轴磁场测量和 SET/RESET 功能。
+ */
+
 #include <linux/i2c/uav_sensor.h>
 #include <linux/i2c.h>
 #include <linux/delay.h>
@@ -11,57 +25,76 @@
 static inline int i2c_smbus_write_byte_data(struct i2c_client *client, uint8_t reg, uint8_t val);
 static inline int i2c_smbus_read_i2c_block_data(struct i2c_client *client, uint8_t reg, uint8_t len, uint8_t *vals);
 
+/** @brief 设备名称 */
 #define SENSOR_NAME "mmc5883"
+/** @brief I2C 从设备地址 */
 #define SENSOR_I2C_SLAVE_ADDRESS    SENSOR_MMC5883_ADDR
 
+/**
+ * @name Register Addresses
+ * @{
+ */
 enum {
-    MMC5883MA_CHIP_ID_VAL       = 0x0CU,
-    MMC5883MA_REG_DATA          = 0x00U,
-    MMC5883MA_REG_TEMP          = 0x06U,
-    MMC5883MA_REG_STATUS        = 0x07U,
-    MMC5883MA_REG_CTRL0         = 0x08U,
-    MMC5883MA_REG_CTRL1         = 0x09U,
-    MMC5883MA_REG_CTRL2         = 0x0AU,
-    MMC5883MA_REG_SELFTEST      = 0x0EU,
-    MMC5883MA_REG_PASSWORD      = 0x0FU,
-    MMC5883MA_REG_OTPMODE       = 0x12U,
-    MMC5883MA_REG_TESTMODE      = 0x13U,
-    MMC5883MA_REG_OTP           = 0x2AU,
-    MMC5883MA_REG_PRODUCTID     = 0x2FU,
+    MMC5883MA_CHIP_ID_VAL       = 0x0CU, /**< 芯片 ID 值 */
+    MMC5883MA_REG_DATA          = 0x00U, /**< 测量数据寄存器（起始） */
+    MMC5883MA_REG_TEMP          = 0x06U, /**< 温度数据寄存器 */
+    MMC5883MA_REG_STATUS        = 0x07U, /**< 状态寄存器 */
+    MMC5883MA_REG_CTRL0         = 0x08U, /**< 控制寄存器 0 */
+    MMC5883MA_REG_CTRL1         = 0x09U, /**< 控制寄存器 1 */
+    MMC5883MA_REG_CTRL2         = 0x0AU, /**< 控制寄存器 2 */
+    MMC5883MA_REG_SELFTEST      = 0x0EU, /**< 自检寄存器 */
+    MMC5883MA_REG_PASSWORD      = 0x0FU, /**< 密码寄存器（OTP 访问用） */
+    MMC5883MA_REG_OTPMODE       = 0x12U, /**< OTP 模式寄存器 */
+    MMC5883MA_REG_TESTMODE      = 0x13U, /**< 测试模式寄存器 */
+    MMC5883MA_REG_OTP           = 0x2AU, /**< OTP 数据寄存器 */
+    MMC5883MA_REG_PRODUCTID     = 0x2FU, /**< 产品 ID 寄存器 */
 };
+/** @} */
 
+/** @name Control Commands */
+/** @{ */
 enum {
-    MMC5883MA_CMD_REFILL    = 0x20U,
-    MMC5883MA_CMD_RESET     = 0x10U,
-    MMC5883MA_CMD_SET       = 0x08U,
-    MMC5883MA_CMD_TM_M      = 0x01U,
-    MMC5883MA_CMD_TM_T      = 0x02U,
-    MMC5883MA_CMD_PASSWORD  = 0xE1U,
-    MMC5883MA_CMD_OTP_OPER  = 0x11U,
-    MMC5883MA_CMD_OTP_MR    = 0x80U,
-    MMC5883MA_CMD_OTP_ACT   = 0x80U,
+    MMC5883MA_CMD_REFILL    = 0x20U, /**< Refill 命令 */
+    MMC5883MA_CMD_RESET     = 0x10U, /**< Reset 命令 */
+    MMC5883MA_CMD_SET       = 0x08U, /**< Set 命令 */
+    MMC5883MA_CMD_TM_M      = 0x01U, /**< 触发磁场测量 */
+    MMC5883MA_CMD_TM_T      = 0x02U, /**< 触发温度测量 */
+    MMC5883MA_CMD_PASSWORD  = 0xE1U, /**< OTP 访问密码 */
+    MMC5883MA_CMD_OTP_OPER  = 0x11U, /**< OTP 操作模式 */
+    MMC5883MA_CMD_OTP_MR    = 0x80U, /**< OTP 读取模式 */
+    MMC5883MA_CMD_OTP_ACT   = 0x80U, /**< OTP 激活 */
 };
+/** @} */
 
+/** @name Measurement Rate */
+/** @{ */
 enum {
-    MMC5883MA_CMD_100HZ = 0x00U,
-    MMC5883MA_CMD_200HZ = 0x01U,
-    MMC5883MA_CMD_400HZ = 0x02U,
-    MMC5883MA_CMD_600HZ = 0x03U,
+    MMC5883MA_CMD_100HZ = 0x00U, /**< 100 Hz 采样率 */
+    MMC5883MA_CMD_200HZ = 0x01U, /**< 200 Hz 采样率 */
+    MMC5883MA_CMD_400HZ = 0x02U, /**< 400 Hz 采样率 */
+    MMC5883MA_CMD_600HZ = 0x03U, /**< 600 Hz 采样率 */
 };
+/** @} */
 
-/* 16-bit mode, null field output (32768) */
+/** @name Measurement Constants */
+/** @{ */
 enum {
-    MMC5883MA_OFFSET     = 32768U,
-    MMC5883MA_SENSITIVITY = 4096U,
-    MMC5883MA_T_OFFSET   = 128U,
-    MMC5883MA_READ_RATE  = 100U,
+    MMC5883MA_OFFSET     = 32768U, /**< 16-bit 模式零场输出值 */
+    MMC5883MA_SENSITIVITY = 4096U, /**< 灵敏度 (count/Gauss) */
+    MMC5883MA_T_OFFSET   = 128U,   /**< 温度偏移 */
+    MMC5883MA_READ_RATE  = 100U,   /**< 读取速率 */
 };
+/** @} */
 
+/**
+ * @struct  mmc5883_report_s
+ * @brief   MMC5883MA 测量报告结构体
+ */
 struct mmc5883_report_s {
-    int16_t x;
-    int16_t y;
-    int16_t z;
-    uint8_t otp_reg[2];
+    int16_t x;          /**< X 轴磁场原始值 */
+    int16_t y;          /**< Y 轴磁场原始值 */
+    int16_t z;          /**< Z 轴磁场原始值 */
+    uint8_t otp_reg[2]; /**< OTP 校准参数 */
 };
 
 static uint8_t OtpMatrix_Reg[2];
@@ -76,6 +109,12 @@ static struct cdev *cdev;
 static struct device *device;
 static struct class *cls;
 
+/**
+ * @brief  测试 MMC5883MA I2C 通信，读取产品 ID
+ * @param[in] client  I2C 客户端
+ * @retval 0  成功
+ * @retval -1 I2C 读取失败或 ID 不匹配
+ */
 static int mmc5883_i2c_test(struct i2c_client *client)
 {
     unsigned char id;
@@ -93,6 +132,12 @@ static int mmc5883_i2c_test(struct i2c_client *client)
     return ret;
 }
 
+/**
+ * @brief  MMC5883MA I2C 设备探测回调
+ * @param[in] client  I2C 客户端
+ * @param[out] info   I2C 板信息
+ * @retval 0  总是成功
+ */
 static int mmc5883_detect(struct i2c_client *client, struct i2c_board_info *info)
 {
     pr_info("%s: addr=0x%x\n", __func__, client->addr);
@@ -101,7 +146,14 @@ static int mmc5883_detect(struct i2c_client *client, struct i2c_board_info *info
     return 0;
 }
 
-// description: get the factory compensation parameters
+/**
+ * @brief  获取 MMC5883MA 出厂补偿参数（OTP 矩阵）
+ * @param[in] client  I2C 客户端
+ * @retval 1  成功
+ * @retval 0  OTP 读取失败
+ *
+ * @note 读取 OTP 寄存器 0x2A~0x2B 获得校准参数
+ */
 static int MEMSIC_Comp_Matrix(struct i2c_client *client)
 {
     int result = 1;
@@ -120,6 +172,12 @@ static int MEMSIC_Comp_Matrix(struct i2c_client *client)
     return result;
 }
 
+/**
+ * @brief  MMC5883MA 客户端初始化：SET 命令、设置速率、验证 ID
+ * @param[in] client  I2C 客户端
+ * @retval 0  成功
+ * @retval -1 初始化失败
+ */
 static int mmc5883_init_client(struct i2c_client *client)
 {
     uint8_t data = 0U;
@@ -149,6 +207,15 @@ static int mmc5883_init_client(struct i2c_client *client)
     return ret;
 }
 
+/**
+ * @brief  执行 MMC5883MA 三轴磁场测量
+ * @param[in]  client  I2C 客户端
+ * @param[out] pf      测量报告结构体
+ * @retval >=0 成功（I2C 读取字节数）
+ * @retval -1  读取失败
+ *
+ * @note 每 3 次测量执行一次 SET 命令以恢复传感器灵敏度
+ */
 static int mmc5883_measure(struct i2c_client *client, struct mmc5883_report_s *pf)
 {
     char buf[7];
@@ -193,6 +260,13 @@ static int mmc5883_measure(struct i2c_client *client, struct mmc5883_report_s *p
     return ret;
 }
 
+/**
+ * @brief  MMC5883MA 字符设备 open 操作
+ * @param[in] inode  inode 指针
+ * @param[in] filp   file 指针
+ * @retval 0  成功
+ * @retval -1 设备未找到或初始化失败
+ */
 static int mmc5883_open(struct inode *inode, struct file *filp)
 {
     int ret;
@@ -213,6 +287,12 @@ static int mmc5883_open(struct inode *inode, struct file *filp)
     return ret;
 }
 
+/**
+ * @brief  MMC5883MA 字符设备 release 操作
+ * @param[in] inode  inode 指针
+ * @param[in] filp   file 指针
+ * @retval 0  总是成功
+ */
 static int mmc5883_release(struct inode *inode, struct file *filp)
 {
     (void)inode;
@@ -220,6 +300,15 @@ static int mmc5883_release(struct inode *inode, struct file *filp)
     return 0;
 }
 
+/**
+ * @brief  MMC5883MA 字符设备 read 操作
+ * @param[in]  filp  file 指针
+ * @param[out] buf   用户空间缓冲区
+ * @param[in]  size  缓冲区大小
+ * @param[in]  ppos  文件偏移
+ * @retval 1  成功
+ * @retval -1 读取失败
+ */
 static ssize_t mmc5883_read(struct file *filp, char __user *buf, size_t size, loff_t *ppos)
 {
     struct mmc5883_report_s data;
@@ -247,6 +336,12 @@ static const struct file_operations mmc5883_fops = {
     .release = mmc5883_release,
 };
 
+/**
+ * @brief  MMC5883MA I2C probe 回调
+ * @param[in] client  I2C 客户端
+ * @param[in] id      I2C 设备 ID
+ * @retval 0  总是成功
+ */
 static int mmc5883_probe(struct i2c_client *client, const struct i2c_device_id *id)
 {
     (void)id;
@@ -262,6 +357,11 @@ static int mmc5883_probe(struct i2c_client *client, const struct i2c_device_id *
     return 0;
 }
 
+/**
+ * @brief  MMC5883MA I2C remove 回调
+ * @param[in] client  I2C 客户端
+ * @retval 0  总是成功
+ */
 static int mmc5883_remove(struct i2c_client *client)
 {
     (void)client;
@@ -287,6 +387,11 @@ static struct i2c_driver mmc5883_driver = {
     .address_list = normal_i2c,
 };
 
+/**
+ * @brief  MMC5883MA 模块初始化入口
+ * @retval 0  成功
+ * @retval -ENODEV I2C 驱动注册失败
+ */
 static int __init mmc5883_init(void)
 {
     int ret = -1;
@@ -325,6 +430,9 @@ static int __init mmc5883_init(void)
     return ret;
 }
 
+/**
+ * @brief  MMC5883MA 模块退出清理
+ */
 static void __exit mmc5883_exit(void)
 {
     printk(KERN_INFO "remove mmc5883 i2c driver.\n");

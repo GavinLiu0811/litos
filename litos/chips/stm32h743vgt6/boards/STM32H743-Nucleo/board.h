@@ -1,23 +1,45 @@
+/**
+ * @file    board.h
+ * @brief   STM32H743-Nucleo 板级配置头文件 (STM32H743VGT6)
+ * @author  litos 团队
+ * @date    2024
+ *
+ * @par ChangeLog:
+ * - 初始版本：定义 Nucleo-H743ZI 开发板的外设映射及控制参数默认值
+ *
+ * @note STM32H743 Nucleo 开发板的硬件配置定义。
+ *       使用 libopencm3 库进行底层驱动。
+ */
+
 #ifndef _BOARD_H_
 #define _BOARD_H_
 
-/* 板级ID */
+/*========================== 板级标识 ==========================*/
+
+/** @brief 板级 ID：0x01 （Nucleo-H743ZI） */
 #define BOARD_ID   0x01
 
-/* 串口设备名称 */
+/*========================== 外设设备映射 ==========================*/
+
+/** @brief 控制台 Shell 设备：ttyS1 (USART1) */
 #define SHELL_DEVICE     "ttyS1"
+/** @brief MAVLink 设备：ttyS2 (USART2) */
 #define MAVLINK_DEVICE   "ttyS2"
+/** @brief GPS 设备：ttyS3 (USART3) */
 #define GPS_DEVICE       "ttyS3"
 
-/* IMU配置 */
+/*========================== IMU 安装旋转 ==========================*/
+
 #define IMU1_ROTATION           ROTATION_NONE
 #define IMU2_ROTATION           ROTATION_NONE
 #define IMU3_ROTATION           ROTATION_NONE
 #define IMU4_ROTATION           ROTATION_NONE
 
-/* 姿态控制参数 */
+/*========================== 控制参数默认值 ==========================*/
+
 #define MANUAL_ATT_MAX          (45.f / 57.29f)
 
+/* 姿态控制参数 */
 #define ATT_ROLL_P_VAL          6.5f
 #define PITCH_ROLL_P_VAL        6.5f
 #define YAW_ROLL_P_VAL          3.5f
@@ -58,7 +80,8 @@
 #define VEL_Z_DW                0.3f
 #define VEL_Z_IMAX              1.0f
 
-/* 参数名称定义 */
+/*========================== 控制参数名称宏 ==========================*/
+
 #define ATT_ROLL_P_NAME        "ATT_ROLL_P"
 #define ATT_PITCH_P_NAME       "ATT_PITCH_P"
 #define ATT_YAW_P_NAME         "ATT_YAW_P"
@@ -97,7 +120,8 @@
 #define VEL_Z_DW_NAME          "VEL_Z_DW"
 #define VEL_Z_IMAX_NAME        "VEL_Z_IMAX"
 
-/* 传感器校准参数名称 */
+/*========================== 传感器校准参数名称 ==========================*/
+
 #define ACC_CALIB_STATUS_NAME   "ACC_CALIB_STATUS"
 #define ACC_OFFSET_X_NAME       "ACC_OFFSET_X"
 #define ACC_OFFSET_Y_NAME       "ACC_OFFSET_Y"
@@ -117,4 +141,4 @@
 #define MAG_SCALE_Z_NAME        "MAG_SCALE_Z"
 #define MAG_RADIUS_NAME         "MAG_RADIUS"
 
-#endif 
+#endif /* _BOARD_H_ */

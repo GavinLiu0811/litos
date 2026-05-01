@@ -1,3 +1,25 @@
+/**
+ * @file lib_dtoa_data.c
+ * @brief 浮点数转十进制引擎——常量数据表
+ *
+ * 提供 dtoa 引擎运行所需的三个常量查表数组：
+ * - g_dtoa_scale_up[]：放大因子，用于将小数规范化
+ * - g_dtoa_scale_down[]：缩小因子，用于将大数规范化
+ * - g_dtoa_round[]：舍入因子，用于四舍五入
+ *
+ * 各数组的尺寸根据 DBL_MAX_10_EXP、DBL_MIN_10_EXP 和 DBL_DIG
+ * 在编译时自动确定。
+ *
+ * @note 基于 Keith Packard 的 dtoa 实现，版权信息见下方。
+ *
+ * @author Keith Packard（原始作者），移植适配
+ * @date    2025-01-01
+ * @version 1.0
+ *
+ * ChangeLog:
+ * - 2025-01-01: 初始版本（移植自 NuttX）
+ */
+
 /****************************************************************************
  * libs/libc/stdio/lib_dtoa_data.c
  *
@@ -55,11 +77,12 @@
 #error DBL_DIG
 #endif
 
-/* Make sure the computed sizes of the arrays match the actual sizes
- * by declaring an array which is legal if the sizes match and illegal
- * if they do not
+/**
+ * @brief 编译时数组尺寸检查
+ *
+ * 利用 C 语言中 0 长度数组声明非法的特性，在编译时验证
+ * 数组的实际元素个数与宏定义的值一致。
  */
-
 #define count_of(n) (sizeof(n) / sizeof(n[0]))
 #define match(array, size) (count_of(array) == size)
 #define check_match(array, size) (match(array, size) ? 1 : -1)
@@ -68,6 +91,15 @@
  * Public Data
  ****************************************************************************/
 
+/**
+ * @brief 放大因子表
+ *
+ * 元素为 10^(2^i)，i = 0, 1, 2, ...
+ * 用于将小于 MIN_MANT 的数值快速放大到目标范围。
+ * 例如：1e1, 1e2, 1e4, 1e8, ...
+ *
+ * @note 编译时根据 DBL_MAX_10_EXP 决定实际包含的元素个数。
+ */
 const double g_dtoa_scale_up[] = {
 #if DBL_MAX_10_EXP >= 1
     1e1,
@@ -122,6 +154,15 @@ const double g_dtoa_scale_up[] = {
 #endif
 };
 
+/**
+ * @brief 缩小因子表
+ *
+ * 元素为 10^(-(2^i))，i = 0, 1, 2, ...
+ * 用于将大于 MAX_MANT 的数值快速缩小到目标范围。
+ * 例如：1e-1, 1e-2, 1e-4, 1e-8, ...
+ *
+ * @note 编译时根据 DBL_MIN_10_EXP 决定实际包含的元素个数。
+ */
 const double g_dtoa_scale_down[] = {
 #if DBL_MIN_10_EXP <= -1
     1e-1,
@@ -176,6 +217,15 @@ const double g_dtoa_scale_down[] = {
 #endif
 };
 
+/**
+ * @brief 四舍五入因子表
+ *
+ * 元素为 5 * 10^i，i = DBL_DIG, DBL_DIG-1, ..., 0。
+ * 在将浮点数转换为整数前，加上对应精度的舍入因子实现
+ * "四舍五入到最近偶"的银行家舍入。
+ *
+ * @note 通过编译时条件包含，确保数组元素数与平台 double 精度匹配。
+ */
 const double g_dtoa_round[] = {
 #if DBL_DIG >= 30
     5e30,

@@ -1,3 +1,16 @@
+/**
+ * @file    port.c
+ * @brief   FreeRTOS ARMv7-M (Cortex-M7) 端口实现
+ * @author  FreeRTOS Team / LitOS Team
+ * @date    2021
+ *
+ * @details FreeRTOS ARM Cortex-M7 架构相关函数实现。
+ *          提供任务栈初始化、调度器启动/停止、临界区管理、
+ *          PendSV/SysTick/SVC 中断处理、FPU 使能、
+ *          无滴答空闲模式 (Tickless Idle) 和中断优先级验证等功能。
+ *          本文件遵循 FreeRTOS 内核 MIT 许可证。
+ */
+
 /*
  * FreeRTOS Kernel <DEVELOPMENT BRANCH>
  * Copyright (C) 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
@@ -38,7 +51,7 @@
     #error This port can only be used when the project options are configured to enable hardware floating point support.
 #endif
 
-/* Prototype of all Interrupt Service Routines (ISRs). */
+/* Interrupt Service Routine (ISR) 函数指针类型 */
 typedef void ( * portISR_t )( void );
 
 /* Constants required to manipulate the core.  Registers first... */
@@ -190,8 +203,17 @@ static UBaseType_t uxCriticalNesting = 0xaaaaaaaa;
 
 /*-----------------------------------------------------------*/
 
-/*
- * See header file for description.
+/**
+ * @brief 初始化任务栈帧
+ * @param pxTopOfStack 栈顶指针
+ * @param pxCode       任务入口函数
+ * @param pvParameters 任务参数
+ * @return 初始化后的栈顶指针
+ *
+ * @details 模拟上下文切换中断后的栈帧布局：
+ *          xPSR/PC/LR/R12/R3~R0（硬件自动压栈）
+ *          + EXC_RETURN + R11~R4（软件压栈）。
+ *          PC 位 0 清零确保 Thumb 模式。
  */
 StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
                                      TaskFunction_t pxCode,
@@ -225,6 +247,12 @@ StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 任务错误退出处理函数
+ *
+ * @details 当任务从实现函数返回时被调用。
+ *          触发 configASSERT 后进入无限循环，提示应用程序编写者捕获此错误。
+ */
 static void prvTaskExitError( void )
 {
     volatile uint32_t ulDummy = 0;
@@ -251,6 +279,12 @@ static void prvTaskExitError( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief SVC 异常处理函数（启动第一个任务）
+ *
+ * @details 从 pxCurrentTCB 获取任务栈指针，
+ *          恢复 R4~R11 和 EXC_RETURN，设置 PSP 后返回任务上下文。
+ */
 void vPortSVCHandler( void )
 {
     __asm volatile (
@@ -269,6 +303,13 @@ void vPortSVCHandler( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 启动第一个任务
+ *
+ * @details 使用 NVIC VTOR 寄存器定位向量表起始地址，
+ *          将 MSP 设为栈顶，清除 FPU 使用标志，全局使能中断，
+ *          通过 SVC 0 指令触发上下文切换启动第一个任务。
+ */
 static void prvPortStartFirstTask( void )
 {
     /* Start the first task.  This also clears the bit that indicates the FPU is
@@ -293,8 +334,14 @@ static void prvPortStartFirstTask( void )
 }
 /*-----------------------------------------------------------*/
 
-/*
- * See header file for description.
+/**
+ * @brief 启动 FreeRTOS 调度器
+ * @return 不应返回
+ *
+ * @details 验证中断处理程序安装是否正确（当 configCHECK_HANDLER_INSTALLATION=1），
+ *          计算有效优先级位数，设置 PendSV/SysTick 为最低优先级，
+ *          SVCall 为最高优先级，启动 SysTick 定时器，
+ *          使能 FPU 和惰性保存，启动第一个任务。
  */
 BaseType_t xPortStartScheduler( void )
 {
@@ -452,6 +499,11 @@ BaseType_t xPortStartScheduler( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 停止 FreeRTOS 调度器
+ *
+ * @details 本端口不支持调度器停止后继续执行，触发 assert。
+ */
 void vPortEndScheduler( void )
 {
     /* Not implemented in ports where there is nothing to return to.
@@ -460,6 +512,12 @@ void vPortEndScheduler( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 进入临界区（禁用中断）
+ *
+ * @details 调用 portDISABLE_INTERRUPTS() 后递增临界区嵌套计数。
+ *          若在中断上下文中调用则触发 assert。
+ */
 void vPortEnterCritical( void )
 {
     portDISABLE_INTERRUPTS();
@@ -477,6 +535,11 @@ void vPortEnterCritical( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief 退出临界区（恢复中断）
+ *
+ * @details 递减临界区嵌套计数，为 0 时调用 portENABLE_INTERRUPTS() 开启中断。
+ */
 void vPortExitCritical( void )
 {
     configASSERT( uxCriticalNesting );
@@ -489,6 +552,15 @@ void vPortExitCritical( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief PendSV 异常处理函数（上下文切换核心）
+ *
+ * @details 保存当前任务上下文（R4~R11 + EXC_RETURN + FPU 寄存器 S16~S31），
+ *          调用 vTaskSwitchContext 选择下一个任务，
+ *          恢复新任务的上下文。支持 FPU 惰性保存。
+ *
+ * @note 使用 CPSID I / CPSIE I 序列解决 Cortex-M7 r0p1 Errata 837070。
+ */
 void xPortPendSVHandler( void )
 {
     /* This is a naked function. */
@@ -547,6 +619,12 @@ void xPortPendSVHandler( void )
 }
 /*-----------------------------------------------------------*/
 
+/**
+ * @brief SysTick 中断处理函数
+ *
+ * @details 递增 RTOS 滴答计数。若需要上下文切换，设置 PendSV 标志位。
+ *          运行时所有中断未被屏蔽。
+ */
 void xPortSysTickHandler( void )
 {
     /* The SysTick runs at the lowest interrupt priority, so when this interrupt
@@ -576,6 +654,16 @@ void xPortSysTickHandler( void )
 
 #if ( configUSE_TICKLESS_IDLE == 1 )
 
+    /**
+     * @brief 抑制滴答中断并进入休眠（Tickless Idle 模式）
+     * @param xExpectedIdleTime 预期的空闲滴答数
+     *
+     * @details 进入低功耗模式前停止 SysTick，使用 SysTick 当前值和重载值
+     *          计算休眠时长。休眠结束后重新校准 SysTick 并调用
+     *          vTaskStepTick 更新 RTOS 时间。
+     *          支持 configPRE_SLEEP_PROCESSING / configPOST_SLEEP_PROCESSING
+     *          用户自定义钩子。
+     */
     __attribute__( ( weak ) ) void vPortSuppressTicksAndSleep( TickType_t xExpectedIdleTime )
     {
         uint32_t ulReloadValue, ulCompleteTickPeriods, ulCompletedSysTickDecrements, ulSysTickDecrementsLeft;
@@ -795,9 +883,12 @@ void xPortSysTickHandler( void )
 #endif /* #if configUSE_TICKLESS_IDLE */
 /*-----------------------------------------------------------*/
 
-/*
- * Setup the systick timer to generate the tick interrupts at the required
- * frequency.
+/**
+ * @brief 配置 SysTick 定时器产生滴答中断
+ *
+ * @details 设置 SysTick 重载值，使能 SysTick 和其中断。
+ *          计算用于 Tickless Idle 模式的参数（每滴答计数值、
+ *          最大可抑制滴答数、停止定时器补偿）。
  */
 __attribute__( ( weak ) ) void vPortSetupTimerInterrupt( void )
 {
@@ -820,7 +911,11 @@ __attribute__( ( weak ) ) void vPortSetupTimerInterrupt( void )
 }
 /*-----------------------------------------------------------*/
 
-/* This is a naked function. */
+/**
+ * @brief 使能 VFP（浮点运算单元）
+ *
+ * @details 向 CPACR 寄存器写入 CP10 和 CP11 协处理器全访问权限位。
+ */
 static void vPortEnableVFP( void )
 {
     __asm volatile
@@ -838,6 +933,14 @@ static void vPortEnableVFP( void )
 
 #if ( configASSERT_DEFINED == 1 )
 
+    /**
+     * @brief 验证当前中断优先级是否有效
+     *
+     * @details 检查当前正在执行的中断优先级是否不高于
+     *          configMAX_SYSCALL_INTERRUPT_PRIORITY。
+     *          同时验证优先级分组是否设置了正确的抢占优先级位。
+     *          如无效则触发 assert。
+     */
     void vPortValidateInterruptPriority( void )
     {
         uint32_t ulCurrentInterrupt;

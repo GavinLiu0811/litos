@@ -1,8 +1,31 @@
+/**
+ * @file    drv_serial.c
+ * @brief   STM32H743VGT6 串口 (UART/USART) 驱动实现
+ * @author  LitOS Team
+ * @date    2024
+ *
+ * @details 使用 STM32H7 LL 库实现 USART 收发驱动。
+ *          支持 USART1~USART6、UART4、UART5、UART7、UART8 共 8 个串口。
+ *          提供 GPIO 初始化、串口配置、轮询收发、中断收发、
+ *          中断使能/禁能、IRQ 处理函数等功能。
+ *          支持中断接收、发送完成和空闲线中断。
+ *
+ * ChangeLog:
+ * - 2024: 初始版本
+ */
+
 #include "drv_serial.h"
 #include "device.h"
 #include "serial.h"
 #include "irq.h"
 
+/**
+ * @brief 初始化 UART GPIO 引脚（复用模式）
+ * @param port 串口数据指针
+ *
+ * @details 配置 TXD 和 RXD 引脚为复用推挽输出/输入模式，
+ *          使能对应 GPIO 端口的 AHB4 时钟。
+ */
 void stm32h7xx_uart_gpio_init(struct stm32h7xx_uart_data_s *port)
 {
     LL_GPIO_InitTypeDef   GPIO_InitStruct  = {0};
@@ -23,6 +46,12 @@ void stm32h7xx_uart_gpio_init(struct stm32h7xx_uart_data_s *port)
     LL_GPIO_Init(port->rxd->port, &GPIO_InitStruct);
 }	
 	
+/**
+ * @brief 配置串口参数（波特率、数据位、停止位、校验）
+ * @param serial 串口设备结构体指针
+ * @param cfg    串口配置参数指针
+ * @return 成功返回 0，使能时钟失败返回 -1
+ */
 int32_t stm32h7xx_uart_config(struct lt_serial_s *serial,struct lt_serial_cfg_s *cfg)
 {
 	struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -62,6 +91,14 @@ int32_t stm32h7xx_uart_config(struct lt_serial_s *serial,struct lt_serial_cfg_s 
     
 	return 0;
 }
+
+/**
+ * @brief 配置串口中断（NVIC 优先级和使能）
+ * @param serial 串口设备结构体指针
+ *
+ * @details 设置 USART 中断优先级，使能 NVIC 中断，
+ *          初始禁用所有 USART 中断并清除发送完成标志。
+ */
 static void stm32h7xx_uart_irq_config(struct lt_serial_s *serial)
 {   
     struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -76,6 +113,11 @@ static void stm32h7xx_uart_irq_config(struct lt_serial_s *serial)
     LL_USART_ClearFlag_TC(port->USARTx);
 }
 
+/**
+ * @brief 串口初始化（GPIO + 配置 + 中断）
+ * @param serial 串口设备结构体指针
+ * @return 成功返回 0，使能时钟失败返回 -1
+ */
 int32_t stm32h7_uart_init(struct lt_serial_s *serial)
 {
 	struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -95,6 +137,14 @@ int32_t stm32h7_uart_init(struct lt_serial_s *serial)
 	return 0;
 }
 
+/**
+ * @brief 串口发送单个字符（轮询模式）
+ * @param serial 串口设备结构体指针
+ * @param ch     要发送的字符
+ * @return 成功返回 1
+ *
+ * @details 等待发送数据寄存器空，然后写入数据。
+ */
 int32_t stm32h7_putc(struct lt_serial_s *serial,unsigned char ch)
 {
     struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -104,6 +154,15 @@ int32_t stm32h7_putc(struct lt_serial_s *serial,unsigned char ch)
 	return 1;
 }
 
+/**
+ * @brief 串口接收单个字符（轮询 + 中断缓存）
+ * @param serial 串口设备结构体指针
+ * @param ch     接收字符的缓冲区指针
+ * @return 成功返回 1，无数据返回 0
+ *
+ * @details 优先检查 RXNE 标志位读取硬件接收数据寄存器；
+ *          若无硬件数据则检查中断接收缓存 (new_data_from_int)。
+ */
 int32_t stm32h7_getc(struct lt_serial_s *serial,unsigned char *ch)
 {
     struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -123,6 +182,11 @@ int32_t stm32h7_getc(struct lt_serial_s *serial,unsigned char *ch)
 	return 0;
 }
 
+/**
+ * @brief 使能串口中断
+ * @param serial 串口设备结构体指针
+ * @param irq    中断类型 (SERIAL_INT_TXDONE / SERIAL_INT_RXDONE / SERIAL_INT_IDLE)
+ */
 void stm32h7_enable_irq(struct lt_serial_s *serial, int32_t irq)
 {
 	struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -135,6 +199,11 @@ void stm32h7_enable_irq(struct lt_serial_s *serial, int32_t irq)
     }
 }
 
+/**
+ * @brief 禁用串口中断
+ * @param serial 串口设备结构体指针
+ * @param irq    中断类型 (SERIAL_INT_TXDONE / SERIAL_INT_RXDONE / SERIAL_INT_IDLE)
+ */
 void stm32h7_disable_irq(struct lt_serial_s *serial,int32_t irq)
 {
 	struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -147,8 +216,19 @@ void stm32h7_disable_irq(struct lt_serial_s *serial,int32_t irq)
     }
 }
 
+/** @brief 全局串口设备指针数组，按索引 0~7 对应各 USART/UART */
 struct lt_serial_s           *stm32_serial[8];
 
+/**
+ * @brief 注册串口设备到 LiteOS 串口框架
+ * @param name   设备名称字符串
+ * @param serial 串口设备结构体指针
+ * @param uart   串口私有数据指针
+ * @param flag   设备打开标志
+ *
+ * @details 绑定串口操作函数，并将串口设备注册到全局数组和串口框架。
+ *          根据 USARTx 的类型自动分配数组索引 (USART1=0 ~ UART8=7)。
+ */
 void stm32h7xx_serial_register(char *name,struct lt_serial_s *serial,struct stm32h7xx_uart_data_s *uart,uint16_t flag)
 {	
 	serial->putc         = stm32h7_putc;
@@ -187,6 +267,15 @@ void stm32h7xx_serial_register(char *name,struct lt_serial_s *serial,struct stm3
 	serial_device_register(serial,name,flag);
 }
 
+/**
+ * @brief 通用 UART 中断处理函数
+ * @param serial 串口设备结构体指针
+ *
+ * @details 检查并处理以下中断事件:
+ *          - RXDONE: 接收数据寄存器非空中断，读取数据存入中断缓存
+ *          - TXDONE: 发送完成中断
+ *          - IDLE:   空闲线中断（需使能后生效）
+ */
 void uart_irq_handler(struct lt_serial_s *serial)
 {
     struct stm32h7xx_uart_data_s *port = (struct stm32h7xx_uart_data_s *)serial->priv;
@@ -210,7 +299,9 @@ void uart_irq_handler(struct lt_serial_s *serial)
     }
 }
 
-
+/**
+ * @brief USART1 中断服务函数
+ */
 void USART1_IRQHandler(void)
 {
 	/* enter interrupt */
@@ -220,7 +311,9 @@ void USART1_IRQHandler(void)
     lt_exit_interrupt();
 }
 
-
+/**
+ * @brief USART2 中断服务函数
+ */
 void USART2_IRQHandler(void)
 {
 	/* enter interrupt */
@@ -230,7 +323,9 @@ void USART2_IRQHandler(void)
     lt_exit_interrupt();
 }
 
-
+/**
+ * @brief USART3 中断服务函数
+ */
 void USART3_IRQHandler(void)
 {
 	/* enter interrupt */
@@ -240,6 +335,9 @@ void USART3_IRQHandler(void)
     lt_exit_interrupt();
 }
 
+/**
+ * @brief UART4 中断服务函数
+ */
 void UART4_IRQHandler(void)
 {
 	/* enter interrupt */
@@ -249,6 +347,9 @@ void UART4_IRQHandler(void)
     lt_exit_interrupt();
 }
 
+/**
+ * @brief UART5 中断服务函数
+ */
 void UART5_IRQHandler(void)
 {
 
@@ -259,6 +360,9 @@ void UART5_IRQHandler(void)
     lt_exit_interrupt();
 }
 
+/**
+ * @brief USART6 中断服务函数
+ */
 void USART6_IRQHandler(void)
 {   
 	/* enter interrupt */
@@ -268,6 +372,11 @@ void USART6_IRQHandler(void)
     lt_exit_interrupt();
 }
 
+/**
+ * @brief UART7 中断服务函数
+ *
+ * @note 当前 UART7 与 UART8 共享 stm32_serial[7] 指针。
+ */
 void UART7_IRQHandler(void)
 {
     /* enter interrupt */
@@ -277,6 +386,11 @@ void UART7_IRQHandler(void)
     lt_exit_interrupt();
 }
 
+/**
+ * @brief UART8 中断服务函数
+ *
+ * @note 当前 UART7 与 UART8 共享 stm32_serial[7] 指针。
+ */
 void UART8_IRQHandler(void)
 {  
 	/* enter interrupt */

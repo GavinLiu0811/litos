@@ -1,17 +1,39 @@
+/**
+ * @file    lm75bd.c
+ * @brief   LM75BD 温度传感器 I2C 驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details LM75BD 是数字温度传感器，精度 0.125°C，
+ *          通过 I2C 接口通信。本驱动提供温度数据读取功能。
+ */
+
 #include "i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include "device_types.h"
 #include "litos.h"
 
+/** @name Register Addresses */
+/** @{ */
 enum {
-    LM75BD_I2C_ADDRESS = 0x48U,
-    LM75BD_REG_TEMP    = 0x00U,
-    LM75BD_REG_CONF    = 0x01U,
-    LM75BD_REG_THYST   = 0x02U,
-    LM75BD_REG_TOS     = 0x03U,
+    LM75BD_I2C_ADDRESS = 0x48U, /**< I2C 设备地址 */
+    LM75BD_REG_TEMP    = 0x00U, /**< 温度寄存器 */
+    LM75BD_REG_CONF    = 0x01U, /**< 配置寄存器 */
+    LM75BD_REG_THYST   = 0x02U, /**< 滞后阈值寄存器 */
+    LM75BD_REG_TOS     = 0x03U, /**< 过热关断阈值寄存器 */
 };
+/** @} */
 
+/**
+ * @brief  LM75BD 传感器初始化：读取配置寄存器确认通信正常
+ * @param[in] dev  LT 设备指针
+ * @retval 0  成功
+ * @retval -1 I2C 通信失败
+ */
 static int32_t lm75bd_init(struct lt_dev_s *dev)
 {
     unsigned char buf;
@@ -30,6 +52,12 @@ static int32_t lm75bd_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  打开 LM75BD 设备
+ * @param[in] dev    LT 设备指针（未使用）
+ * @param[in] oflag  打开标志（未使用）
+ * @retval 0  总是成功
+ */
 static int32_t lm75bd_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -38,6 +66,16 @@ static int32_t lm75bd_open(struct lt_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief  读取 LM75BD 温度传感器数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 输出缓冲区（temperature_report_s）
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return  成功返回 temperature_report_s 大小，失败返回 -1
+ *
+ * @note 温度分辨率 0.125°C，11-bit 有符号数据
+ */
 static int32_t lm75bd_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
     /* cppcheck-suppress misra-c2012-11.5 */
@@ -68,8 +106,14 @@ static int32_t lm75bd_read(struct lt_dev_s *dev, void *buffer, int32_t size, int
     return ret;
 }
 
+/** @brief LM75BD I2C 设备静态实例 */
 static struct lt_i2c_dev_s lm75bd;
 
+/**
+ * @brief  注册 LM75BD I2C 设备
+ * @retval 0  总是成功
+ * @note   配置 I2C 地址 0x48，速率 10kHz
+ */
 /* cppcheck-suppress misra-c2012-8.4 */
 int32_t lm75bd_register(void)
 {

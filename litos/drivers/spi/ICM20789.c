@@ -1,7 +1,25 @@
+/**
+ * @file ICM20789.c
+ * @brief ICM-20789 SPI 六轴 IMU 传感器驱动
+ * @author litos
+ * @date 2021
+ *
+ * ChangeLog:
+ * - 2021: Initial version
+ *
+ * 本驱动通过 SPI 接口与 InvenSense ICM-20789 IMU 通信，
+ * 支持加速度计、陀螺仪和内部温度传感器数据读取。
+ */
+
 #include "hal_spi.h"
 #include "hal_sensor.h"
 #include "stm32f4xx.h"
 
+/**
+ * @defgroup ICM20789_Registers ICM20789 Register Addresses
+ * @brief ICM-20789 寄存器地址定义
+ * @{
+ */
 /* Register addresses */
 enum {
     ICM_XG_OFFS_TC        = 0x00U,
@@ -59,6 +77,13 @@ enum {
     icm20789_WHO_AM_I_VALUE = 0x03U
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM20789_BitMasks ICM20789 Bit Masks
+ * @brief ICM-20789 寄存器位掩码定义
+ * @{
+ */
 /* Bit masks */
 enum {
     BITS_SLEEP                = 0x40U,
@@ -94,17 +119,85 @@ enum {
     BIT_TEMP                  = 0x01U
 };
 
+/** @} */
+
 /* Forward declarations */
+/**
+ * @brief 向 ICM20789 寄存器写入一个字节
+ * @param[in] dev HAL 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] dat 要写入的数据
+ */
 static void icm20789_write_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t dat);
+/**
+ * @brief 从 ICM20789 寄存器读取一个字节
+ * @param[in]  dev HAL 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] dat 读取的数据缓冲区
+ */
 static void icm20789_read_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t *dat);
+/**
+ * @brief 从 ICM20789 连续读取多个寄存器
+ * @param[in]  dev  HAL 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm20789_read_multi(struct hal_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num);
+/**
+ * @brief 微秒级延时（软件延时循环）
+ * @param[in] ms 延时计数
+ */
 static void icm20789_delay_us(uint32_t ms);
+/**
+ * @brief 初始化 ICM20789 传感器
+ * @param[in] dev HAL 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int icm20789_init(struct hal_dev_s *dev);
+/**
+ * @brief 打开 ICM20789 设备
+ * @param[in] dev   HAL 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int icm20789_open(struct hal_dev_s *dev, uint16_t oflag);
+/**
+ * @brief 关闭 ICM20789 设备
+ * @param[in] dev HAL 设备指针
+ * @return 0 成功
+ */
 static int icm20789_close(struct hal_dev_s *dev);
+/**
+ * @brief 读取 ICM20789 传感器数据
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置
+ * @return size
+ */
 static int icm20789_read(struct hal_dev_s *dev, void *buffer, int size, int pos);
+/**
+ * @brief 写 ICM20789 设备
+ * @param[in] dev    HAL 设备指针
+ * @param[in] buffer 写入数据指针
+ * @param[in] size   数据大小
+ * @param[in] pos    写入位置
+ * @return size
+ */
 static int icm20789_write(struct hal_dev_s *dev, const void *buffer, int size, int pos);
+/**
+ * @brief ICM20789 设备 IO 控制
+ * @param[in] dev  HAL 设备指针
+ * @param[in] cmd  控制命令
+ * @param[in] args 命令参数
+ * @return 0
+ */
 static int icm20789_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args);
+/**
+ * @brief 注册 ICM20789 SPI 设备
+ * @return 0 成功
+ */
 int icm20789_register(void);
 
 static void icm20789_write_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t dat)
@@ -125,6 +218,12 @@ static void icm20789_write_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t dat)
     (void)hal_spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 从 ICM20789 寄存器读取一个字节
+ * @param[in]  dev HAL 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] dat 读取的数据缓冲区
+ */
 static void icm20789_read_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t *dat)
 {
     struct hal_spi_msg_s msg;
@@ -146,6 +245,13 @@ static void icm20789_read_reg(struct hal_dev_s *dev, uint8_t reg, uint8_t *dat)
     *dat = recv_buffer[1];
 }
 
+/**
+ * @brief 从 ICM20789 连续读取多个寄存器
+ * @param[in]  dev  HAL 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm20789_read_multi(struct hal_dev_s *dev, uint8_t reg, uint8_t *buff, uint8_t num)
 {
     uint8_t cmd = (uint8_t)(0x80U | reg);
@@ -168,6 +274,10 @@ static void icm20789_read_multi(struct hal_dev_s *dev, uint8_t reg, uint8_t *buf
     (void)hal_spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 微秒级延时（软件延时循环）
+ * @param[in] ms 延时计数
+ */
 static void icm20789_delay_us(uint32_t ms)
 {
     volatile int i;
@@ -179,13 +289,26 @@ static void icm20789_delay_us(uint32_t ms)
     }
 }
 
+/**
+ * @brief ICM20789 IMU 配置结构体
+ *
+ * 存储加速度计和陀螺仪的量程及比例因子。
+ */
 struct icm20789_config_s {
-    float acc_range;
-    float gyro_range;
-    float acc_scale;
-    float gyro_scale;
+    float acc_range;   /**< 加速度计量程 (G) */
+    float gyro_range;  /**< 陀螺仪量程 (dps) */
+    float acc_scale;   /**< 加速度计比例因子 */
+    float gyro_scale;  /**< 陀螺仪比例因子 */
 };
 
+/**
+ * @brief 初始化 ICM20789 传感器
+ *
+ * 配置 SPI 速度、校验芯片 ID、执行复位和信号路径复位、
+ * 配置时钟源、采样率、陀螺仪和加速度计量程。
+ * @param[in] dev HAL 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int icm20789_init(struct hal_dev_s *dev)
 {
     int ret = -1;
@@ -231,6 +354,12 @@ static int icm20789_init(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 打开 ICM20789 设备
+ * @param[in] dev   HAL 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int icm20789_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -238,12 +367,28 @@ static int icm20789_open(struct hal_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 关闭 ICM20789 设备
+ * @param[in] dev HAL 设备指针
+ * @return 0 成功
+ */
 static int icm20789_close(struct hal_dev_s *dev)
 {
     (void)dev;
     return 0;
 }
 
+/**
+ * @brief 读取 ICM20789 传感器的加速度、陀螺仪和温度数据
+ *
+ * 通过多字节读取一次性获取 14 字节原始数据，
+ * 转换为物理单位后填入 IMU 报告结构体。
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer IMU 报告缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return size（全部读取）
+ */
 static int icm20789_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
     int i = 0;
@@ -289,6 +434,14 @@ static int icm20789_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
     return size;
 }
 
+/**
+ * @brief 写 ICM20789 设备
+ * @param[in] dev    HAL 设备指针
+ * @param[in] buffer 写入数据指针
+ * @param[in] size   数据大小
+ * @param[in] pos    写入位置（未使用）
+ * @return size
+ */
 static int icm20789_write(struct hal_dev_s *dev, const void *buffer, int size, int pos)
 {
     (void)dev;
@@ -297,6 +450,13 @@ static int icm20789_write(struct hal_dev_s *dev, const void *buffer, int size, i
     return size;
 }
 
+/**
+ * @brief ICM20789 设备 IO 控制
+ * @param[in] dev  HAL 设备指针
+ * @param[in] cmd  控制命令
+ * @param[in] args 命令参数
+ * @return 0
+ */
 static int icm20789_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
 {
     (void)dev;
@@ -310,6 +470,13 @@ static struct hal_spi_dev_s icm20789_spi;
 #pragma cppcheck_suppress misra-c2012-8.4
 static struct icm20789_config_s icm20789_config;
 
+/**
+ * @brief 注册 ICM20789 SPI 设备
+ *
+ * 初始化 SPI 总线配置和 IMU 量程比例因子，
+ * 然后通过 HAL SPI 框架注册设备。
+ * @return 0 成功, -1 失败
+ */
 #pragma cppcheck_suppress misra-c2012-8.7
 int icm20789_register(void)
 {

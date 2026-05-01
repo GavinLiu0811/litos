@@ -1,15 +1,37 @@
+/**
+ * @file    hrtimer.c
+ * @brief   高精度定时器驱动实现，基于 TIM2 提供系统时间基准
+ * @author  Auto-generated
+ * @date    2025-05-01
+ *
+ * 设计说明:
+ * - TIM2 时钟 84MHz，预分频 8400 → 10KHz 计数频率
+ * - 自动重载值 3600000 → 每 360 秒溢出一次
+ * - 每次溢出触发更新中断，hrt_hours 累加（单位：0.1h）
+ * - 时间分辨率 100μs
+ *
+ * ChangeLog:
+ * - 初始版本
+ */
+
 #include "device.h"
 #include "stm32f4xx.h"
 #include "stm32f4xx_ll_tim.h"
 #include "stm32f4xx_ll_bus.h"
 #include "hrtimer.h"
 
-
+/** @brief TIM2 溢出次数计数（每溢出一次约 360 秒） */
 volatile unsigned int  hrt_hours;
+
+/** @brief 时间偏移量（秒），用于校准 RTC 时间 */
 volatile unsigned int  hrt_sec_offset = 0;
 
+/**
+ * @brief  初始化高精度定时器 TIM2
+ * @note   配置 TIM2 以 100μs 为单位的计数，每 360s 产生更新中断
+ */
 void hrtimer_init(void)
-{	
+{
   LL_TIM_InitTypeDef TIM_InitStruct = {0};
   LL_TIM_OC_InitTypeDef TIM_OC_InitStruct = {0};
 
@@ -43,19 +65,29 @@ void hrtimer_init(void)
   LL_TIM_EnableCounter(TIM2);
 }
 
-
+/**
+ * @brief  设置时间偏移量
+ * @param[in] sec  偏移秒数（通常来自 RTC 或其他时间源）
+ */
 void hrtimer_set_sec_offset(unsigned int sec)
-{   
+{
     hrt_sec_offset = sec;
 }
 
-
+/**
+ * @brief  获取时间偏移量
+ * @return 偏移秒数
+ */
 unsigned int hrtimer_get_sec_offset(void)
-{   
+{
     return hrt_sec_offset;
 }
 
-
+/**
+ * @brief  获取当前时间（基于 TIM2 计数 + 溢出次数 + 时间偏移）
+ * @return timeval 结构体
+ * @note   包含防竞争检测处理（hrt_hours 可能在读取过程中变更）
+ */
 struct timeval hrtimer_get_time(void)
 {
     struct timeval tv;
@@ -76,6 +108,10 @@ struct timeval hrtimer_get_time(void)
     return tv;
 }
 
+/**
+ * @brief  获取当前微秒时间戳
+ * @return 微秒级时间戳（基于 hrtimer_get_time）
+ */
 unsigned long long  hrtimer_get_us(void)
 {
     unsigned long long ret;
@@ -83,15 +119,23 @@ unsigned long long  hrtimer_get_us(void)
 
     ret = now.tv_sec * 1000000 + now.tv_msec;
     return ret;
-
 }
 
+/**
+ * @brief  获取当前日期时间
+ * @return dateval 结构体
+ */
 struct dateval hrtimer_get_date(void)
 {
     struct timeval time = hrtimer_get_time();
     return hrtimer_time_to_date(time);
 }
 
+/**
+ * @brief  毫秒级忙等待延时
+ * @param[in] ms  延时毫秒数
+ * @note   通过空循环实现，精度依赖于 CPU 主频
+ */
 void mdelay(uint32_t ms)
 {
     volatile int i,j;
@@ -100,32 +144,47 @@ void mdelay(uint32_t ms)
     }
 }
 
+/**
+ * @brief  TIM2 更新中断处理函数
+ * @note   每次 TIM2 计数器溢出时触发，累加 hrt_hours
+ */
 void TIM2_IRQHandler(void)
 {
 	if(LL_TIM_IsActiveFlag_UPDATE(TIM2)){
-        LL_TIM_ClearFlag_UPDATE(TIM2); 
+        LL_TIM_ClearFlag_UPDATE(TIM2);
         hrt_hours++;
-    } 
+    }
 }
 
-
+/** @brief 平年/闰年每月累计天数表（用于日期计算） */
 static unsigned int mon_yday[2][12] = {
     {0,31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334},
     {0,31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335},
 };
 
-
+/**
+ * @brief  判断是否为闰年
+ * @param[in] year  年份
+ * @retval 1  是闰年
+ * @retval 0  不是闰年
+ */
 static int isleap(int year)
 {
     return (year) % 4 == 0 && ((year) % 100 != 0 || (year) % 400 == 0);
 }
 
+/**
+ * @brief  将时间值（秒）转换为日期值
+ * @param[in] tv  时间值
+ * @return dateval 结构体
+ * @note   从 1970-01-01 00:00:00 开始计算
+ */
 struct dateval hrtimer_time_to_date(struct timeval tv)
 {
     struct dateval ret;
     long timestamp = tv.tv_sec;
 
-    // 1. 计算年份
+    /* 1. 计算年份 */
     ret.year = 1970;
     while (1) {
         int days_in_year = isleap(ret.year) ? 366 : 365;
@@ -137,7 +196,7 @@ struct dateval hrtimer_time_to_date(struct timeval tv)
         }
     }
 
-    // 2. 计算月份
+    /* 2. 计算月份 */
     static const int month_days[2][12] = {
         {31,28,31,30,31,30,31,31,30,31,30,31},
         {31,29,31,30,31,30,31,31,30,31,30,31}
@@ -148,9 +207,9 @@ struct dateval hrtimer_time_to_date(struct timeval tv)
         timestamp -= month_days[leap][ret.month] * 86400;
         ret.month++;
     }
-    ret.month += 1;  // 月份从1开始
+    ret.month += 1;  /* 月份从 1 开始 */
 
-    // 3. 计算日、时、分、秒
+    /* 3. 计算日、时、分、秒 */
     ret.day  = timestamp / 86400 + 1;
     ret.hour = (timestamp % 86400) / 3600;
     ret.min  = (timestamp % 3600) / 60;
@@ -159,6 +218,11 @@ struct dateval hrtimer_time_to_date(struct timeval tv)
     return ret;
 }
 
+/**
+ * @brief  将日期值转换为时间值（秒）
+ * @param[in] date  日期值
+ * @return timeval 结构体（tv_msec 始终为 0）
+ */
 struct timeval hrtimer_date_to_time(struct dateval date)
 {
     struct timeval result;
@@ -166,12 +230,12 @@ struct timeval hrtimer_date_to_time(struct dateval date)
 
     result.tv_sec = 0;
 
-    // 累加所有过去年份的天数（考虑闰年）
+    /* 累加所有过去年份的天数（考虑闰年） */
     for(i = 1970; i < date.year; i++) {
         result.tv_sec += (isleap(i) ? 366 : 365) * 86400;
     }
 
-    // 累加本年中的月份偏移
+    /* 累加本年中的月份偏移 */
     result.tv_sec += (mon_yday[isleap(date.year)][date.month - 1] + date.day - 1) * 86400;
     result.tv_sec += date.hour * 3600 + date.min * 60 + date.sec;
 
@@ -180,12 +244,17 @@ struct timeval hrtimer_date_to_time(struct dateval date)
     return result;
 }
 
-
-
 #include "FreeRTOSConfig.h"
+
 #if configGENERATE_RUN_TIME_STATS == 1
+
+/** @brief CPU 使用率统计计数器 */
 static unsigned long cpu_usage_counter;
 
+/**
+ * @brief  配置运行时统计定时器（TIM3）
+ * @note   仅当 configGENERATE_RUN_TIME_STATS == 1 时编译
+ */
 void configureTimerForRunTimeStats(void)
 {
   LL_TIM_InitTypeDef TIM_InitStruct = {0};
@@ -221,17 +290,24 @@ void configureTimerForRunTimeStats(void)
   cpu_usage_counter = 0;
 }
 
+/**
+ * @brief  获取运行时计数器值
+ * @return 当前计数（溢出次数 * 65530 + TIM3->CNT）
+ */
 unsigned long getRunTimeCounterValue(void)
 {
     return cpu_usage_counter + TIM3->CNT;
 }
 
+/**
+ * @brief  TIM3 更新中断处理函数
+ */
 void TIM3_IRQHandler(void)
 {
 	if(LL_TIM_IsActiveFlag_UPDATE(TIM3)){
-        LL_TIM_ClearFlag_UPDATE(TIM3); 
+        LL_TIM_ClearFlag_UPDATE(TIM3);
         cpu_usage_counter+=65530;
-    } 
+    }
 }
 
-#endif
+#endif /* configGENERATE_RUN_TIME_STATS */

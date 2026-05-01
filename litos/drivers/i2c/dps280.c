@@ -1,18 +1,37 @@
+/**
+ * @file    dps280.c
+ * @brief   DPS280 数字气压传感器 I2C 驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details DPS280 是 Infineon 出品的高精度数字气压/温度传感器，
+ *          支持 I2C 接口。本驱动提供校准系数读取、
+ *          温度/气压测量、配置及数据转换功能。
+ */
+
 #include "hal_i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <hal_sensor.h>
 
-/* Attributes: Product identification and version */
-
+/** @name Device Information */
+/** @{ */
 static const char * const VENDOR_NAME = "Infineon";
 static const char * const DRIVER_NAME = "IFXDD";
 static const char * const DEVICE_NAME = "Digital Barometric Pressure Sensor";
 static const char * const DEVICE_MODEL_NAME = "DPS280";
 static const double DEVICE_HW_VERSION = 1.0;
 static const double DRIVER_VERSION = 1.0;
+/** @} */
 
-/* Register addresses and bit masks */
+/**
+ * @name Register Addresses and Bit Masks
+ * @brief DPS280 寄存器地址、常量及校准系数用幂常量
+ * @{
+ */
 enum {
     DEVICE_PROD_REV_ID                        = 0x10U,
     IFX_DPS280_PROD_REV_ID_REG_ADDR           = 0x0DU,
@@ -76,107 +95,148 @@ enum {
     POW_2_12                                  = 0x1000U,
     POW_2_20                                  = 0x100000U,
     POW_2_19_MINUS_1                          = 524287U,
+/** @} */
 };
 
-/* _______________________________________________________ */
-
-/* Struct to hold calibration coefficients read from device */
+/**
+ * @struct  dps280_cal_coeff_regs_s
+ * @brief   DPS280 校准系数结构体，存储从 OTP 中读取的原始校准参数
+ */
 typedef struct {
-    int16_t C0;
-    int16_t C1;
-    int32_t C00;
-    int32_t C10;
-    int16_t C01;
-    int16_t C11;
-    int16_t C20;
-    int16_t C21;
-    int16_t C30;
+    int16_t C0;   /**< 温度系数 C0 (12-bit, signed) */
+    int16_t C1;   /**< 温度系数 C1 (12-bit, signed) */
+    int32_t C00;  /**< 压力系数 C00 (20-bit, signed) */
+    int32_t C10;  /**< 压力系数 C10 (20-bit, signed) */
+    int16_t C01;  /**< 压力系数 C01 (16-bit, signed) */
+    int16_t C11;  /**< 压力系数 C11 (16-bit, signed) */
+    int16_t C20;  /**< 压力系数 C20 (16-bit, signed) */
+    int16_t C21;  /**< 压力系数 C21 (16-bit, signed) */
+    int16_t C30;  /**< 压力系数 C30 (16-bit, signed) */
 } dps280_cal_coeff_regs_s;
 
+/**
+ * @enum   dps280_operating_modes_e
+ * @brief  DPS280 工作模式枚举
+ */
 typedef enum {
-    DPS280_MODE_IDLE                   = 0x00,
-    DPS280_MODE_COMMAND_PRESSURE       = 0x01,
-    DPS280_MODE_COMMAND_TEMPERATURE    = 0x02,
-    DPS280_MODE_BACKGROUND_PRESSURE    = 0x04,
-    DPS280_MODE_BACKGROUND_TEMPERATURE = 0x08,
-    DPS280_MODE_BACKGROUND_ALL         = 0x10,
+    DPS280_MODE_IDLE                   = 0x00, /**< 空闲模式 */
+    DPS280_MODE_COMMAND_PRESSURE       = 0x01, /**< 命令模式：单次压力测量 */
+    DPS280_MODE_COMMAND_TEMPERATURE    = 0x02, /**< 命令模式：单次温度测量 */
+    DPS280_MODE_BACKGROUND_PRESSURE    = 0x04, /**< 后台模式：连续压力测量 */
+    DPS280_MODE_BACKGROUND_TEMPERATURE = 0x08, /**< 后台模式：连续温度测量 */
+    DPS280_MODE_BACKGROUND_ALL         = 0x10, /**< 后台模式：连续压力+温度测量 */
 } dps280_operating_modes_e;
 
+/**
+ * @enum   dps280_scaling_coeffs_e
+ * @brief  过采样率对应的缩放系数，用于原始数据到物理值的转换
+ */
 typedef enum {
-    OSR_SF_1   = 524288,
-    OSR_SF_2   = 1572864,
-    OSR_SF_4   = 3670016,
-    OSR_SF_8   = 7864320,
-    OSR_SF_16  = 253952,
-    OSR_SF_32  = 516096,
-    OSR_SF_64  = 1040384,
-    OSR_SF_128 = 2088960,
+    OSR_SF_1   = 524288,  /**< OSR=1 缩放系数 */
+    OSR_SF_2   = 1572864, /**< OSR=2 缩放系数 */
+    OSR_SF_4   = 3670016, /**< OSR=4 缩放系数 */
+    OSR_SF_8   = 7864320, /**< OSR=8 缩放系数 */
+    OSR_SF_16  = 253952,  /**< OSR=16 缩放系数 */
+    OSR_SF_32  = 516096,  /**< OSR=32 缩放系数 */
+    OSR_SF_64  = 1040384, /**< OSR=64 缩放系数 */
+    OSR_SF_128 = 2088960, /**< OSR=128 缩放系数 */
 } dps280_scaling_coeffs_e;
 
+/**
+ * @enum   dps280_osr_e
+ * @brief  过采样率 (OSR) 配置枚举
+ */
 typedef enum {
-    OSR_1   = 0x00,
-    OSR_2   = 0x01,
-    OSR_4   = 0x02,
-    OSR_8   = 0x04,
-    OSR_16  = 0x08,
-    OSR_32  = 0x10,
-    OSR_64  = 0x20,
-    OSR_128 = 0x40,
+    OSR_1   = 0x00, /**< 过采样 1x */
+    OSR_2   = 0x01, /**< 过采样 2x */
+    OSR_4   = 0x02, /**< 过采样 4x */
+    OSR_8   = 0x04, /**< 过采样 8x */
+    OSR_16  = 0x08, /**< 过采样 16x */
+    OSR_32  = 0x10, /**< 过采样 32x */
+    OSR_64  = 0x20, /**< 过采样 64x */
+    OSR_128 = 0x40, /**< 过采样 128x */
 } dps280_osr_e;
 
+/**
+ * @enum   dps280_pm_rate_e
+ * @brief  压力测量速率 (PM_Rate) 配置枚举
+ */
 typedef enum {
-    PM_MR_1   = 0x00,
-    PM_MR_2   = 0x01,
-    PM_MR_4   = 0x02,
-    PM_MR_8   = 0x04,
-    PM_MR_16  = 0x08,
-    PM_MR_32  = 0x10,
-    PM_MR_64  = 0x20,
-    PM_MR_128 = 0x40,
+    PM_MR_1   = 0x00, /**< 1x 测量速率 */
+    PM_MR_2   = 0x01, /**< 2x 测量速率 */
+    PM_MR_4   = 0x02, /**< 4x 测量速率 */
+    PM_MR_8   = 0x04, /**< 8x 测量速率 */
+    PM_MR_16  = 0x08, /**< 16x 测量速率 */
+    PM_MR_32  = 0x10, /**< 32x 测量速率 */
+    PM_MR_64  = 0x20, /**< 64x 测量速率 */
+    PM_MR_128 = 0x40, /**< 128x 测量速率 */
 } dps280_pm_rate_e;
 
+/**
+ * @enum   dps280_tmp_rate_e
+ * @brief  温度测量速率 (TMP_Rate) 配置枚举
+ */
 typedef enum {
-    TMP_MR_1   = 0x00,
-    TMP_MR_2   = 0x01,
-    TMP_MR_4   = 0x02,
-    TMP_MR_8   = 0x04,
-    TMP_MR_16  = 0x08,
-    TMP_MR_32  = 0x10,
-    TMP_MR_64  = 0x20,
-    TMP_MR_128 = 0x40,
+    TMP_MR_1   = 0x00, /**< 1x 测量速率 */
+    TMP_MR_2   = 0x01, /**< 2x 测量速率 */
+    TMP_MR_4   = 0x02, /**< 4x 测量速率 */
+    TMP_MR_8   = 0x04, /**< 8x 测量速率 */
+    TMP_MR_16  = 0x08, /**< 16x 测量速率 */
+    TMP_MR_32  = 0x10, /**< 32x 测量速率 */
+    TMP_MR_64  = 0x20, /**< 64x 测量速率 */
+    TMP_MR_128 = 0x40, /**< 128x 测量速率 */
 } dps280_tmp_rate_e;
 
+/**
+ * @enum   dps280_temperature_src_e
+ * @brief  温度传感器源选择
+ */
 typedef enum {
-    TMP_EXT_ASIC = 0x00,
-    TMP_EXT_MEMS = 0x80,
+    TMP_EXT_ASIC = 0x00, /**< 使用 ASIC 内部温度 */
+    TMP_EXT_MEMS = 0x80, /**< 使用 MEMS 温度 */
 } dps280_temperature_src_e;
 
-/* Meaningful Default Configuration */
-#define IFX_DPS280_TEMPERATURE_OSR OSR_16
-#define IFX_DPS280_PRESSURE_OSR    OSR_16
-#define IFX_DPS280_TEMPERATURE_MR  TMP_MR_16
-#define IFX_DPS280_PRESSURE_MR     PM_MR_16
+/** @name Default Configuration */
+/** @{ */
+#define IFX_DPS280_TEMPERATURE_OSR OSR_16  /**< 默认温度过采样率 */
+#define IFX_DPS280_PRESSURE_OSR    OSR_16  /**< 默认压力过采样率 */
+#define IFX_DPS280_TEMPERATURE_MR  TMP_MR_16 /**< 默认温度测量速率 */
+#define IFX_DPS280_PRESSURE_MR     PM_MR_16  /**< 默认压力测量速率 */
+/** @} */
 
+/**
+ * @struct  dps280_state
+ * @brief   DPS280 驱动状态结构体，保存运行时配置和校准数据
+ */
 struct dps280_state {
-    dps280_scaling_coeffs_e  tmp_osr_scale_coeff;
-    dps280_scaling_coeffs_e  prs_osr_scale_coeff;
-    dps280_cal_coeff_regs_s  calib_coeffs;
-    dps280_operating_modes_e dev_mode;
-    dps280_pm_rate_e         press_mr;
-    dps280_tmp_rate_e        temp_mr;
-    dps280_osr_e             temp_osr;
-    dps280_osr_e             press_osr;
-    dps280_temperature_src_e tmp_ext;
-    uint8_t                  cfg_word;
-    bool                     enable;
-    struct hal_dev_s        *dev;
+    dps280_scaling_coeffs_e  tmp_osr_scale_coeff; /**< 温度缩放系数 */
+    dps280_scaling_coeffs_e  prs_osr_scale_coeff; /**< 压力缩放系数 */
+    dps280_cal_coeff_regs_s  calib_coeffs;        /**< 校准系数 */
+    dps280_operating_modes_e dev_mode;            /**< 当前工作模式 */
+    dps280_pm_rate_e         press_mr;            /**< 压力测量速率 */
+    dps280_tmp_rate_e        temp_mr;             /**< 温度测量速率 */
+    dps280_osr_e             temp_osr;            /**< 温度过采样率 */
+    dps280_osr_e             press_osr;           /**< 压力过采样率 */
+    dps280_temperature_src_e tmp_ext;             /**< 温度源选择 */
+    uint8_t                  cfg_word;            /**< 配置寄存器缓存 */
+    bool                     enable;              /**< 使能标志 */
+    struct hal_dev_s        *dev;                 /**< HAL 设备指针 */
 };
 
+/**
+ * @struct  dps280_report_s
+ * @brief   DPS280 原始测量数据缓冲区（3字节压力 + 3字节温度）
+ */
 struct dps280_report_s {
-    uint8_t pressure[3];
-    uint8_t temperature[3];
+    uint8_t pressure[3];    /**< 压力原始值 (3字节, big-endian) */
+    uint8_t temperature[3]; /**< 温度原始值 (3字节, big-endian) */
 };
 
+/**
+ * @brief  微秒级忙等待延时（简易软件延时）
+ * @param[in] ms 延时的微秒数
+ * @note   该延时函数通过嵌套循环实现，精度依赖于 CPU 频率
+ */
 static void dps280_delay_us(uint32_t ms)
 {
     volatile int i;
@@ -190,6 +250,11 @@ static void dps280_delay_us(uint32_t ms)
     }
 }
 
+/**
+ * @brief  根据过采样率 (OSR) 获取对应的缩放系数
+ * @param[in] osr  过采样率枚举值
+ * @return  对应的 dps280_scaling_coeffs_e 缩放系数
+ */
 static dps280_scaling_coeffs_e dps280_get_scaling_coef(dps280_osr_e osr)
 {
     dps280_scaling_coeffs_e scaling_coeff;
@@ -245,6 +310,12 @@ int dps280_config(struct dps280_state *drv_state,
                   dps280_temperature_src_e temp_src);
 int dps280_register(void);
 
+/**
+ * @brief  从 DPS280 读取校准系数并完成符号扩展
+ * @param[in,out] drv_state  驱动状态指针，读取的系数存入 calib_coeffs 成员
+ * @retval 0  成功
+ * @retval -1 参数无效或 I2C 通信失败
+ */
 static int dps280_read_calib_coeffs(struct dps280_state *drv_state)
 {
     int32_t ret;
@@ -384,6 +455,12 @@ static int dps280_read_calib_coeffs(struct dps280_state *drv_state)
     return (int)ret;
 }
 
+/**
+ * @brief  恢复 DPS280 到后台连续测量模式（压力+温度）
+ * @param[in,out] drv_state  驱动状态指针
+ * @retval 0  成功
+ * @retval -1 参数无效或 I2C 写入失败
+ */
 static int dps280_resume(struct dps280_state *drv_state)
 {
     int32_t ret;
@@ -407,6 +484,12 @@ static int dps280_resume(struct dps280_state *drv_state)
     return (int)ret;
 }
 
+/**
+ * @brief  将 DPS280 切换到空闲（待机）模式
+ * @param[in,out] drv_state  驱动状态指针
+ * @retval 0  成功
+ * @retval -1 参数无效或 I2C 写入失败
+ */
 // cppcheck-suppress misra-c2012-8.7
 int dps280_standby(struct dps280_state *drv_state)
 {
@@ -431,6 +514,17 @@ int dps280_standby(struct dps280_state *drv_state)
     return (int)ret;
 }
 
+/**
+ * @brief  配置 DPS280 的过采样率、测量速率和温度源
+ * @param[in,out] drv_state  驱动状态指针
+ * @param[in]     osr_temp   温度过采样率
+ * @param[in]     mr_temp    温度测量速率
+ * @param[in]     osr_press  压力过采样率
+ * @param[in]     mr_press   压力测量速率
+ * @param[in]     temp_src   温度传感器源选择
+ * @retval 0  成功
+ * @retval -1 参数无效或 I2C 写入失败
+ */
 int dps280_config(struct dps280_state *drv_state,
                   dps280_osr_e osr_temp,
                   dps280_tmp_rate_e mr_temp,
@@ -514,6 +608,13 @@ int dps280_config(struct dps280_state *drv_state,
     return (int)ret;
 }
 
+/**
+ * @brief  DPS280 传感器初始化：检测 ID、读取校准系数、配置寄存器
+ * @param[in]     dev        HAL 设备指针
+ * @param[in,out] drv_state  驱动状态指针
+ * @retval 0  成功
+ * @retval -1 初始化失败（ID 不匹配、I2C 通信失败等）
+ */
 int dps280_sensor_init(struct hal_dev_s *dev, struct dps280_state *drv_state)
 {
     int i;
@@ -644,6 +745,18 @@ int dps280_sensor_init(struct hal_dev_s *dev, struct dps280_state *drv_state)
     return (int)ret;
 }
 
+/**
+ * @brief  将 DPS280 原始压力/温度数据转换为物理值
+ * @param[in]  rp        原始数据报告指针
+ * @param[in]  state     驱动状态（含校准系数和缩放系数）
+ * @param[out] pressure  转换后的压力值 (hPa)
+ * @param[out] temp      转换后的温度值 (degC)
+ *
+ * @note 使用补偿公式：
+ *       温度 = C0/2 + C1*T_scaled
+ *       压力 = C00 + P_scaled*(C10 + P_scaled*(C20 + P_scaled*C30))
+ *              + T_scaled*C01 + T_scaled*P_scaled*(C11 + P_scaled*C21)
+ */
 static void dps280_convert(struct dps280_report_s *rp, struct dps280_state *state, float *pressure, float *temp)
 {
     double press_raw;
@@ -686,6 +799,12 @@ static void dps280_convert(struct dps280_report_s *rp, struct dps280_state *stat
     *pressure = (float)press_final;
 }
 
+/**
+ * @brief  DPS280 HAL 初始化接口（包装 dps280_sensor_init）
+ * @param[in] dev  HAL 设备指针，用于获取 user_data 中的驱动状态
+ * @retval 0  成功
+ * @retval -1 初始化失败
+ */
 int dps280_init(struct hal_dev_s *dev)
 {
     int ret;
@@ -707,6 +826,13 @@ int dps280_init(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  打开 DPS280 设备，验证产品版本 ID
+ * @param[in] dev    HAL 设备指针
+ * @param[in] oflag  打开标志（未使用）
+ * @retval 0  成功
+ * @retval -1  ID 读取失败或版本不匹配
+ */
 int dps280_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     int ret;
@@ -732,12 +858,25 @@ int dps280_open(struct hal_dev_s *dev, uint16_t oflag)
     return ret;
 }
 
+/**
+ * @brief  关闭 DPS280 设备
+ * @param[in] dev  HAL 设备指针（未使用）
+ * @retval 0  总是成功
+ */
 int dps280_close(struct hal_dev_s *dev)
 {
     (void)dev;
     return 0;
 }
 
+/**
+ * @brief  从 DPS280 读取压力/温度数据并转换为物理值
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 输出缓冲区（存放 baro_report_s 结构体）
+ * @param[in]  size   缓冲区大小（未使用）
+ * @param[in]  pos    读取位置（未使用）
+ * @return  I2C 读取的字节数，失败返回负数
+ */
 int dps280_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
     (void)size;
@@ -765,11 +904,18 @@ int dps280_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
     return ret;
 }
 
+/** @brief DPS280 驱动静态实例 */
 // cppcheck-suppress misra-c2012-8.9
 static struct dps280_state state_0;
+/** @brief DPS280 I2C 设备静态实例 */
 // cppcheck-suppress misra-c2012-8.9
 static struct hal_i2c_dev_s dps280_0;
 
+/**
+ * @brief  注册 DPS280 I2C 设备到 HAL 框架
+ * @retval 0  总是成功
+ * @note   配置 I2C 地址 0x77，速率 1.2MHz
+ */
 // cppcheck-suppress misra-c2012-8.7
 int dps280_register(void)
 {

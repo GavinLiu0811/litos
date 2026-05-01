@@ -1,3 +1,21 @@
+/**
+ * @file lib_dtoa_engine.h
+ * @brief 浮点数转十进制字符串引擎头文件
+ *
+ * 提供将 double 类型浮点数转换为十进制数字串的核心数据结构和函数声明。
+ * 基于 Keith Packard 的 dtoa 引擎，精简适配于嵌入式环境（NuttX/LiteOS）。
+ *
+ * @note 本文件定义了 DTOA_MAX_DIG（等于 DBL_DIG，即 double 的有效数字位数），
+ *       以及运行时所需的缩放因子和舍入因子常量表。
+ *
+ * @author Keith Packard（原始作者），移植适配
+ * @date    2025-01-01
+ * @version 1.0
+ *
+ * ChangeLog:
+ * - 2025-01-01: 初始版本（移植自 NuttX）
+ */
+
 /****************************************************************************
  * libs/libc/stdio/lib_dtoa_engine.h
  *
@@ -47,14 +65,26 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
+/** @brief 双精度浮点数的最大有效数字位数 */
 #define DTOA_MAX_DIG DBL_DIG
 
-#define DTOA_MINUS 1
-#define DTOA_ZERO 2
-#define DTOA_INF 4
-#define DTOA_NAN 8
-#define DTOA_CARRY 16 /* Carry was to master position. */
+/** @name 浮点数状态标志
+ * @{
+ */
+#define DTOA_MINUS 1   /**< 负数 */
+#define DTOA_ZERO  2   /**< 零值 */
+#define DTOA_INF   4   /**< 无穷大 */
+#define DTOA_NAN   8   /**< 非数字 (NaN) */
+#define DTOA_CARRY 16  /**< 进位到最高位 */
+/** @} */
 
+/**
+ * @name 放大/缩小因子数量推导
+ *
+ * 根据 DBL_MAX_10_EXP 和 DBL_MIN_10_EXP 的值，
+ * 编译时确定 g_dtoa_scale_up[] 和 g_dtoa_scale_down[] 数组的元素个数。
+ * @{
+ */
 #if DBL_MAX_10_EXP >= 1 && DBL_MAX_10_EXP < 2
 #define DTOA_SCALE_UP_NUM 1
 #endif
@@ -106,6 +136,7 @@
 #if DBL_MAX_10_EXP >= 65536 && DBL_MAX_10_EXP < 131072
 #define DTOA_SCALE_UP_NUM 17
 #endif
+
 #if DBL_MIN_10_EXP <= -1 && DBL_MIN_10_EXP > -2
 #define DTOA_SCALE_DOWN_NUM 1
 #endif
@@ -157,31 +188,58 @@
 #if DBL_MIN_10_EXP <= -65536 && DBL_MIN_10_EXP > -131072
 #define DTOA_SCALE_DOWN_NUM 17
 #endif
+/** @} */
 
+/** @brief 舍入表元素个数（等于 DBL_DIG + 1） */
 #define DTOA_ROUND_NUM (DBL_DIG + 1)
 
 /****************************************************************************
  * Public Types
  ****************************************************************************/
 
+/**
+ * @struct dtoa_s
+ * @brief 浮点数转十进制结果结构体
+ *
+ * 存储浮点数转换后的指数、标志位和数字串。
+ */
 struct dtoa_s {
-    int32_t exp;
-    uint8_t flags;
-    char digits[DTOA_MAX_DIG + 1];
+    int32_t exp;                          /**< 十进制指数（10^exp） */
+    uint8_t flags;                        /**< 状态标志（DTOA_MINUS 等） */
+    char digits[DTOA_MAX_DIG + 1];        /**< 十进制数字串（不含小数点） */
 };
 
 /****************************************************************************
  * Public Data
  ****************************************************************************/
 
+/** @brief 放大因子表（10^(2^i)） */
 extern const double g_dtoa_scale_up[];
+
+/** @brief 缩小因子表（10^(-2^i)） */
 extern const double g_dtoa_scale_down[];
+
+/** @brief 四舍五入因子表（5 * 10^(DBL_DIG-i)） */
 extern const double g_dtoa_round[];
 
 /****************************************************************************
  * Public Function Prototypes
  ****************************************************************************/
 
+/**
+ * @brief 浮点数转十进制核心引擎
+ *
+ * 将 double 值转换为十进制数字串，同时计算指数和状态标志。
+ * 转换过程中通过缩放因子将数值归一化到 [10^DBL_DIG, 10^(DBL_DIG+1)) 范围，
+ * 再进行舍入和数字提取。
+ *
+ * @param[in]  x            待转换的双精度浮点数
+ * @param[out] dtoa         输出结构体（包含数字串、指数、标志）
+ * @param[in]  max_digits   最大有效数字位数（不得超过 DTOA_MAX_DIG）
+ * @param[in]  max_decimals 最大小数位数（0 表示不限制）
+ *
+ * @return 实际有效数字位数
+ */
 int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
     int max_decimals);
 

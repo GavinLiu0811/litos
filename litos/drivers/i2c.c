@@ -1,8 +1,29 @@
+/**
+ * @file          i2c.c
+ * @author        Gavin Liu
+ * @version       v0.1
+ * @brief         I2C bus driver implementation for litos RTOS.
+ *                Manages I2C adapter registration, device registration,
+ *                and transfer operations. Supports multi-message transfers,
+ *                master send/receive, combined register read/write with
+ *                repeated start, and bus scanning.
+ *
+ * Change Logs:
+ * Date           Author       Notes
+ * 2016-05-22     Gavin Liu    release
+ */
+
 #include "i2c.h"
 
+/** @brief Static list of registered I2C adapters, indexed by port number */
 static struct lt_i2c_adapter_s *i2c_adapter_list[I2C_ADAPTER_NUM_MAX];
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Initialize the I2C subsystem
+ *
+ * Clears the I2C adapter table to all NULL pointers.
+ */
 void i2c_init(void)
 {
     int i;
@@ -15,6 +36,17 @@ void i2c_init(void)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register an I2C adapter on a specific port
+ *
+ * Creates a mutex for the adapter, calls the init callback,
+ * and stores it in the adapter list.
+ *
+ * @param adpt Pointer to the I2C adapter structure
+ * @param port Port number (0 to I2C_ADAPTER_NUM_MAX-1)
+ *
+ * @return 0 on success, -1 if port already occupied
+ */
 int i2c_adapter_register(struct lt_i2c_adapter_s *adpt, int port)
 {
     int ret = -1;
@@ -31,6 +63,18 @@ int i2c_adapter_register(struct lt_i2c_adapter_s *adpt, int port)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register an I2C device
+ *
+ * Sets the device class to I2CDevice and registers with the device
+ * management subsystem.
+ *
+ * @param i2c_dev Pointer to the I2C device structure
+ * @param name    Device name string
+ * @param flags   Device flags
+ *
+ * @return 0 on success, -1 on failure (i2c_dev is NULL or registration fails)
+ */
 int i2c_device_register(struct lt_i2c_dev_s *i2c_dev, char *name, uint16_t flags)
 {
     int ret = -1;
@@ -43,6 +87,18 @@ int i2c_device_register(struct lt_i2c_dev_s *i2c_dev, char *name, uint16_t flags
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Perform an I2C multi-message transfer
+ *
+ * Takes the adapter lock, configures the adapter if the owner changed,
+ * fills message addresses from the device, and executes the transfer.
+ *
+ * @param dev Pointer to the I2C device
+ * @param msg Array of I2C messages to transfer
+ * @param num Number of messages in the array
+ *
+ * @return Number of bytes transferred on success, -1 on failure
+ */
 int i2c_transfer(struct lt_dev_s *dev, struct lt_i2c_msg_s *msg, int num)
 {
     int i;
@@ -94,6 +150,16 @@ int i2c_transfer(struct lt_dev_s *dev, struct lt_i2c_msg_s *msg, int num)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Configure an I2C device
+ *
+ * Applies the I2C device's configuration to its adapter.
+ *
+ * @param dev Pointer to the I2C device
+ * @param cfg Pointer to the I2C configuration (unused, config from device is used)
+ *
+ * @return LT_OK on success, LT_ERR on failure
+ */
 lt_status i2c_configure(struct lt_dev_s *dev, struct lt_i2c_cfg_s *cfg)
 {
     lt_status ret = LT_ERR;
@@ -127,6 +193,17 @@ lt_status i2c_configure(struct lt_dev_s *dev, struct lt_i2c_cfg_s *cfg)
 
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief I2C master send - write data to a slave device
+ *
+ * Sends a buffer of data to the I2C slave.
+ *
+ * @param dev    Pointer to the I2C device
+ * @param buffer Data buffer to send
+ * @param size   Number of bytes to send
+ *
+ * @return Number of bytes sent on success
+ */
 int lt_i2c_master_send(struct lt_dev_s *dev, uint8_t *buffer, int size)
 {
     struct lt_i2c_msg_s msg;
@@ -144,6 +221,17 @@ int lt_i2c_master_send(struct lt_dev_s *dev, uint8_t *buffer, int size)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief I2C master receive - read data from a slave device
+ *
+ * Reads a buffer of data from the I2C slave.
+ *
+ * @param dev    Pointer to the I2C device
+ * @param buffer Buffer to store received data
+ * @param size   Number of bytes to receive
+ *
+ * @return Number of bytes received on success
+ */
 int lt_i2c_master_recv(struct lt_dev_s *dev, uint8_t *buffer, int size)
 {
     struct lt_i2c_msg_s msg;
@@ -161,6 +249,19 @@ int lt_i2c_master_recv(struct lt_dev_s *dev, uint8_t *buffer, int size)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Read from a device register using combined write + repeated start + read
+ *
+ * Writes the register address, then issues a repeated start condition
+ * and reads data from that register.
+ *
+ * @param dev    Pointer to the I2C device
+ * @param addr   Register address to read from
+ * @param buffer Buffer to store received data
+ * @param size   Number of bytes to read
+ *
+ * @return Number of bytes read on success
+ */
 int lt_i2c_read_from_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer, int size)
 {
     struct lt_i2c_msg_s msg[2];
@@ -183,6 +284,20 @@ int lt_i2c_read_from_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer, i
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Write to a device register (register address prepended to data)
+ *
+ * Prepends the register address byte to the data buffer and sends it
+ * in a single I2C write message. Handles data splitting if the message
+ * exceeds the maximum I2C message length.
+ *
+ * @param dev    Pointer to the I2C device
+ * @param addr   Register address to write to
+ * @param buffer Data buffer to write
+ * @param size   Number of bytes to write (capped at LT_I2C_MSG_LEN_MAX)
+ *
+ * @return Number of bytes written (excluding the address byte) on success
+ */
 int lt_i2c_write_to_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer, int size)
 {
     struct lt_i2c_msg_s msg;
@@ -210,6 +325,19 @@ int lt_i2c_write_to_addr(struct lt_dev_s *dev, uint8_t addr, uint8_t *buffer, in
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Scan the I2C bus for connected devices
+ *
+ * Probes all possible 7-bit addresses (1-126) by attempting a write
+ * of 0 bytes. Responsive addresses are recorded in the output buffer.
+ * Temporarily overrides the device address during probing.
+ *
+ * @param dev           Pointer to the I2C device (used for bus reference)
+ * @param found_devices Output buffer to store found I2C addresses (can be NULL)
+ * @param max_devices   Maximum number of addresses to record in the buffer
+ *
+ * @return Number of devices found on the bus
+ */
 int i2c_bus_scan(struct lt_dev_s *dev, uint8_t *found_devices, int max_devices)
 {
     int count = 0;

@@ -1,3 +1,24 @@
+/**
+ * @file lib_dtoa_engine.c
+ * @brief 浮点数转十进制核心引擎实现
+ *
+ * 实现了 __dtoa_engine() 函数，将 double 浮点数转换为十进制数字串。
+ * 算法核心思想：
+ * 1. 通过二分查找方式的缩放，将数值归一化到 [10^DBL_DIG, 10^(DBL_DIG+1))
+ * 2. 添加舍入因子后转换为 64 位整数
+ * 3. 逐位提取十进制数字
+ *
+ * @note 支持 ±0、±inf、NaN 等特殊值处理。
+ *       支持限制小数位数（max_decimals 参数）。
+ *
+ * @author Keith Packard（原始作者），移植适配
+ * @date    2025-01-01
+ * @version 1.0
+ *
+ * ChangeLog:
+ * - 2025-01-01: 初始版本（移植自 NuttX）
+ */
+
 /****************************************************************************
  * libs/libc/stdio/lib_dtoa_engine.c
  *
@@ -45,15 +66,25 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-/* A bit of CPP trickery -- construct the floating-point value 10 ** DBL_DIG
- * by pasting the value of DBL_DIG onto '1e' to
+/**
+ * @brief 构造 10^DBL_DIG 的浮点值
+ *
+ * 利用 CPP 的字符串拼接和宏展开，将 DBL_DIG 的值连接到 "1e" 后面。
+ * 例如 DBL_DIG=15 → MIN_MANT = 1e15
  */
-
 #define PASTE(a) 1e##a
 #define SUBSTITUTE(a) PASTE(a)
+
+/** @brief 规范化范围下限：10^DBL_DIG */
 #define MIN_MANT (SUBSTITUTE(DBL_DIG))
+
+/** @brief 规范化范围上限：10 * 10^DBL_DIG */
 #define MAX_MANT (10.0 * MIN_MANT)
+
+/** @brief MIN_MANT 的整数形式，用于数字提取 */
 #define MIN_MANT_INT ((uint64_t)MIN_MANT)
+
+/** @brief MIN_MANT 的十进制指数值 */
 #define MIN_MANT_EXP DBL_DIG
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -63,6 +94,24 @@
  * Public Functions
  ****************************************************************************/
 
+/**
+ * @brief 浮点数转十进制核心引擎
+ *
+ * 将 double 值转换为十进制数字串。实现步骤：
+ *
+ * 1. 处理符号和特殊值（±0、±inf、NaN）
+ * 2. 通过查表二分缩放，将数值归一到 [MIN_MANT, MAX_MANT)
+ * 3. 如果限制小数位数，调整 max_digits
+ * 4. 添加舍入因子，处理溢出进位
+ * 5. 转换为 64 位整数，逐位提取十进制数字
+ *
+ * @param[in]  x            待转换的双精度浮点数
+ * @param[out] dtoa         输出结构体（包含数字串、指数、标志）
+ * @param[in]  max_digits   最大有效数字位数
+ * @param[in]  max_decimals 最大小数位数（0 表示不限制）
+ *
+ * @return 实际产生的有效数字位数
+ */
 int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
     int max_decimals)
 {
@@ -70,11 +119,13 @@ int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
     uint8_t flags = 0;
     int i;
 
+    /* ---- 处理负数 ---- */
     if (__builtin_signbit(x)) {
         flags |= DTOA_MINUS;
         x = -x;
     }
 
+    /* ---- 处理特殊值 ---- */
     if (x == 0) {
         flags |= DTOA_ZERO;
         for (i = 0; i < max_digits; i++)
@@ -88,11 +139,10 @@ int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
 
         exp = MIN_MANT_EXP;
 
-        /* Bring x within range MIN_MANT <= x < MAX_MANT while computing
-       * exponent value
-       */
+        /* ---- 归一化：将 x 调整到 [MIN_MANT, MAX_MANT) 范围 ---- */
 
         if (x < MIN_MANT) {
+            /* x 太小，乘以放大因子 */
             for (i = DTOA_SCALE_UP_NUM - 1; i >= 0; i--) {
                 y = x * g_dtoa_scale_up[i];
                 if (y < MAX_MANT) {
@@ -101,6 +151,7 @@ int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
                 }
             }
         } else {
+            /* x 太大，乘以缩小因子 */
             for (i = DTOA_SCALE_DOWN_NUM - 1; i >= 0; i--) {
                 y = x * g_dtoa_scale_down[i];
                 if (y >= MIN_MANT) {
@@ -110,32 +161,23 @@ int __dtoa_engine(double x, struct dtoa_s* dtoa, int max_digits,
             }
         }
 
-        /* If limiting decimals, then limit the max digits to no more than the
-       * number of digits left of the decimal plus the number of digits right
-       * of the decimal
-       */
-
+        /* ---- 限制小数位数 ---- */
         if (max_decimals != 0) {
             max_digits = MIN(max_digits, max_decimals + MAX(exp + 1, 1));
         }
 
-        /* Round nearest by adding 1/2 of the last digit before converting to
-       * int. Check for overflow and adjust mantissa and exponent values
-       */
-
+        /* ---- 四舍五入 ---- */
         x = x + g_dtoa_round[max_digits];
 
+        /* 检测进位溢出 */
         if (x >= MAX_MANT) {
             x /= 10.0;
             exp++;
         }
 
-        /* Now convert mantissa to decimal. */
-
+        /* ---- 提取十进制数字 ---- */
         uint64_t mant = (uint64_t)x;
         uint64_t decimal = MIN_MANT_INT;
-
-        /* Compute digits */
 
         for (i = 0; i < max_digits; i++) {
             dtoa->digits[i] = mant / decimal + '0';

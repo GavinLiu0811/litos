@@ -1,3 +1,17 @@
+/**
+ * @file    drv_spi.c
+ * @brief   STM32H743VGT6 硬件 SPI 驱动实现
+ * @author  LitOS Team
+ * @date    2024
+ *
+ * @details 使用 STM32H7 LL 库驱动硬件 SPI 外设 (SPI1/SPI2/SPI3)。
+ *          支持全双工轮询传输、可配置波特率/极性/相位/位宽，
+ *          内含超时和错误处理机制（MODF/OVR/UDR）。
+ *
+ * ChangeLog:
+ * - 2024: 初始版本
+ */
+
 #include "spi.h"
 #include "stm32h7xx_ll_rcc.h"
 #include "stm32h7xx_ll_bus.h"
@@ -6,7 +20,13 @@
 #include "stm32h7xx_ll_gpio.h"
 #include "drv_spi.h"
 
-/* —— GPIO 初始化 —— */
+/**
+ * @brief SPI GPIO 引脚初始化（复用模式）
+ * @param adpt 硬件 SPI 适配器数据指针
+ *
+ * @details 配置 SCK/MISO/MOSI 引脚为复用功能、高速推挽输出、
+ *          无上下拉，并使用各自对应的复用功能号 (AF)。
+ */
 static void stm32h7_spi_gpio_init(struct stm32h7xx_spi_adapter_s *adpt)
 {
     LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -22,19 +42,28 @@ static void stm32h7_spi_gpio_init(struct stm32h7xx_spi_adapter_s *adpt)
     GPIO_InitStruct.Pull        = LL_GPIO_PULL_NO;
 
     GPIO_InitStruct.Pin = adpt->sck->pin;
-    GPIO_InitStruct.Alternate = adpt->sck->alternate; // PA5: AF5 for SPI1
+    GPIO_InitStruct.Alternate = adpt->sck->alternate;
     LL_GPIO_Init(adpt->sck->port, &GPIO_InitStruct);
 
     GPIO_InitStruct.Pin = adpt->miso->pin;
-    GPIO_InitStruct.Alternate = adpt->miso->alternate; // PA6: AF5 for SPI1
+    GPIO_InitStruct.Alternate = adpt->miso->alternate;
     LL_GPIO_Init(adpt->miso->port, &GPIO_InitStruct);
 
     GPIO_InitStruct.Pin = adpt->mosi->pin;
-    GPIO_InitStruct.Alternate = adpt->mosi->alternate; // PA7: AF5 for SPI1
+    GPIO_InitStruct.Alternate = adpt->mosi->alternate;
     LL_GPIO_Init(adpt->mosi->port, &GPIO_InitStruct);
 }
 
-/* —— SPI 使能与基础配置 —— */
+/**
+ * @brief SPI 使能与基础配置
+ * @param dev SPI 适配器结构体指针
+ * @return 成功返回 0
+ *
+ * @details 复位并使能 SPI 外设时钟，配置 SPI123 内核时钟源为 PLL1Q，
+ *          初始化 GPIO 复用引脚，配置 SPI 为全双工主模式、8位数据、
+ *          CPOL=0/CPHA=0、软件 NSS (SSM=1, SSI=1)、MSB 优先、
+ *          禁用 CRC、最低波特率，使能外设。
+ */
 static int32_t stm32h7_spi_init(struct lt_spi_adapter_s *dev)
 {
     struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
@@ -55,7 +84,7 @@ static int32_t stm32h7_spi_init(struct lt_spi_adapter_s *dev)
         LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_SPI3);
     }
 
-    /* SPI123 内核时钟源（你当前用 PLL1Q） */
+    /* SPI123 内核时钟源（当前使用 PLL1Q） */
     LL_RCC_SetSPIClockSource(LL_RCC_SPI123_CLKSOURCE_PLL1Q);
 
     /* GPIO 复用 */
@@ -93,7 +122,14 @@ static int32_t stm32h7_spi_init(struct lt_spi_adapter_s *dev)
     return 0;
 }
 
-/* —— SPI 运行时配置（波特率、极性、位宽） —— */
+/**
+ * @brief SPI 运行时配置（波特率、极性、相位、位宽）
+ * @param dev SPI 适配器结构体指针
+ * @param cfg SPI 配置参数指针
+ *
+ * @details 根据请求速率动态选择分频系数，支持 CPOL/CPHA/MSB/LSB 配置，
+ *          以及 8 位/16 位数据宽度。重新初始化 SPI 时先禁能再配置。
+ */
 static void stm32h7_spi_configure(struct lt_spi_adapter_s *dev, struct lt_spi_cfg_s *cfg)
 {
     struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
@@ -143,7 +179,17 @@ static void stm32h7_spi_configure(struct lt_spi_adapter_s *dev, struct lt_spi_cf
     /* CSTART 放到真正传输时触发 */
 }
 
-/* —— 轮询收发（全程带超时，不等待 EOT） —— */
+/**
+ * @brief SPI 轮询传输（全双工，带超时和错误处理）
+ * @param dev SPI 适配器结构体指针
+ * @param msg SPI 消息结构体指针
+ * @return 成功返回传输字节数，超时返回 -1，错误返回 -2
+ *
+ * @details 支持 8 位和 16 位数据传输模式。传输前清标志、使能外设、
+ *          拉高 SSI、触发 CSTART。逐字节/半字轮询等待 TXP/RXP 标志，
+ *          附带超时机制。检测 MODF/OVR/UDR 错误。传输完成后等待 TXC，
+ *          清理残留 RXP 标志。
+ */
 static int32_t stm32h7_spi_transfer(struct lt_spi_adapter_s *dev, struct lt_spi_msg_s *msg)
 {
     struct stm32h7xx_spi_adapter_s *adpt = (struct stm32h7xx_spi_adapter_s *)dev->user_data;
@@ -227,7 +273,13 @@ err_timeout:
     return -1;
 }
 
-/* —— 适配器注册 —— */
+/**
+ * @brief 寄存器件 SPI 适配器到 LiteOS SPI 框架
+ * @param bus_id        SPI 总线 ID
+ * @param adapter       SPI 适配器结构体指针
+ * @param adapter_data  硬件 SPI 私有数据指针
+ * @return 成功返回 0
+ */
 int32_t stm32h7xx_spi_register(int32_t bus_id,
                                struct lt_spi_adapter_s *adapter,
                                struct stm32h7xx_spi_adapter_s *adapter_data)

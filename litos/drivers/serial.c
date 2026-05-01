@@ -1,6 +1,22 @@
+/**
+ * @file          serial.c
+ * @author        Gavin Liu
+ * @version       v0.1
+ * @brief         Generic serial device driver implementation.
+ *                Implements the lt_dev_s interface (init/open/close/
+ *                read/write/ioctl) for serial devices. Supports both
+ *                interrupt-driven and DMA-based data transfer,
+ *                with ring buffer management for RX and TX.
+ *
+ * Change Logs:
+ * Date           Author       Notes
+ * 2016-05-22     Gavin Liu    release
+ */
+
 #include "serial.h"
 #include "thread.h"
 
+/** @brief Default serial configuration (115200 8N1, LSB first, NRZ normal) */
 struct lt_serial_cfg_s serial_default_cfg = {
     .buad_rate   = 115200,
     .data_bits  = DATA_BITS_8,
@@ -21,12 +37,32 @@ static int32_t serial_read(struct lt_dev_s *dev, void *buffer, int32_t buflen, i
 static int32_t serial_write(struct lt_dev_s *dev, const void *buffer, int32_t buflen, int32_t pos);
 static int32_t serial_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *arg);
 
+/**
+ * @brief Initialize a serial ring buffer
+ *
+ * Sets the head and tail pointers to 0.
+ *
+ * @param buffer Pointer to the serial buffer structure to initialize
+ */
 void serial_buffer_init(struct serial_buffer_s *buffer)
 {
     buffer->head = 0;
     buffer->tail = 0;
 }
 
+/**
+ * @brief Write data into a serial ring buffer
+ *
+ * Appends data at the head index. If the buffer overflows,
+ * the oldest data is silently discarded (tail is advanced).
+ * Periodically wraps head/tail to prevent unbounded growth.
+ *
+ * @param buffer Pointer to the serial buffer
+ * @param ch     Data bytes to write
+ * @param size   Number of bytes to write
+ *
+ * @return Number of bytes written
+ */
 int32_t serial_buffer_put(struct serial_buffer_s *buffer, const unsigned char *ch, int32_t size)
 {
     int32_t i;
@@ -50,6 +86,17 @@ int32_t serial_buffer_put(struct serial_buffer_s *buffer, const unsigned char *c
     return ret;
 }
 
+/**
+ * @brief Read data from a serial ring buffer
+ *
+ * Reads up to 'size' bytes from the tail of the buffer.
+ *
+ * @param buffer Pointer to the serial buffer
+ * @param ch     Output buffer for the read data
+ * @param size   Maximum number of bytes to read
+ *
+ * @return Number of bytes read, -1 if buffer is corrupted (head < tail after wrap)
+ */
 int32_t serial_buffer_get(struct serial_buffer_s *buffer, unsigned char *ch, int32_t size)
 {
     int32_t i;
@@ -73,11 +120,29 @@ int32_t serial_buffer_get(struct serial_buffer_s *buffer, unsigned char *ch, int
     return ret;
 }
 
+/**
+ * @brief Get the number of bytes available in a serial buffer
+ *
+ * @param buffer Pointer to the serial buffer
+ *
+ * @return Number of bytes available to read
+ */
 static int32_t serial_buffer_length(struct serial_buffer_s *buffer)
 {
     return buffer->head - buffer->tail;
 }
 
+/**
+ * @brief Initialize the serial hardware (called via dev->init)
+ *
+ * Resets both RX/TX buffers, calls the hardware init and configure
+ * callbacks, creates the TX done semaphore, and enables appropriate
+ * interrupts based on DMA mode.
+ *
+ * @param dev Pointer to the base device structure (cast to lt_serial_s)
+ *
+ * @return 0 on success, -1 if serial pointer is NULL, -2 if semaphore creation failed, -3 if init failed
+ */
 static int32_t serial_init(struct lt_dev_s *dev)
 {
     int32_t ret = 0;
@@ -140,6 +205,16 @@ static int32_t serial_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief Open a serial device (called via dev->open)
+ *
+ * Currently a no-op placeholder.
+ *
+ * @param dev   Pointer to the base device structure
+ * @param oflag Open flags (unused)
+ *
+ * @return 0 on success, -1 if serial pointer is NULL
+ */
 static int32_t serial_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     int32_t ret;
@@ -157,6 +232,15 @@ static int32_t serial_open(struct lt_dev_s *dev, uint16_t oflag)
     return ret;
 }
 
+/**
+ * @brief Close a serial device (called via dev->close)
+ *
+ * Currently a no-op placeholder.
+ *
+ * @param dev Pointer to the base device structure
+ *
+ * @return 0 on success, -1 if serial pointer is NULL
+ */
 static int32_t serial_close(struct lt_dev_s *dev)
 {
     int32_t ret;
@@ -172,6 +256,18 @@ static int32_t serial_close(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief Read data from a serial device (called via dev->read)
+ *
+ * Retrieves data from the receive ring buffer.
+ *
+ * @param dev    Pointer to the base device structure
+ * @param buffer Output buffer for received data
+ * @param buflen Maximum number of bytes to read
+ * @param pos    Read position (unused for serial)
+ *
+ * @return Number of bytes read, -1 on error
+ */
 static int32_t serial_read(struct lt_dev_s *dev, void *buffer, int32_t buflen, int32_t pos)
 {
     int32_t ret;
@@ -192,6 +288,20 @@ static int32_t serial_read(struct lt_dev_s *dev, void *buffer, int32_t buflen, i
     return ret;
 }
 
+/**
+ * @brief Write data to a serial device (called via dev->write)
+ *
+ * Puts data into the send ring buffer. In DMA mode, starts a DMA transfer.
+ * In interrupt mode, sends the first byte and enables TX done interrupt
+ * for subsequent bytes.
+ *
+ * @param dev    Pointer to the base device structure
+ * @param buffer Data to transmit
+ * @param buflen Number of bytes to transmit
+ * @param pos    Write position (unused for serial)
+ *
+ * @return Number of bytes buffered, -1 on error or TX timeout
+ */
 static int32_t serial_write(struct lt_dev_s *dev, const void *buffer, int32_t buflen, int32_t pos)
 {
     int32_t ret = -1;
@@ -227,6 +337,18 @@ static int32_t serial_write(struct lt_dev_s *dev, const void *buffer, int32_t bu
     return ret;
 }
 
+/**
+ * @brief IOCTL handler for serial device (called via dev->ioctl)
+ *
+ * Supports LT_DEVICE_CTRL_CONFIG (apply configuration) and
+ * LT_DEVICE_CTRL_FIFOFLUSH (flush RX/TX buffers).
+ *
+ * @param dev Pointer to the base device structure
+ * @param cmd IOCTL command (LT_DEVICE_CTRL_*)
+ * @param arg Command argument (lt_serial_cfg_s pointer for CONFIG)
+ *
+ * @return 0 on success, -1 on error
+ */
 static int32_t serial_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *arg)
 {
     // cppcheck-suppress misra-c2012-11.3
@@ -261,6 +383,18 @@ static int32_t serial_ioctl(struct lt_dev_s *dev, uint32_t cmd, void *arg)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Serial interrupt service routine
+ *
+ * Must be called from the hardware ISR on serial events.
+ * Handles TX complete (interrupt mode: send next byte or release semaphore),
+ * RX data available (interrupt: getc; DMA: read from DMA buffer),
+ * DMA TX complete (start next DMA chunk or release semaphore),
+ * and DMA RX complete (copy DMA buffer to ring buffer).
+ *
+ * @param serial Pointer to the serial device that triggered the interrupt
+ * @param event  Event type (SERIAL_INT_TXDONE, SERIAL_INT_RXDONE, etc.)
+ */
 void serial_isr(struct lt_serial_s *serial, int32_t event)
 {
     unsigned char ch;
@@ -307,6 +441,19 @@ void serial_isr(struct lt_serial_s *serial, int32_t event)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register a serial device with the system
+ *
+ * Sets up the standard device operations (init/open/close/read/write/ioctl),
+ * detects whether DMA TX/RX is available, and registers with the device
+ * management subsystem.
+ *
+ * @param serial Pointer to the serial device structure
+ * @param name   Device name string
+ * @param flag   Device flags (LT_DEVICE_FLAG_DMA_TX/RX to enable DMA)
+ *
+ * @return 0 on success (from lt_dev_register), -1 if enable_irq is NULL
+ */
 int32_t serial_device_register(struct lt_serial_s *serial, char *name, uint16_t flag)
 {
     serial->dev.type   = LT_Device_Class_Char;
@@ -341,6 +488,13 @@ int32_t serial_device_register(struct lt_serial_s *serial, char *name, uint16_t 
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Unregister a serial device from the system
+ *
+ * @param serial Pointer to the serial device to unregister
+ * @param name   Device name string (unused)
+ * @param flag   Device flags (unused)
+ */
 void serial_device_unregister(struct lt_serial_s *serial, char *name, uint16_t flag)
 {
     (void)name;

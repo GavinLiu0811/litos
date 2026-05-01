@@ -1,3 +1,16 @@
+/**
+ * @file    fbm320.c
+ * @brief   FBM320 气压传感器 I2C 驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details FBM320 是通用气压/温度传感器，支持 I2C 接口。
+ *          该驱动提供校准系数读取、测量触发和原始数据读取功能。
+ */
+
 #include "hal_i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -8,13 +21,32 @@ int hal_i2c_read_from_addr(struct hal_dev_s *dev, uint8_t reg, uint8_t *data, ui
 int hal_i2c_write_to_addr(struct hal_dev_s *dev, uint8_t reg, uint8_t *data, uint32_t len);
 int32_t hal_i2c_device_register(struct hal_i2c_dev_s *dev, const char *name, int32_t flags);
 
+/**
+ * @struct  fbm320_calib_data
+ * @brief   FBM320 校准系数结构体
+ */
 typedef struct
 {
-    uint16_t C0, C1, C2, C3, C6, C8, C9, C10, C11, C12;
-    uint32_t C4, C5, C7;
-    uint8_t ver;
+    uint16_t C0;   /**< 校准系数 C0 */
+    uint16_t C1;   /**< 校准系数 C1 */
+    uint16_t C2;   /**< 校准系数 C2 */
+    uint16_t C3;   /**< 校准系数 C3 */
+    uint16_t C6;   /**< 校准系数 C6 */
+    uint16_t C8;   /**< 校准系数 C8 */
+    uint16_t C9;   /**< 校准系数 C9 */
+    uint16_t C10;  /**< 校准系数 C10 */
+    uint16_t C11;  /**< 校准系数 C11 */
+    uint16_t C12;  /**< 校准系数 C12 */
+    uint32_t C4;   /**< 校准系数 C4 */
+    uint32_t C5;   /**< 校准系数 C5 */
+    uint32_t C7;   /**< 校准系数 C7 */
+    uint8_t ver;   /**< 校准版本号 */
 } fbm320_calib_data;
 
+/**
+ * @brief  微秒级忙等待延时
+ * @param[in] ms 延时的微秒数
+ */
 static void fbm320_delay_us(uint32_t ms)
 {
     volatile int32_t i;
@@ -26,20 +58,38 @@ static void fbm320_delay_us(uint32_t ms)
     }
 }
 
+/**
+ * @struct  fbm320_report_s
+ * @brief   FBM320 测量报告结构体
+ */
 struct fbm320_report_s {
-    uint8_t mode;
-    int32_t pressure;
-    int32_t temp;
-    fbm320_calib_data calib;
+    uint8_t mode;               /**< 测量模式（0=温度, 非0=压力） */
+    int32_t pressure;           /**< 压力原始值 */
+    int32_t temp;               /**< 温度原始值 */
+    fbm320_calib_data calib;    /**< 校准系数副本 */
 };
 
+/** @brief FBM320 全局校准数据 */
 static fbm320_calib_data fbm320_calib;
 
+/**
+ * @brief  从 FBM320 读取 1 字节寄存器
+ * @param[in]  dev   HAL 设备指针
+ * @param[in]  reg   寄存器地址
+ * @param[out] data  读取的数据存储地址
+ * @return  I2C 操作结果
+ */
 static int fbm320_read8(struct hal_dev_s *dev, uint8_t reg, uint8_t *data)
 {
     return hal_i2c_read_from_addr(dev, reg, data, 1);
 }
 
+/**
+ * @brief  从 FBM320 读取 3 字节原始测量数据（寄存器 0xF6）
+ * @param[in]  dev   HAL 设备指针
+ * @param[out] data  读取的 24-bit 数据
+ * @return  I2C 操作结果
+ */
 static int fbm320_read32_data(struct hal_dev_s *dev, uint32_t *data)
 {
     uint8_t value[3];
@@ -50,6 +100,13 @@ static int fbm320_read32_data(struct hal_dev_s *dev, uint32_t *data)
     return ret;
 }
 
+/**
+ * @brief  向 FBM320 写入 1 字节寄存器
+ * @param[in] dev   HAL 设备指针
+ * @param[in] reg   寄存器地址
+ * @param[in] val   要写入的数据
+ * @return  I2C 操作结果
+ */
 static int fbm320_write8(struct hal_dev_s *dev, uint8_t reg, uint8_t val)
 {
     int ret;
@@ -59,6 +116,12 @@ static int fbm320_write8(struct hal_dev_s *dev, uint8_t reg, uint8_t val)
     return ret;
 }
 
+/**
+ * @brief  测试 FBM320 I2C 通信，读取设备 ID
+ * @param[in] dev  HAL 设备指针
+ * @retval true  通信正常
+ * @note   当前实现始终返回 true
+ */
 static bool fbm320_i2c_test(struct hal_dev_s *dev)
 {
     uint8_t id_str;
@@ -74,6 +137,12 @@ static bool fbm320_i2c_test(struct hal_dev_s *dev)
     return true;
 }
 
+/**
+ * @brief  读取 FBM320 校准系数（从寄存器 0xAA~0xF1）
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  成功
+ * @retval -1 读取失败
+ */
 static int fbm320_readCoefficients(struct hal_dev_s *dev)
 {
     int ret = 0;
@@ -144,6 +213,12 @@ static int fbm320_readCoefficients(struct hal_dev_s *dev)
     return result;
 }
 
+/**
+ * @brief  FBM320 传感器初始化：读取校准系数并设置控制寄存器
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  成功
+ * @retval -1 初始化失败
+ */
 static int fbm320_init(struct hal_dev_s *dev)
 {
     int ret;
@@ -164,6 +239,13 @@ static int fbm320_init(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  执行 FBM320 测量（压力或温度）
+ * @param[in]  dev  HAL 设备指针
+ * @param[out] pf   测量报告结构体
+ * @retval 0  成功
+ * @retval -1 测量失败
+ */
 static int fbm320_measure(struct hal_dev_s *dev, struct fbm320_report_s *pf)
 {
     int ret;
@@ -215,6 +297,13 @@ static int fbm320_measure(struct hal_dev_s *dev, struct fbm320_report_s *pf)
     return ret;
 }
 
+/**
+ * @brief  打开 FBM320 设备
+ * @param[in] dev    HAL 设备指针
+ * @param[in] oflag  打开标志（未使用）
+ * @retval 0  成功
+ * @retval -1 I2C 通信测试失败
+ */
 static int fbm320_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     int ret;
@@ -230,6 +319,15 @@ static int fbm320_open(struct hal_dev_s *dev, uint16_t oflag)
     return ret;
 }
 
+/**
+ * @brief  读取 FBM320 传感器数据
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 输出缓冲区
+ * @param[in]  size   缓冲区大小（未使用）
+ * @param[in]  pos    读取位置（未使用）
+ * @retval 1  成功
+ * @retval -1 测量失败
+ */
 static int fbm320_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
     int ret;
@@ -249,8 +347,14 @@ static int fbm320_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
     return ret;
 }
 
+/** @brief FBM320 I2C 设备静态实例 */
 static struct hal_i2c_dev_s fbm320_0;
 
+/**
+ * @brief  注册 FBM320 I2C 设备到 HAL 框架
+ * @retval 0  总是成功
+ * @note   配置 I2C 地址 0x6C，速率 1.2MHz
+ */
 /* cppcheck-suppress misra-c2012-8.4 */
 int fbm320_register(void)
 {

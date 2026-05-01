@@ -1,11 +1,35 @@
-// ICM-42688 driver adapted from ICM-40609D base
+/**
+ * @file ICM42688.c
+ * @brief ICM-42688 SPI 六轴 IMU 传感器驱动
+ * @author litos
+ * @date 2021
+ *
+ * ChangeLog:
+ * - 2021: Initial version
+ *
+ * 本驱动从 ICM-40609D 基础代码适配而来，
+ * 通过 SPI 接口与 ICM-42688 IMU 通信，
+ * 支持 FIFO 模式读取加速度计、陀螺仪和温度数据。
+ */
+
 #include "spi.h"
 #include "device_types.h"
 #include "litos.h"
 #include "string.h"
 
+/**
+ * @defgroup ICM42688_WHOAMI ICM42688 WHOAMI
+ * @brief ICM-42688 WHOAMI 值
+ * @{
+ */
 enum { ICM_42688_WHOAMI_VALUE = 0x47U };
+/** @} */
 
+/**
+ * @defgroup ICM42688_Registers ICM42688 Register Addresses
+ * @brief Bank0 寄存器地址定义
+ * @{
+ */
 enum {
     ICM_BANK0_REG_DEVICE_CONFIG            = 0x11U,
     ICM_BANK0_REG_PWR_MGMT0                = 0x4EU,
@@ -21,18 +45,38 @@ enum {
     ICM_BANK0_REG_DEVICE_INT_STATUS        = 0x2DU
 };
 
+/** @} */
+
+/**
+ * @defgroup ICM42688_Misc ICM42688 Miscellaneous
+ * @brief 杂项常量定义
+ * @{
+ */
 enum {
-    ICM_INT_STATUS_BIT_FIFO_FULL_INT = 0x02U,
-    ICM_FIFO_SIZE = 2048
+    ICM_INT_STATUS_BIT_FIFO_FULL_INT = 0x02U, /**< FIFO 满中断标志位 */
+    ICM_FIFO_SIZE = 2048                     /**< FIFO 大小（字节） */
 };
 
+/** @} */
+
+/**
+ * @brief IMU 配置结构体
+ *
+ * 存储加速度计和陀螺仪的量程及比例因子。
+ */
 struct imu_config_s {
-    float acc_range;
-    float gyro_range;
-    float acc_scale;
-    float gyro_scale;
+    float acc_range;   /**< 加速度计量程 (G) */
+    float gyro_range;  /**< 陀螺仪量程 (dps) */
+    float acc_scale;   /**< 加速度计比例因子 */
+    float gyro_scale;  /**< 陀螺仪比例因子 */
 };
 
+/**
+ * @brief ICM FIFO 数据包结构体（Packet 3 格式）
+ *
+ * 包含加速度计、陀螺仪、温度和时间戳数据。
+ * 使用 packed 属性确保与硬件寄存器布局一致。
+ */
 struct __attribute__((packed)) icm_fifo_packet_s {
     uint8_t FIFO_Header;
     uint8_t ACCEL_DATA_X1;
@@ -52,20 +96,66 @@ struct __attribute__((packed)) icm_fifo_packet_s {
     uint8_t Timestamp_L;
 };
 
+/**
+ * @brief ICM FIFO 缓冲区结构体
+ *
+ * 包含多个 FIFO 数据包，使用 packed 属性确保与硬件布局一致。
+ */
 struct __attribute__((packed)) icm_fifo_buffer_s {
-    struct icm_fifo_packet_s packets[ICM_FIFO_SIZE / sizeof(struct icm_fifo_packet_s)];
+    struct icm_fifo_packet_s packets[ICM_FIFO_SIZE / sizeof(struct icm_fifo_packet_s)]; /**< FIFO 数据包数组 */
 };
 
 #pragma cppcheck_suppress misra-c2012-8.4
 static struct icm_fifo_buffer_s icm_fifo_data;
 
 /* Forward declarations */
+/**
+ * @brief 向 ICM-42688 寄存器写入一个字节
+ * @param[in] dev LT 设备指针
+ * @param[in] reg 寄存器地址
+ * @param[in] val 要写入的值
+ */
 static void icm_42688_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t val);
+/**
+ * @brief 从 ICM-42688 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] val 读取的值
+ */
 static void icm_42688_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *val);
+/**
+ * @brief 从 ICM-42688 连续读取多个字节
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm_42688_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, int32_t num);
+/**
+ * @brief 初始化 ICM-42688 传感器
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t icm_42688_init(struct lt_dev_s *dev);
+/**
+ * @brief 打开 ICM-42688 设备
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t icm_42688_open(struct lt_dev_s *dev, uint16_t oflag);
+/**
+ * @brief 读取 ICM-42688 FIFO 数据并进行平均
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置
+ * @return 成功返回 sizeof(imu_report_s), 错误返回 -1
+ */
 static int32_t icm_42688_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos);
+/**
+ * @brief 注册 ICM-42688 SPI 设备
+ */
 void icm42688_register(void);
 
 static void icm_42688_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t val)
@@ -86,6 +176,12 @@ static void icm_42688_register_write(struct lt_dev_s *dev, uint8_t reg, uint8_t 
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 从 ICM-42688 寄存器读取一个字节
+ * @param[in]  dev LT 设备指针
+ * @param[in]  reg 寄存器地址
+ * @param[out] val 读取的值
+ */
 static void icm_42688_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *val)
 {
     struct lt_spi_msg_s msg;
@@ -107,6 +203,13 @@ static void icm_42688_register_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *
     *val = recv_buffer[1];
 }
 
+/**
+ * @brief 从 ICM-42688 连续读取多个字节
+ * @param[in]  dev  LT 设备指针
+ * @param[in]  reg  起始寄存器地址
+ * @param[out] buff 读取数据缓冲区
+ * @param[in]  num  要读取的字节数
+ */
 static void icm_42688_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t *buff, int32_t num)
 {
     uint8_t cmd = (uint8_t)(0x80U | reg);
@@ -127,6 +230,14 @@ static void icm_42688_multibytes_read(struct lt_dev_s *dev, uint8_t reg, uint8_t
     (void)spi_transfer(dev, &msg);
 }
 
+/**
+ * @brief 初始化 ICM-42688 传感器
+ *
+ * 执行软复位、读取 WHOAMI 校验芯片 ID、
+ * 配置电源管理、陀螺仪和加速度计量程/ODR、FIFO 模式。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int32_t icm_42688_init(struct lt_dev_s *dev)
 {
     int32_t ret = -1;
@@ -146,6 +257,12 @@ static int32_t icm_42688_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 打开 ICM-42688 设备（复位 FIFO）
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功
+ */
 static int32_t icm_42688_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     uint8_t val;
@@ -157,6 +274,17 @@ static int32_t icm_42688_open(struct lt_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 读取 ICM-42688 FIFO 数据并进行平均
+ *
+ * 从 FIFO 中读取多个有效数据包，对加速度和陀螺仪数据进行
+ * 累加平均后输出一个 IMU 报告。
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer IMU 报告缓冲区
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return 成功返回 sizeof(imu_report_s), size 不足返回 -1
+ */
 static int32_t icm_42688_read(struct lt_dev_s *dev, void *buffer, int32_t size, int32_t pos)
 {
     int32_t i;
@@ -230,6 +358,12 @@ static struct lt_spi_dev_s icm42688_spi_dev;
 #pragma cppcheck_suppress misra-c2012-8.4
 static struct imu_config_s icm42688_config;
 
+/**
+ * @brief 注册 ICM-42688 SPI 设备
+ *
+ * 初始化 SPI 总线配置和 IMU 量程比例因子，
+ * 然后通过 SPI 设备管理框架注册设备。
+ */
 #pragma cppcheck_suppress misra-c2012-8.7
 void icm42688_register(void)
 {

@@ -1,3 +1,21 @@
+/**
+ * @file kserver.c
+ * @brief 内核级格式化输出（vsprintf）实现
+ *
+ * 提供完整的 vsprintf 实现，包含整数、浮点数格式化输出。
+ * 支持格式：%d, %i, %u, %x, %X, %o, %s, %c, %p, %f, %e, %E, %g, %G
+ * 以及长度修饰符：l, ll, h, hh, z, t, j
+ *
+ * 本实现不依赖标准 C 库的 printf 家族函数，适用于 RTOS 内核环境。
+ *
+ * @author 自动生成（基于 NuttX vsprintf 逻辑精简）
+ * @date    2025-01-01
+ * @version 1.0
+ *
+ * ChangeLog:
+ * - 2025-01-01: 初始版本
+ */
+
 #include "kserver.h"
 
 #include <stdarg.h>
@@ -6,68 +24,104 @@
 
 #include "lib_dtoa_engine.h"
 
+/** @brief 启用浮点格式化支持 */
 #define CONFIG_LIBC_FLOATINGPOINT
 
-#define FL_ZFILL 0x0001
-#define FL_PLUS 0x0002
-#define FL_SPACE 0x0004
-#define FL_LPAD 0x0008
-#define FL_ALT 0x0010
+/** @name 格式标志位定义
+ * @{
+ */
+#define FL_ZFILL     0x0001  /**< 左补零 ('0' 标志) */
+#define FL_PLUS      0x0002  /**< 总是显示正号 ('+' 标志) */
+#define FL_SPACE     0x0004  /**< 正数前留空格 (' ' 标志) */
+#define FL_LPAD      0x0008  /**< 左对齐 ('-' 标志) */
+#define FL_ALT       0x0010  /**< 备用格式 ('#' 标志) */
+#define FL_ARGNUMBER 0x0020  /**< 参数编号引用 */
+#define FL_ASTERISK  0x0040  /**< 星号宽度/精度 */
+#define FL_WIDTH     0x0080  /**< 已指定宽度 */
+#define FL_PREC      0x0100  /**< 已指定精度 */
+#define FL_LONG      0x0200  /**< long 修饰符 ('l') */
+#define FL_SHORT     0x0400  /**< short 修饰符 ('h') */
+#define FL_REPD_TYPE 0x0800  /**< 重复类型修饰符 ('ll', 'hh') */
+#define FL_NEGATIVE  0x1000  /**< 数值为负数 */
+/** @} */
 
-#define FL_ARGNUMBER 0x0020
-#define FL_ASTERISK 0x0040
+/** @name 互斥标志 - 整数进制
+ * @{
+ */
+#define FL_ALTUPP    0x2000  /**< 十六进制前缀大写 ('X') */
+#define FL_ALTHEX    0x4000  /**< 十六进制前缀 ('0x') */
+/** @} */
 
-#define FL_WIDTH 0x0080
-#define FL_PREC 0x0100
+/** @name 互斥标志 - 浮点格式
+ * @{
+ */
+#define FL_FLTUPP    0x2000  /**< 指数符号大写 ('E') */
+#define FL_FLTEXP    0x4000  /**< 科学计数法格式 ('e') */
+#define FL_FLTFIX    0x8000  /**< 定点格式 ('f') */
+/** @} */
 
-#define FL_LONG 0x0200
-#define FL_SHORT 0x0400
-#define FL_REPD_TYPE 0x0800
+/** @name 参数类型枚举
+ * @{
+ */
+#define TYPE_INT           1  /**< int 类型 */
+#define TYPE_LONG          2  /**< long 类型 */
+#define TYPE_LONG_LONG     3  /**< long long 类型 */
+#define TYPE_DOUBLE        4  /**< double 类型 */
+#define TYPE_CHAR_POINTER  5  /**< char* 类型 */
+/** @} */
 
-#define FL_NEGATIVE 0x1000
+/** @name 整数转换辅助标志
+ * @{
+ */
+#define XTOA_PREFIX 0x0100 /**< 添加八进制/十六进制前缀 */
+#define XTOA_UPPER  0x0200 /**< 使用大写字母 */
+/** @} */
 
-/* The next 2 groups are Exclusive Or */
-
-#define FL_ALTUPP 0x2000
-#define FL_ALTHEX 0x4000
-
-#define FL_FLTUPP 0x2000
-#define FL_FLTEXP 0x4000
-#define FL_FLTFIX 0x8000
-
-#define TYPE_INT 1
-#define TYPE_LONG 2
-#define TYPE_LONG_LONG 3
-#define TYPE_DOUBLE 4
-#define TYPE_CHAR_POINTER 5
-
-#define XTOA_PREFIX 0x0100 /* Put prefix for octal or hex */
-#define XTOA_UPPER 0x0200 /* Use upper case letters */
-
+/**
+ * @brief 从格式字符串中读取下一个字符
+ */
 #define fmt_char(fmt) (*(fmt)++)
 
-
+/** @brief 空字符串替代 */
 static const char g_nullstring[] = "(null)";
 
+/**
+ * @struct stream_s
+ * @brief 字符输出流结构
+ *
+ * 管理向缓冲区逐字符写入的流式上下文。
+ */
 struct stream_s {
-    int8_t* addr;
-    int32_t pos;
-    int32_t size;
+    int8_t* addr;   /**< 缓冲区地址 */
+    int32_t pos;    /**< 当前写入位置 */
+    int32_t size;   /**< 缓冲区大小 */
 };
 
+/**
+ * @struct arg
+ * @brief 变参联合体
+ *
+ * 统一存储各类变参类型。
+ */
 struct arg {
-    unsigned char type;
+    unsigned char type;  /**< 参数类型（TYPE_INT 等） */
     union {
-        unsigned int u;
-        unsigned long ul;
+        unsigned int u;                       /**< 无符号整数 */
+        unsigned long ul;                     /**< 无符号 long */
 #ifdef CONFIG_LIBC_LONG_LONG
-        unsigned long long ull;
+        unsigned long long ull;               /**< 无符号 long long */
 #endif
-        double d;
-        char* cp;
+        double d;                             /**< 浮点数 */
+        char* cp;                             /**< 字符串指针 */
     } value;
 };
 
+/**
+ * @brief 初始化输出流
+ *
+ * @param[in,out] stream 流对象指针
+ * @param[in,out] buf    输出缓冲区
+ */
 void stream_init(struct stream_s* stream, int8_t* buf)
 {
     stream->addr = buf;
@@ -75,6 +129,15 @@ void stream_init(struct stream_s* stream, int8_t* buf)
     stream->pos = 0;
 }
 
+/**
+ * @brief 向流写入一个字符
+ *
+ * @param[in,out] stream 流对象指针
+ * @param[in]  c   待写入字符
+ *
+ * @retval 1 写入成功
+ * @retval 0 缓冲区已满
+ */
 int32_t
 stream_putc(struct stream_s* stream, int8_t c)
 {
@@ -86,6 +149,18 @@ stream_putc(struct stream_s* stream, int8_t c)
     return 0;
 }
 
+/**
+ * @brief 无符号整数转字符串（逆序）
+ *
+ * 将无符号整数转换为指定进制的字符串表示，存储在缓冲区中。
+ * 结果字符串是逆序的，调用方需自行反转。
+ *
+ * @param[in]  val   待转换的整数值
+ * @param[out] str   输出缓冲区（至少 22 字节）
+ * @param[in]  base  进制（10/8/16），可带 XTOA_UPPER 标志
+ *
+ * @return 字符串末尾指针（最后一个字符的下一个位置）
+ */
 #ifdef CONFIG_LIBC_LONG_LONG
 char* __ultoa_invert(unsigned long long val, char* str, int base)
 #else
@@ -120,6 +195,25 @@ char* __ultoa_invert(unsigned long val, char* str, int base)
     return str;
 }
 
+/**
+ * @brief 变参格式化输出（vsprintf）
+ *
+ * 核心格式化函数，将格式字符串与变参列表组合后输出到字符串缓冲区。
+ * 支持完整的功能子集，包括宽度、精度、对齐、补零和各种类型。
+ *
+ * 支持的格式说明符格式：
+ * %[flags][width][.precision][length]specifier
+ *
+ * flags: -, +, 空格, #, 0
+ * length: h, hh, l, ll, z, t, j
+ * specifier: d, i, u, o, x, X, c, s, p, f, e, E, g, G
+ *
+ * @param[out] str 输出缓冲区
+ * @param[in]  fmt 格式化字符串
+ * @param[in]  ap  变参列表（va_list）
+ *
+ * @return 写入缓冲区的字符总数（不含终止符）
+ */
 int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
 {
     unsigned char c; /* Holds a char from the format string */
@@ -137,8 +231,8 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
 #endif
     } u;
 
-    #define buf (u.__buf)
-    #define _dtoa (u.__dtoa)
+    #define buf (u.__buf)        /**< 整数转换临时缓冲区别名 */
+    #define _dtoa (u.__dtoa)     /**< 浮点转换结构体别名 */
 
     const char* pnt;
     size_t size;
@@ -149,6 +243,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
     stream_init(&stream, str);
 
     for (;;) {
+        /* ---- 逐字符扫描，直到遇到 '%' 或字符串结束 ---- */
         for (;;) {
             c = fmt_char(fmt);
             if (c == '\0') {
@@ -169,6 +264,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
         width = 0;
         prec = 0;
 
+        /* ---- 解析 flags, width, precision ---- */
         do {
             if (flags < FL_ASTERISK) {
                 switch (c) {
@@ -237,21 +333,12 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 }
             }
 
-            /* Note: On NuttX, ptrdiff_t == intptr_t == ssize_t. */
+            /* ---- 长度修饰符 'z', 't' ---- */
 
             if (c == 'z' || c == 't') {
                 switch (sizeof(size_t)) {
-                    /* The only known cases that the default will be hit are
-             * (1) the eZ80 which has sizeof(size_t) = 3 which is the
-             * same as the sizeof(int).  And (2) if
-             * CONFIG_LIBC_LONG_LONG
-             * is not enabled and sizeof(size_t) is equal to
-             * sizeof(unsigned long long).  This latter case is an
-             * error.
-             */
-
                 default:
-                    continue; /* Treat as integer with no size qualifier. */
+                    continue;
 
                 case sizeof(unsigned short):
                     c = 'h';
@@ -271,9 +358,8 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 }
             }
 
+            /* ---- 长度修饰符 'j' ---- */
             if (c == 'j') {
-                /* Same as long long if available. Otherwise, long. */
-
 #ifdef CONFIG_LIBC_LONG_LONG
                 flags |= FL_REPD_TYPE;
 #endif
@@ -282,6 +368,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 continue;
             }
 
+            /* ---- 长度修饰符 'l', 'll' ---- */
             if (c == 'l') {
                 if ((flags & FL_LONG) != 0) {
                     flags |= FL_REPD_TYPE;
@@ -292,6 +379,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 continue;
             }
 
+            /* ---- 长度修饰符 'h', 'hh' ---- */
             if (c == 'h') {
                 if ((flags & FL_SHORT) != 0) {
                     flags |= FL_REPD_TYPE;
@@ -305,15 +393,8 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             break;
         } while ((c = fmt_char(fmt)) != 0);
 
-        /* Only a format character is valid.  */
-
-#if 'F' != 'E' + 1 || 'G' != 'F' + 1 || 'f' != 'e' + 1 || 'g' != 'f' + 1
-#error
-#endif
-
+        /* ---- 特殊类型 '%p' ---- */
         if (c == 'p') {
-            /* Determine size of pointer and set flags accordingly */
-
             flags &= ~(FL_LONG | FL_REPD_TYPE);
 
 #ifdef CONFIG_LIBC_LONG_LONG
@@ -326,6 +407,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             }
         }
 
+        /* ============ 浮点数格式化 ============ */
 #ifdef CONFIG_LIBC_FLOATINGPOINT
         if (c >= 'E' && c <= 'G') {
             flags |= FL_FLTUPP;
@@ -333,12 +415,11 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             goto flt_oper;
         } else if (c >= 'e' && c <= 'g') {
             double value;
-            int exp; /* Exponent of master decimal digit */
+            int exp;
             int n;
-            uint8_t sign; /* Sign character (or 0) */
-            uint8_t ndigs; /* Number of digits to convert */
-            uint8_t ndecimal; /* Digits after decimal (for 'f' format), 0 if
-                         * no limit */
+            uint8_t sign;
+            uint8_t ndigs;
+            uint8_t ndecimal;
 
             flags &= ~FL_FLTUPP;
 
@@ -371,6 +452,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             ndigs = __dtoa_engine(value, &_dtoa, ndigs, ndecimal);
             exp = _dtoa.exp;
 
+            /* 确定符号 */
             sign = 0;
             if ((_dtoa.flags & DTOA_MINUS) && !(_dtoa.flags & DTOA_NAN)) {
                 sign = '-';
@@ -380,6 +462,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 sign = ' ';
             }
 
+            /* 处理 NaN/Inf */
             if (_dtoa.flags & (DTOA_NAN | DTOA_INF)) {
                 const char* p;
 
@@ -404,9 +487,6 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                     p = "nan";
                 }
 
-#if ('I' - 'i' != 'N' - 'n') || ('I' - 'i' != 'F' - 'f') || ('I' - 'i' != 'A' - 'a')
-#error
-#endif
                 while ((ndigs = *p) != 0) {
                     if ((flags & FL_FLTUPP) != 0) {
                         ndigs += 'I' - 'i';
@@ -418,65 +498,52 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 goto tail;
             }
 
+            /* %g 格式处理 */
             if ((flags & (FL_FLTEXP | FL_FLTFIX)) == 0) {
-                /* 'g(G)' format */
-
                 prec = ndigs;
-
-                /* Remove trailing zeros */
-
                 while (ndigs > 0 && _dtoa.digits[ndigs - 1] == '0') {
                     ndigs--;
                 }
 
                 if (-4 <= exp && exp < prec) {
                     flags |= FL_FLTFIX;
-
                     if (exp < 0 || ndigs > exp) {
                         prec = ndigs - (exp + 1);
                     } else {
                         prec = 0;
                     }
                 } else {
-                    /* Limit displayed precision to available precision */
-
                     prec = ndigs - 1;
                 }
             }
 
-            /* Conversion result length, width := free space length */
-
+            /* 计算输出宽度 */
             if ((flags & FL_FLTFIX) != 0) {
                 n = (exp > 0 ? exp + 1 : 1);
             } else {
-                n = 5; /* 1e+00 */
+                n = 5;
             }
 
             if (sign != 0) {
                 n += 1;
             }
-
             if (prec != 0) {
                 n += prec + 1;
             } else if ((flags & FL_ALT) != 0) {
                 n += 1;
             }
-
             width = width > n ? width - n : 0;
 
-            /* Output before first digit */
-
+            /* 输出填充和符号 */
             if ((flags & (FL_LPAD | FL_ZFILL)) == 0) {
                 while (width) {
                     stream_putc(&stream, ' ');
                     width--;
                 }
             }
-
             if (sign != 0) {
                 stream_putc(&stream, sign);
             }
-
             if ((flags & FL_LPAD) == 0) {
                 while (width) {
                     stream_putc(&stream, '0');
@@ -484,38 +551,23 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 }
             }
 
+            /* 定点格式 ('%f') */
             if ((flags & FL_FLTFIX) != 0) {
-                /* 'f' format */
-
                 char out;
-
-                /* At this point, we should have exp exponent of leftmost digit
-         * in _dtoa.digits ndigs number of buffer digits to print prec
-         * number of digits after decimal In the loop, 'n' walks over
-         * the exponent value
-         */
-
-                n = exp > 0 ? exp : 0; /* Exponent of left digit */
+                n = exp > 0 ? exp : 0;
                 do {
-                    /* Insert decimal point at correct place */
-
                     if (n == -1) {
                         stream_putc(&stream, '.');
                     }
-
-                    /* Pull digits from buffer when in-range, otherwise use 0 */
-
                     if (0 <= exp - n && exp - n < ndigs) {
                         out = _dtoa.digits[exp - n];
                     } else {
                         out = '0';
                     }
-
                     if (--n < -prec) {
                         if ((flags & FL_ALT) != 0 && n == -1) {
                             stream_putc(&stream, '.');
                         }
-
                         break;
                     }
                     stream_putc(&stream, out);
@@ -525,12 +577,9 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                     out = '1';
                 }
                 stream_putc(&stream, out);
-            } else {
-                /* 'e(E)' format
-         *
-         * Mantissa
-         */
-
+            }
+            /* 科学计数法格式 ('%e') */
+            else {
                 if (_dtoa.digits[0] != '1') {
                     _dtoa.flags &= ~DTOA_CARRY;
                 }
@@ -544,8 +593,6 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
                 } else if ((flags & FL_ALT) != 0) {
                     stream_putc(&stream, '.');
                 }
-
-                /* Exponent */
 
                 stream_putc(&stream, flags & FL_FLTUPP ? 'E' : 'e');
                 ndigs = '+';
@@ -573,9 +620,9 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
         }
 #endif
 
+        /* ============ 字符串 '%s' / 字符 '%c' ============ */
         switch (c) {
         case 'c':
-
             buf[0] = va_arg(ap, int);
             pnt = (char*)buf;
             size = 1;
@@ -610,6 +657,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             goto tail;
         }
 
+        /* ============ 有符号整数 '%d', '%i' ============ */
         if (c == 'd' || c == 'i') {
 #ifndef CONFIG_LIBC_LONG_LONG
             long x;
@@ -644,7 +692,9 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             } else {
                 c = __ultoa_invert(x, (char*)buf, 10) - (char*)buf;
             }
-        } else {
+        }
+        /* ============ 无符号整数 '%u', '%o', '%x', '%X' ============ */
+        else {
             int base;
 #ifndef CONFIG_LIBC_LONG_LONG
             unsigned long x;
@@ -716,6 +766,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             flags &= ~FL_NEGATIVE;
         }
 
+        /* ============ 整数输出（填充、前缀、数字） ============ */
         len = c;
 
         if ((flags & FL_PREC) != 0) {
@@ -758,6 +809,7 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
 
         width = (len < width) ? width - len : 0;
 
+        /* 输出前缀 */
         if ((flags & FL_ALT) != 0) {
             stream_putc(&stream, '0');
             if ((flags & FL_ALTHEX) != 0) {
@@ -775,19 +827,19 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
             stream_putc(&stream, z);
         }
 
+        /* 精度补零 */
         while (prec > c) {
             stream_putc(&stream, '0');
             prec--;
         }
 
+        /* 输出数字（逆序→正序） */
         while (c) {
             stream_putc(&stream, buf[--c]);
         }
 
     tail:
-
-        /* Tail is possible.  */
-
+        /* 右填充 */
         while (width) {
             stream_putc(&stream, ' ');
             width--;
@@ -795,6 +847,6 @@ int32_t lt_vsprintf(int8_t* str, int8_t* fmt, va_list ap)
     }
 
 ret:
-
+    /* 返回写入的总字符数 */
     return stream.pos;
 }

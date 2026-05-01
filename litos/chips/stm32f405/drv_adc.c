@@ -1,3 +1,14 @@
+/**
+ * @file    drv_adc.c
+ * @brief   STM32F405 ADC 驱动，通过 DMA 连续采集两路模拟信号（直升机 PWM 采样）
+ * @author  Auto-generated
+ * @date    2025-05-01
+ * @note    使用 ADC1 的 IN2(PA2) 和 IN3(PA3)，DMA2 Stream0 传输结果
+ *
+ * ChangeLog:
+ * - 初始版本
+ */
+
 #include "hal_device.h"
 #include "hal_sensor.h"
 #include "stm32f4xx.h"
@@ -7,6 +18,11 @@
 #include "stm32f4xx_ll_adc.h"
 #include "stm32f4xx_ll_dma.h"
 
+/**
+ * @brief  简单的微秒级忙等待延时
+ * @param[in] us  延时微秒数
+ * @note   通过空循环实现，精度依赖于 CPU 主频
+ */
 void stm32_adc_delay(volatile int us)
 {
 	volatile int j;
@@ -16,10 +32,19 @@ void stm32_adc_delay(volatile int us)
 	}
 }
 
+/**
+ * @brief ADC 采样结果结构体，保存 DMA 传输的多通道数据
+ */
 struct stm32f4xx_adc_result_s{
-	uint32_t ch[8];
+	uint32_t ch[8];  /**< ADC 各通道采样值数组 */
 };
 
+/**
+ * @brief  ADC 设备初始化
+ * @param[in] dev  HAL 设备对象指针
+ * @retval 0  初始化成功
+ * @note   配置 ADC1 为双通道连续扫描模式，通过 DMA2 Stream0 循环传输
+ */
 static int stm32f4xx_adc_init(struct hal_dev_s *dev)
 {
 	struct stm32f4xx_adc_result_s *result = (struct stm32f4xx_adc_result_s *)dev->priv_data;
@@ -90,6 +115,12 @@ static int stm32f4xx_adc_init(struct hal_dev_s *dev)
 	return 0;
 }
 
+/**
+ * @brief  打开 ADC 设备，启动 DMA 和 ADC 转换
+ * @param[in] dev   HAL 设备对象指针
+ * @param[in] flag  打开标志
+ * @retval 0  成功
+ */
 static int stm32f4xx_adc_open(struct hal_dev_s *dev,uint16_t flag)
 {
 	LL_DMA_EnableStream(DMA2, LL_DMA_STREAM_0);
@@ -101,6 +132,14 @@ static int stm32f4xx_adc_open(struct hal_dev_s *dev,uint16_t flag)
 	return 0;
 }
 
+/**
+ * @brief  读取 ADC 采样结果
+ * @param[in]  dev    HAL 设备对象指针
+ * @param[out] buffer 存放 ADC 数据的缓冲区（adc_report_s 结构）
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return    size    返回读取的数据大小
+ */
 int32_t  stm32f4xx_adc_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
 {
 	struct stm32f4xx_adc_result_s *result = (struct stm32f4xx_adc_result_s *)dev->priv_data;
@@ -112,9 +151,15 @@ int32_t  stm32f4xx_adc_read(struct hal_dev_s *dev, void *buffer, int size,int po
 	return size;
 }
 
+/** @brief 直升机 ADC 设备实例 */
 struct hal_dev_s stm32f4xx_adc_helicopter_dev;
+/** @brief ADC 采样结果实例 */
 struct stm32f4xx_adc_result_s adc_result;
 
+/**
+ * @brief  注册直升机 ADC 设备到 HAL 框架
+ * @retval 0  注册成功
+ */
 int stm32f4xx_helicopter_adc_register(void)
 {
 	stm32f4xx_adc_helicopter_dev.init  = stm32f4xx_adc_init;
@@ -126,6 +171,10 @@ int stm32f4xx_helicopter_adc_register(void)
 	return 0;
 }
 
+/**
+ * @brief  DMA2 Stream0 中断处理函数
+ * @note   处理 ADC DMA 传输完成中断，清除标志位
+ */
 void DMA2_Stream0_IRQHandler(void)
 {
 	if(LL_DMA_IsActiveFlag_TC0(DMA2)){

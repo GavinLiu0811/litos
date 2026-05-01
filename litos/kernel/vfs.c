@@ -1,12 +1,36 @@
+/**
+  ******************************************************************************
+  * @file    vfs.c                                                              *
+  * @author  Gavin Liu                                                          *
+  * @version V1.0.0                                                             *
+  * @date    01-May-2026                                                        *
+  * @brief   Implementation of the Virtual File System layer                    *
+  *                                                                             *
+  * Provides mount management, file descriptor allocation, path resolution,     *
+  * and dispatch to filesystem-specific operations.                             *
+  *                                                                             *
+  * ChangeLog:                                                                  *
+  *            1. create file                      @ 01-May-2026 by Gavin Liu   *
+  *                                                                             *
+  ******************************************************************************/
+
 #include "vfs.h"
 #include <string.h>
 #include "irq.h"
 #include "ipc.h"
 
+/** @brief Global mount table, indexed by slot */
 static struct vfs_mount_s g_vfs_mount_table[VFS_MAX_MOUNTS];
+/** @brief Global file descriptor table */
 static struct vfs_file_s  g_vfs_fd_table[VFS_MAX_FD];
+/** @brief Mutex protecting global VFS data structures */
 static mutex_t g_vfs_lock = NULL;
 
+/**
+ * @brief  Acquire the global VFS lock
+ * @param  none
+ * @retval void
+ */
 static void vfs_lock(void)
 {
     if (g_vfs_lock != NULL) {
@@ -14,6 +38,11 @@ static void vfs_lock(void)
     }
 }
 
+/**
+ * @brief  Release the global VFS lock
+ * @param  none
+ * @retval void
+ */
 static void vfs_unlock(void)
 {
     if (g_vfs_lock != NULL) {
@@ -21,6 +50,16 @@ static void vfs_unlock(void)
     }
 }
 
+/**
+ * @brief  Check if a path string is a prefix of another path
+ *
+ * Handles edge cases like trailing slashes to ensure correct mount
+ * point matching.
+ *
+ * @param  prefix : The prefix string to check against
+ * @param  path   : The full path string
+ * @retval 1 if prefix is a path prefix of path, 0 otherwise
+ */
 static int path_is_prefix(const char *prefix, const char *path)
 {
     int n = (int)strlen(prefix);
@@ -38,6 +77,15 @@ static int path_is_prefix(const char *prefix, const char *path)
     return ret;
 }
 
+/**
+ * @brief  Find the best (longest prefix match) mount point for a path
+ *
+ * Iterates through the mount table and returns the mount whose path
+ * is the longest matching prefix of the given path.
+ *
+ * @param  path : The absolute path to resolve
+ * @retval Pointer to the best matching mount point, NULL if none match
+ */
 static struct vfs_mount_s *vfs_find_best_mount(const char *path)
 {
     int i;
@@ -61,6 +109,13 @@ static struct vfs_mount_s *vfs_find_best_mount(const char *path)
     return best;
 }
 
+/**
+ * @brief  Get the relative path component after stripping the mount point prefix
+ *
+ * @param  mnt  : Pointer to the mount point
+ * @param  path : The absolute path
+ * @retval Pointer to the relative path within the filesystem
+ */
 static const char *vfs_get_relpath(struct vfs_mount_s *mnt, const char *path)
 {
     size_t prefix_len = strlen(mnt->path);
@@ -72,6 +127,15 @@ static const char *vfs_get_relpath(struct vfs_mount_s *mnt, const char *path)
     return rel;
 }
 
+/**
+ * @brief  Allocate a free file descriptor slot
+ *
+ * Scans the global file descriptor table for an unused slot.
+ * Resets the slot before returning.
+ *
+ * @param  none
+ * @retval Pointer to the allocated file descriptor, NULL if table is full
+ */
 static struct vfs_file_s *vfs_alloc_file(void)
 {
     int i;
@@ -92,6 +156,12 @@ static struct vfs_file_s *vfs_alloc_file(void)
     return file;
 }
 
+/**
+ * @brief  Release a file descriptor slot back to the pool
+ *
+ * @param  file : Pointer to the file descriptor to free
+ * @retval void
+ */
 static void vfs_free_file(struct vfs_file_s *file)
 {
     if (file != NULL) {
@@ -101,6 +171,14 @@ static void vfs_free_file(struct vfs_file_s *file)
     }
 }
 
+/**
+ * @brief  Get the file descriptor structure by fd number
+ *
+ * Validates the fd range and checks if the slot is in use.
+ *
+ * @param  fd : File descriptor number to look up
+ * @retval Pointer to the file descriptor, NULL if invalid
+ */
 static struct vfs_file_s *vfs_get_file(int32_t fd)
 {
     struct vfs_file_s *file = NULL;
@@ -113,8 +191,17 @@ static struct vfs_file_s *vfs_get_file(int32_t fd)
     return file;
 }
 
-/*  vfs core functions  */
+/* ========================  VFS Core Public Functions  ======================== */
 
+/**
+ * @brief  Initialize the VFS subsystem
+ *
+ * Creates the global mutex and clears all mount table and fd table entries.
+ * Must be called before any other VFS API.
+ *
+ * @param  none
+ * @retval void
+ */
 extern void vfs_init(void)
 {
     g_vfs_lock = lt_mutex_create();
@@ -122,6 +209,20 @@ extern void vfs_init(void)
     (void)memset(g_vfs_fd_table, (int)0, sizeof(g_vfs_fd_table));
 }
 
+/**
+ * @brief  Mount a filesystem at the specified path
+ *
+ * Registers the mount in the global mount table and calls the
+ * filesystem's mount callback.
+ *
+ * @param  path : Mount point path (e.g., "/", "/sd")
+ * @param  fs   : Pointer to the filesystem type descriptor
+ * @param  data : Filesystem-specific mount data (optional)
+ * @retval VFS_OK on success
+ * @retval VFS_EINVAL if path or fs is NULL
+ * @retval VFS_EBUSY if path is already mounted
+ * @retval VFS_ENOSPC if mount table is full
+ */
 extern int32_t vfs_mount(const char *path, const struct vfs_fs_s *fs, void *data)
 {
     int32_t ret = VFS_EINVAL;
@@ -165,6 +266,17 @@ extern int32_t vfs_mount(const char *path, const struct vfs_fs_s *fs, void *data
     return ret;
 }
 
+/**
+ * @brief  Unmount a filesystem
+ *
+ * Finds the mount entry by path, calls the filesystem's unmount callback,
+ * and clears the mount table slot.
+ *
+ * @param  path : Mount point path of the filesystem to unmount
+ * @retval VFS_OK on success
+ * @retval VFS_EINVAL if path is NULL
+ * @retval VFS_ENOENT if no mount found at given path
+ */
 extern int32_t vfs_unmount(const char *path)
 {
     int32_t ret = VFS_EINVAL;
@@ -201,6 +313,19 @@ extern int32_t vfs_unmount(const char *path)
     return ret;
 }
 
+/**
+ * @brief  Resolve a path to a VFS node
+ *
+ * Finds the best matching mount point and delegates to the
+ * filesystem's lookup callback with the relative path.
+ *
+ * @param  path     : Absolute path to resolve
+ * @param  out_node : Output buffer for the resolved node
+ * @retval VFS_OK on success
+ * @retval VFS_EINVAL if path or out_node is NULL
+ * @retval VFS_ENOENT if no mount matches the path
+ * @retval VFS_ENOTSUP if filesystem does not support lookup
+ */
 extern int32_t vfs_lookup(const char *path, struct vfs_node_s *out_node)
 {
     int32_t ret;
@@ -223,6 +348,19 @@ extern int32_t vfs_lookup(const char *path, struct vfs_node_s *out_node)
     return ret;
 }
 
+/**
+ * @brief  Open a file or device by path
+ *
+ * Looks up the node, allocates a file descriptor, and calls the
+ * node's open callback.
+ *
+ * @param  path  : Path of the file/device to open
+ * @param  flags : Open flags (VFS_O_RDONLY, VFS_O_WRONLY, VFS_O_RDWR, etc.)
+ * @retval File descriptor (>= 0) on success
+ * @retval VFS_EINVAL if path is NULL
+ * @retval VFS_ENOSPC if no free file descriptor slot
+ * @retval VFS_ENOENT if path not found (from lookup)
+ */
 extern int32_t vfs_open(const char *path, uint16_t flags)
 {
     int32_t ret;
@@ -258,6 +396,15 @@ extern int32_t vfs_open(const char *path, uint16_t flags)
     return ret;
 }
 
+/**
+ * @brief  Close an open file descriptor
+ *
+ * Calls the node's close callback (if any) and frees the fd slot.
+ *
+ * @param  fd : File descriptor to close
+ * @retval VFS_OK on success
+ * @retval VFS_EBADF if fd is invalid or not open
+ */
 extern int32_t vfs_close(int32_t fd)
 {
     int32_t ret;
@@ -276,6 +423,16 @@ extern int32_t vfs_close(int32_t fd)
     return ret;
 }
 
+/**
+ * @brief  Read data from an open file
+ *
+ * @param  fd   : File descriptor
+ * @param  buf  : Buffer to store the read data
+ * @param  size : Number of bytes to read
+ * @retval Number of bytes read on success (advances file position)
+ * @retval VFS_EBADF if fd is invalid
+ * @retval VFS_ENOTSUP if node does not support read
+ */
 extern int32_t vfs_read(int32_t fd, void *buf, int32_t size)
 {
     int32_t ret;
@@ -294,6 +451,16 @@ extern int32_t vfs_read(int32_t fd, void *buf, int32_t size)
     return ret;
 }
 
+/**
+ * @brief  Write data to an open file
+ *
+ * @param  fd   : File descriptor
+ * @param  buf  : Buffer containing data to write
+ * @param  size : Number of bytes to write
+ * @retval Number of bytes written on success (advances file position)
+ * @retval VFS_EBADF if fd is invalid
+ * @retval VFS_ENOTSUP if node does not support write
+ */
 extern int32_t vfs_write(int32_t fd, const void *buf, int32_t size)
 {
     int32_t ret;
@@ -312,6 +479,16 @@ extern int32_t vfs_write(int32_t fd, const void *buf, int32_t size)
     return ret;
 }
 
+/**
+ * @brief  Perform I/O control operation on a file/device
+ *
+ * @param  fd   : File descriptor
+ * @param  cmd  : I/O control command
+ * @param  arg  : Command argument (device-specific)
+ * @retval VFS_OK on success
+ * @retval VFS_EBADF if fd is invalid
+ * @retval VFS_ENOTSUP if node does not support ioctl
+ */
 extern int32_t vfs_ioctl(int32_t fd, uint32_t cmd, void *arg)
 {
     int32_t ret;
@@ -327,6 +504,16 @@ extern int32_t vfs_ioctl(int32_t fd, uint32_t cmd, void *arg)
     return ret;
 }
 
+/**
+ * @brief  Reposition the read/write offset of an open file
+ *
+ * @param  fd     : File descriptor
+ * @param  offset : Offset to apply
+ * @param  whence : 0=SEEK_SET (from beginning), 1=SEEK_CUR (from current), 2=SEEK_END (from end)
+ * @retval New file position on success
+ * @retval VFS_EBADF if fd is invalid
+ * @retval VFS_EINVAL if whence is invalid
+ */
 extern int32_t vfs_lseek(int32_t fd, int32_t offset, int whence)
 {
     int32_t ret;
@@ -359,6 +546,19 @@ extern int32_t vfs_lseek(int32_t fd, int32_t offset, int whence)
     return ret;
 }
 
+/**
+ * @brief  Read a directory entry by index
+ *
+ * Looks up the directory node, then delegates to its readdir callback.
+ *
+ * @param  path   : Path of the directory
+ * @param  index  : Index of the entry to read (0-based)
+ * @param  dirent : Output buffer for the directory entry
+ * @retval VFS_OK on success
+ * @retval VFS_EINVAL if path or dirent is NULL
+ * @retval VFS_ENOENT if path not found
+ * @retval VFS_ENOTSUP if node does not support readdir
+ */
 extern int32_t vfs_readdir(const char *path, uint32_t index, struct vfs_dirent_s *dirent)
 {
     int32_t ret;

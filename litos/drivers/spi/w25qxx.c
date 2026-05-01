@@ -1,18 +1,18 @@
-/*
- * File      : spi_flash_w25qxx.c
- * This file is part of RT-Thread RTOS
- * COPYRIGHT (C) 2006 - 2011, RT-Thread Development Team
+/**
+ * @file w25qxx.c
+ * @brief W25QXX SPI Flash 存储器驱动
+ * @author aozima (original RT-Thread), adapted for litos
+ * @date 2011
  *
- * The license and distribution terms for this file may be
- * found in the file LICENSE in this distribution or at
- * http://www.rt-thread.org/license/LICENSE
+ * ChangeLog:
+ * - 2011-12-16  aozima   the first version (RT-Thread)
+ * - 2012-05-06  aozima   can page write
+ * - 2012-08-23  aozima   add flash lock
+ * - 2012-08-24  aozima   fixed write status register BUG
  *
- * Change Logs:
- * Date           Author       Notes
- * 2011-12-16     aozima       the first version
- * 2012-05-06     aozima       can page write.
- * 2012-08-23     aozima       add flash lock.
- * 2012-08-24     aozima       fixed write status register BUG.
+ * 本驱动通过 SPI 接口与 Winbond W25QXX 系列 SPI Flash 通信，
+ * 支持 4KB 扇区擦除、页编程、数据读取等操作。
+ * 兼容 W25Q16/32/64/128 系列和 MX25L16。
  */
 
 #include <stdint.h>
@@ -24,30 +24,41 @@
         lsh_printf(format, ##__VA_ARGS__); \
     } while (0)
 
-/* Page size */
+/** @brief 页大小（字节） */
 enum { PAGE_SIZE = 4096 };
 
-/* JEDEC Manufacturer's ID */
+/**
+ * @brief JEDEC 制造商 ID（Winbond）
+ */
 enum { MF_ID = 0xEF };
 
-/* JEDEC Device ID: Memory type and Capacity */
+/**
+ * @defgroup W25QXX_DeviceID W25QXX Device IDs
+ * @brief JEDEC 设备 ID（存储器类型和容量）
+ * @{
+ */
 enum {
-    MTC_W25Q16_BV_CL_CV = 0x4015, /* W25Q16BV W25Q16CL W25Q16CV */
+    MTC_W25Q16_BV_CL_CV = 0x4015, /**< W25Q16BV / W25Q16CL / W25Q16CV */
     MTC_W25Q16_DW       = 0x6015, /* W25Q16DW  */
     MTC_W25Q32_BV       = 0x4016, /* W25Q32BV */
     MTC_W25Q32_DW       = 0x6016, /* W25Q32DW */
     MTC_W25Q64_BV_CV    = 0x4017, /* W25Q64BV W25Q64CV */
     MTC_W25Q64_DW       = 0x4017, /* W25Q64DW */
     MTC_W25Q128_BV      = 0x4018, /* W25Q128BV */
-    MTC_W25Q256_FV      = 0x0000, /* W25Q256FV (TBD) */
+    MTC_W25Q256_FV      = 0x0000, /**< W25Q256FV (未实现) */
 };
+/** @} */
 
-/* MX25L16 */
+/** @brief MX25L16 设备 ID */
 enum { MX25L16 = 0x3015 };
 
-/* Command list */
+/**
+ * @defgroup W25QXX_Commands W25QXX SPI Commands
+ * @brief SPI 命令列表
+ * @{
+ */
 enum {
-    CMD_WRSR       = 0x01, /* Write Status Register */
+    CMD_WRSR       = 0x01, /**< Write Status Register（写状态寄存器） */
     CMD_PP         = 0x02, /* Page Program */
     CMD_READ       = 0x03, /* Read Data */
     CMD_WRDI       = 0x04, /* Write Disable */
@@ -59,29 +70,71 @@ enum {
     CMD_ERASE_32K  = 0x52, /* 32KB Block Erase */
     CMD_JEDEC_ID   = 0x9F, /* Read JEDEC ID */
     CMD_ERASE_full = 0xC7, /* Chip Erase */
-    CMD_ERASE_64K  = 0xD8, /* 64KB Block Erase */
+    CMD_ERASE_64K  = 0xD8, /**< 64KB Block Erase（64KB 块擦除） */
 };
+/** @} */
 
-/* Dummy byte */
+/** @brief 哑字节 / 空字节 */
 enum { DUMMY = 0xFF };
 
 /* Forward declarations */
+/**
+ * @brief 读取 W25QXX 状态寄存器
+ * @param[in] dev LT 设备指针
+ * @return 状态寄存器值
+ */
 static uint8_t w25qxx_read_status(struct lt_dev_s *dev);
+/**
+ * @brief 等待 W25QXX 忙状态结束
+ * @param[in] dev LT 设备指针
+ */
 static void w25qxx_wait_busy(struct lt_dev_s *dev);
+/**
+ * @brief 从 W25QXX 读取数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   读取大小（字节）
+ * @param[in]  offset 读取偏移地址
+ * @return 实际读取的字节数
+ */
 static uint32_t w25qxx_read(struct lt_dev_s *dev, uint8_t *buffer, uint32_t size, uint32_t offset);
+/**
+ * @brief 向 W25QXX 写入一页数据（含擦除）
+ * @param[in] dev       LT 设备指针
+ * @param[in] page_addr 页地址（字节地址，应为 4096 的倍数）
+ * @param[in] buffer    写入数据缓冲区
+ * @return PAGE_SIZE（4096 字节）
+ */
 static uint32_t w25qxx_page_write(struct lt_dev_s *dev, uint32_t page_addr, const uint8_t *buffer);
+/**
+ * @brief 初始化 Flash 片选 GPIO 引脚
+ */
 static void w25qxx_pin_init(void);
 
+/**
+ * @brief 获取 Flash 互斥锁
+ * @param[in] flash_device Flash 设备指针
+ * @return LT_OK 成功, 其他 超时
+ */
 static lt_status flash_lock(struct w25qxx_dev_s *flash_device)
 {
     return lt_mutex_take(flash_device->lock, 10);
 }
 
+/**
+ * @brief 释放 Flash 互斥锁
+ * @param[in] flash_device Flash 设备指针
+ */
 static void flash_unlock(struct w25qxx_dev_s *flash_device)
 {
     lt_mutex_release(flash_device->lock);
 }
 
+/**
+ * @brief 读取 W25QXX 状态寄存器-1
+ * @param[in] dev LT 设备指针
+ * @return 状态寄存器值
+ */
 static uint8_t w25qxx_read_status(struct lt_dev_s *dev)
 {
     uint8_t recv;
@@ -91,6 +144,12 @@ static uint8_t w25qxx_read_status(struct lt_dev_s *dev)
     return recv;
 }
 
+/**
+ * @brief 等待 W25QXX 忙状态结束
+ *
+ * 轮询状态寄存器的 BUSY 位直到非忙。
+ * @param[in] dev LT 设备指针
+ */
 static void w25qxx_wait_busy(struct lt_dev_s *dev)
 {
     while ((w25qxx_read_status(dev) & 0x01U) != 0U)
@@ -99,13 +158,13 @@ static void w25qxx_wait_busy(struct lt_dev_s *dev)
     }
 }
 
-/** \brief read [size] byte from [offset] to [buffer]
- *
- * \param offset uint32_t unit : byte
- * \param buffer uint8_t*
- * \param size uint32_t   unit : byte
- * \return uint32_t byte for read
- *
+/**
+ * @brief 从 W25QXX 读取数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   读取大小（字节）
+ * @param[in]  offset 读取偏移地址
+ * @return 实际读取的字节数
  */
 static uint32_t w25qxx_read(struct lt_dev_s *dev, uint8_t *buffer, uint32_t size, uint32_t offset)
 {
@@ -124,12 +183,14 @@ static uint32_t w25qxx_read(struct lt_dev_s *dev, uint8_t *buffer, uint32_t size
     return size;
 }
 
-/** \brief write N page on [page]
+/**
+ * @brief 向 W25QXX 写入一页数据（含扇区擦除和页编程）
  *
- * \param page_addr uint32_t unit : byte (4096 * N,1 page = 4096byte)
- * \param buffer const uint8_t*
- * \return uint32_t
- *
+ * 先擦除 4KB 扇区，然后以 256 字节为单位写入数据。
+ * @param[in] dev       LT 设备指针
+ * @param[in] page_addr 页地址（字节地址，应为 4096 的倍数）
+ * @param[in] buffer    写入数据缓冲区
+ * @return PAGE_SIZE（4096 字节）
  */
 static uint32_t w25qxx_page_write(struct lt_dev_s *dev, uint32_t page_addr, const uint8_t *buffer)
 {
@@ -174,6 +235,11 @@ static uint32_t w25qxx_page_write(struct lt_dev_s *dev, uint32_t page_addr, cons
     return PAGE_SIZE;
 }
 
+/**
+ * @brief 初始化 Flash 片选 GPIO 引脚
+ *
+ * 配置 CS 引脚为推挽输出并拉高。
+ */
 static void w25qxx_pin_init(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -187,6 +253,14 @@ static void w25qxx_pin_init(void)
     GPIO_SetBits(FLASH_CS_PORT, FLASH_CS_PIN);
 }
 
+/**
+ * @brief 初始化 W25QXX Flash 设备
+ *
+ * 复位 SPI Flash、读取 JEDEC ID 校验制造商、
+ * 根据设备 ID 识别 Flash 容量并创建互斥锁。
+ * @param[in] dev LT 设备指针
+ * @return 0 成功, -1 失败
+ */
 static int w25qxx_flash_init(struct lt_dev_s *dev)
 {
     int ret = 0;
@@ -288,6 +362,14 @@ static int w25qxx_flash_init(struct lt_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief 打开 W25QXX Flash 设备
+ *
+ * 写使能后清除状态寄存器，确保 Flash 可写。
+ * @param[in] dev   LT 设备指针
+ * @param[in] oflag 打开标志
+ * @return 0 成功, -1 失败
+ */
 static int w25qxx_flash_open(struct lt_dev_s *dev, uint16_t oflag)
 {
     int ret = 0;
@@ -322,12 +404,26 @@ static int w25qxx_flash_open(struct lt_dev_s *dev, uint16_t oflag)
     return ret;
 }
 
+/**
+ * @brief 关闭 W25QXX Flash 设备
+ * @param[in] dev LT 设备指针
+ * @return 0 成功
+ */
 static int w25qxx_flash_close(struct lt_dev_s *dev)
 {
     (void)dev;
     return 0;
 }
 
+/**
+ * @brief W25QXX Flash 设备 IO 控制
+ *
+ * 支持获取块设备几何信息（扇区大小、扇区数、块大小）。
+ * @param[in] dev  LT 设备指针
+ * @param[in] cmd  控制命令
+ * @param[in] args 命令参数
+ * @return 0 成功, -1 失败
+ */
 static int w25qxx_flash_control(struct lt_dev_s *dev, uint8_t cmd, void *args)
 {
     int ret = 0;
@@ -357,16 +453,30 @@ static int w25qxx_flash_control(struct lt_dev_s *dev, uint8_t cmd, void *args)
     return ret;
 }
 
+/**
+ * @brief 拉低片选信号，选中 W25QXX
+ */
 static void w25qxx_cs_take(void)
 {
     GPIO_ResetBits(FLASH_CS_PORT, FLASH_CS_PIN);
 }
 
+/**
+ * @brief 拉高片选信号，释放 W25QXX
+ */
 static void w25qxx_cs_release(void)
 {
     GPIO_SetBits(FLASH_CS_PORT, FLASH_CS_PIN);
 }
 
+/**
+ * @brief 从 W25QXX Flash 读取数据
+ * @param[in]  dev    LT 设备指针
+ * @param[out] buffer 数据缓冲区
+ * @param[in]  size   扇区数量
+ * @param[in]  pos    起始扇区号
+ * @return size（成功）, -1（失败）
+ */
 static int w25qxx_flash_read(struct lt_dev_s *dev, void *buffer, int size, int pos)
 {
     int ret = size;
@@ -392,6 +502,14 @@ static int w25qxx_flash_read(struct lt_dev_s *dev, void *buffer, int size, int p
     return ret;
 }
 
+/**
+ * @brief 向 W25QXX Flash 写入数据
+ * @param[in] dev    LT 设备指针
+ * @param[in] buffer 写入数据缓冲区
+ * @param[in] size   扇区数量
+ * @param[in] pos    起始扇区号
+ * @return size（成功）, -1（失败）
+ */
 static int w25qxx_flash_write(struct lt_dev_s *dev, const void *buffer, int size, int pos)
 {
     int ret = size;
@@ -434,6 +552,13 @@ static struct lt_spi_dev_s  w25qxx_spi_dev;
 /* cppcheck-suppress misra-c2012-8.9 */
 static struct w25qxx_dev_s  w25qxx_data;
 
+/**
+ * @brief 初始化并注册 W25QXX SPI Flash 设备
+ *
+ * 配置 SPI 总线（端口 1, 速率 10MHz, SPI 模式 0），
+ * 注册 Flash 到设备管理框架。
+ * @return spi_device_register 的返回值
+ */
 /* cppcheck-suppress misra-c2012-8.7 */
 int w25qxx_init(void)
 {

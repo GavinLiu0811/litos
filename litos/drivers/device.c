@@ -1,9 +1,13 @@
-/*
+/**
  * @file          device.c
  * @author        Gavin Liu
  * @version       v0.1
- * @brief         a implementation of device management,it is easy to port rtos environment.    
- *                
+ * @brief         Implementation of device management for litos RTOS.
+ *                Provides device registration, lookup by name, reference
+ *                counting, and standard I/O operations. Devices are stored
+ *                in a fixed-size static table and accessed through a
+ *                critical-section-protected API.
+ *
  * Change Logs:
  * Date           Author       Notes
  * 2016-05-22     Gavin Liu    release 
@@ -12,9 +16,16 @@
 #include "device.h"
 #include "string.h"
 
+/** @brief Static device address table - stores pointers to all registered devices */
 static struct lt_dev_s* device_address_list[LT_DEV_NUM_MAX] = { 0 };
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Initialize the device management subsystem
+ *
+ * Clears the entire device address table to NULL, effectively
+ * removing all registered devices.
+ */
 void lt_dev_init(void)
 {
     lt_enter_critical();
@@ -23,6 +34,15 @@ void lt_dev_init(void)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Find a device by name
+ *
+ * Searches the device address table for a device with the given name.
+ *
+ * @param name Device name to search for (null-terminated string)
+ *
+ * @return Pointer to the matching lt_dev_s structure, or NULL if not found
+ */
 struct lt_dev_s* lt_dev_get_by_name(const char* name)
 {
     int32_t i;
@@ -42,6 +62,19 @@ struct lt_dev_s* lt_dev_get_by_name(const char* name)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Register a device in the system
+ *
+ * Finds an empty slot in the device table, copies the device name
+ * (truncated to LT_MAX_OBJ_NAME_LEN), and stores the device pointer.
+ * Duplicate names are rejected.
+ *
+ * @param dev   Pointer to the device structure to register
+ * @param name  Device name string
+ * @param flags Initial device flags
+ *
+ * @return 0 on success, -1 if name already exists or table is full
+ */
 int32_t lt_dev_register(struct lt_dev_s* dev, const char* name, uint16_t flags)
 {
     int32_t i;
@@ -69,6 +102,15 @@ int32_t lt_dev_register(struct lt_dev_s* dev, const char* name, uint16_t flags)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Unregister a device from the system
+ *
+ * Removes the device pointer from the device table.
+ *
+ * @param dev Pointer to the device structure to unregister
+ *
+ * @return 0 on success, -1 if device not found
+ */
 int32_t lt_dev_unregister(struct lt_dev_s* dev)
 {
     int32_t i;
@@ -89,6 +131,22 @@ int32_t lt_dev_unregister(struct lt_dev_s* dev)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Open a device
+ *
+ * If the device hasn't been activated yet, calls dev->init() first.
+ * If the device is standalone (LT_DEVICE_FLAG_STANDALONE), only one
+ * opener is allowed. On success, increments the reference count.
+ *
+ * @param dev   Pointer to the device
+ * @param oflag Open flags (O_RDONLY, O_WRONLY, O_RDWR)
+ *
+ * @return 0 on success, negative error code on failure
+ * @retval 0    Success
+ * @retval -1   Device pointer is NULL
+ * @retval -100 Init or open callback failed
+ * @retval -200 Device is standalone and already opened
+ */
 int32_t lt_dev_open(struct lt_dev_s* dev, uint16_t oflag)
 {
     int32_t ret = -1;
@@ -133,6 +191,16 @@ int32_t lt_dev_open(struct lt_dev_s* dev, uint16_t oflag)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Close a device
+ *
+ * Decrements the reference count. When the count reaches zero,
+ * calls the device-specific close handler and clears the open flag.
+ *
+ * @param dev Pointer to the device
+ *
+ * @return 0 on success, -1 if device pointer is NULL
+ */
 int32_t lt_dev_close(struct lt_dev_s* dev)
 {
     int32_t ret = 0;
@@ -157,6 +225,16 @@ int32_t lt_dev_close(struct lt_dev_s* dev)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Read data from a device
+ *
+ * @param dev    Pointer to the device
+ * @param buffer Buffer to store the read data
+ * @param size   Number of bytes to read
+ * @param pos    Read position/offset
+ *
+ * @return Number of bytes read on success, -1 on failure
+ */
 int32_t lt_dev_read(struct lt_dev_s* dev, void* buffer, int32_t size, int32_t pos)
 {
     int32_t ret;
@@ -173,6 +251,16 @@ int32_t lt_dev_read(struct lt_dev_s* dev, void* buffer, int32_t size, int32_t po
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Write data to a device
+ *
+ * @param dev    Pointer to the device
+ * @param buffer Buffer containing data to write
+ * @param size   Number of bytes to write
+ * @param pos    Write position/offset
+ *
+ * @return Number of bytes written on success, -1 on failure
+ */
 int32_t lt_dev_write(struct lt_dev_s* dev, const void* buffer, int32_t size, int32_t pos)
 {
     int32_t ret = -1;
@@ -187,6 +275,15 @@ int32_t lt_dev_write(struct lt_dev_s* dev, const void* buffer, int32_t size, int
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Perform a control operation on a device
+ *
+ * @param dev  Pointer to the device
+ * @param cmd  Control command (see LT_DEVICE_CTRL_*)
+ * @param args Command-specific argument
+ *
+ * @return 0 on success, -1 on failure
+ */
 int32_t lt_dev_ioctl(struct lt_dev_s* dev, uint32_t cmd, void* args)
 {
     int32_t ret;
@@ -203,6 +300,17 @@ int32_t lt_dev_ioctl(struct lt_dev_s* dev, uint32_t cmd, void* args)
 }
 
 // cppcheck-suppress misra-c2012-8.7
+/**
+ * @brief Get device info by index in the device list
+ *
+ * Iterates through the device table and returns the device at the
+ * given logical index (skipping NULL entries).
+ *
+ * @param dev   Output buffer to copy device structure into
+ * @param index Logical index (0-based, skips empty slots)
+ *
+ * @return 0 on success, -1 on invalid parameter, -2 if index out of range
+ */
 int32_t lt_dev_get_list_info(struct lt_dev_s *dev, int32_t index)
 {
     int32_t i;

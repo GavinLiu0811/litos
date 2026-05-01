@@ -1,3 +1,17 @@
+/**
+ * @file    ICM20789_baro.c
+ * @brief   ICM-20789 气压传感器 I2C 驱动
+ * @author  litos Team
+ * @date    2025-01-01
+ *
+ * @par ChangeLog:
+ * - v1.0: 初始版本
+ *
+ * @details ICM-20789 是集成式气压/温度传感器，
+ *          通过 I2C 通信。本驱动实现传感器初始化、
+ *          校准参数读取、测量触发及数据转换。
+ */
+
 #include "hal_i2c.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -7,28 +21,45 @@
 int32_t hal_i2c_transfer(struct hal_dev_s *dev, struct hal_i2c_msg_s *msg, int32_t count);
 int32_t hal_i2c_device_register(struct hal_i2c_dev_s *dev, const char *name, int32_t flags);
 
+/**
+ * @name ICM-20789 Command Codes
+ * @brief 16-bit 命令码定义
+ * @{
+ */
 enum {
-    ICM20789_BARO_MEASURE_TP_LP    = 0x609CU,
-    ICM20789_BARO_MEASURE_TP_N     = 0x6825U,
-    ICM20789_BARO_MEASURE_TP_LN    = 0x70DFU,
-    ICM20789_BARO_MEASURE_TP_ULN   = 0x7866U,
-    ICM20789_BARO_MEASURE_PT_LP    = 0x401AU,
-    ICM20789_BARO_MEASURE_PT_N     = 0x48A3U,
-    ICM20789_BARO_MEASURE_PT_LN    = 0x5059U,
-    ICM20789_BARO_MEASURE_PT_ULN   = 0x58E0U,
-    ICM20789_BARO_RESET            = 0x805DU,
-    ICM20789_BARO_READ_ID          = 0xEFC8U,
+    ICM20789_BARO_MEASURE_TP_LP    = 0x609CU, /**< 低压模式：温度+压力测量 */
+    ICM20789_BARO_MEASURE_TP_N     = 0x6825U, /**< 普通模式：温度+压力测量 */
+    ICM20789_BARO_MEASURE_TP_LN    = 0x70DFU, /**< 低噪声模式：温度+压力测量 */
+    ICM20789_BARO_MEASURE_TP_ULN   = 0x7866U, /**< 超低噪声模式：温度+压力测量 */
+    ICM20789_BARO_MEASURE_PT_LP    = 0x401AU, /**< 低压模式：压力+温度测量 */
+    ICM20789_BARO_MEASURE_PT_N     = 0x48A3U, /**< 普通模式：压力+温度测量 */
+    ICM20789_BARO_MEASURE_PT_LN    = 0x5059U, /**< 低噪声模式：压力+温度测量 */
+    ICM20789_BARO_MEASURE_PT_ULN   = 0x58E0U, /**< 超低噪声模式：压力+温度测量 */
+    ICM20789_BARO_RESET            = 0x805DU, /**< 软复位命令 */
+    ICM20789_BARO_READ_ID          = 0xEFC8U, /**< 读取设备 ID 命令 */
 };
+/** @} */
 
+/**
+ * @struct  icm20789_baro_param_s
+ * @brief   ICM-20789 气压传感器参数结构体
+ */
 struct icm20789_baro_param_s {
-    float sensor_constants[4];
-    float p_Pa_calib[3];
-    float LUT_Lower;
-    float LUT_Upper;
-    float quadr_factor;
-    float offst_factor;
+    float sensor_constants[4]; /**< 传感器校准常数 [4] */
+    float p_Pa_calib[3];      /**< 校准压力参考点 (Pa) */
+    float LUT_Lower;           /**< LUT 下限值 */
+    float LUT_Upper;           /**< LUT 上限值 */
+    float quadr_factor;        /**< 二次项因子 */
+    float offst_factor;        /**< 偏移因子 */
 };
 
+/**
+ * @brief  通过 I2C 向 ICM-20789 发送 16-bit 命令
+ * @param[in] dev  HAL 设备指针
+ * @param[in] cmd  16-bit 命令码
+ * @retval 1  成功
+ * @retval 0  发送失败
+ */
 static int32_t icm20789_i2c_send_cmd(struct hal_dev_s *dev, uint16_t cmd)
 {
     struct hal_i2c_msg_s msg;
@@ -52,6 +83,12 @@ static int32_t icm20789_i2c_send_cmd(struct hal_dev_s *dev, uint16_t cmd)
     return ret;
 }
 
+/**
+ * @brief  从 ICM-20789 读取传感器校准常数（4 个系数）
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  成功
+ * @retval 1  读取失败
+ */
 static int32_t icm20789_i2c_read_param(struct hal_dev_s *dev)
 {
     struct hal_i2c_msg_s msg;
@@ -121,6 +158,14 @@ static int32_t icm20789_i2c_read_param(struct hal_dev_s *dev)
     return ret;
 }
 
+/**
+ * @brief  通过 I2C 从 ICM-20789 接收指定长度的数据
+ * @param[in]  dev  HAL 设备指针
+ * @param[out] buf  数据缓冲区
+ * @param[in]  len  接收字节数
+ * @retval 1  成功
+ * @retval 0  接收失败
+ */
 static int32_t icm20789_i2c_recv_data(struct hal_dev_s *dev, uint8_t *buf, uint8_t len)
 {
     struct hal_i2c_msg_s msg;
@@ -140,6 +185,12 @@ static int32_t icm20789_i2c_recv_data(struct hal_dev_s *dev, uint8_t *buf, uint8
     return ret;
 }
 
+/**
+ * @brief  ICM-20789 气压传感器初始化：读取 ID、设置校准参数
+ * @param[in] dev  HAL 设备指针
+ * @retval 0  成功（ID 匹配）
+ * @retval -1 ID 不匹配或初始化失败
+ */
 static int icm20789_baro_init(struct hal_dev_s *dev)
 {
     int32_t ret;
@@ -171,6 +222,12 @@ static int icm20789_baro_init(struct hal_dev_s *dev)
     return (int)ret;
 }
 
+/**
+ * @brief  打开 ICM-20789 气压传感器设备
+ * @param[in] dev    HAL 设备指针（未使用）
+ * @param[in] oflag  打开标志（未使用）
+ * @retval 0  总是成功
+ */
 static int icm20789_baro_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -178,6 +235,13 @@ static int icm20789_baro_open(struct hal_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief  计算气压转换常数 A、B、C（三段 LUT 插值法）
+ * @param[in]  s      传感器参数（未使用）
+ * @param[in]  p_Pa   压力校准参考点数组 [Pa]
+ * @param[in]  p_LUT  LUT 参考点数组
+ * @param[out] out    输出常数 [A, B, C]
+ */
 static void icm20789_baro_calculate_conversion_constants(struct icm20789_baro_param_s *s,
                                                    float *p_Pa, float *p_LUT, float *out)
 {
@@ -200,6 +264,15 @@ static void icm20789_baro_calculate_conversion_constants(struct icm20789_baro_pa
     out[2] = C;
 }
 
+/**
+ * @brief  处理 ICM-20789 原始数据，转换为压力 (Pa) 和温度 (degC)
+ * @param[in]  s           传感器参数指针
+ * @param[in]  p_LSB       压力原始值
+ * @param[in]  T_LSB       温度原始值
+ * @param[out] pressure    转换后的压力值 (Pa)
+ * @param[out] temperature 转换后的温度值 (degC)
+ * @retval 0  总是成功
+ */
 static int icm20789_baro_process_data(struct icm20789_baro_param_s *s, int p_LSB, int T_LSB,
                                 float *pressure, float *temperature)
 {
@@ -231,6 +304,14 @@ static int icm20789_baro_process_data(struct icm20789_baro_param_s *s, int p_LSB
     return 0;
 }
 
+/**
+ * @brief  读取 ICM-20789 气压数据（触发测量后接收结果）
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 输出缓冲区（baro_report_s 结构体）
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（未使用）
+ * @return  成功返回 size，失败返回 -1
+ */
 static int icm20789_baro_read(struct hal_dev_s *dev, void *buffer, int size, int pos)
 {
     /* cppcheck-suppress misra-c2012-11.5 */
@@ -264,6 +345,14 @@ static int icm20789_baro_read(struct hal_dev_s *dev, void *buffer, int size, int
     return ret;
 }
 
+/**
+ * @brief  写 ICM-20789 设备（空操作）
+ * @param[in] dev    HAL 设备指针（未使用）
+ * @param[in] buffer 写数据缓冲区（未使用）
+ * @param[in] size   数据大小
+ * @param[in] pos    写位置（未使用）
+ * @return  返回 size
+ */
 static int icm20789_baro_write(struct hal_dev_s *dev, const void *buffer, int size, int pos)
 {
     (void)dev;
@@ -272,6 +361,14 @@ static int icm20789_baro_write(struct hal_dev_s *dev, const void *buffer, int si
     return size;
 }
 
+/**
+ * @brief  ICM-20789 控制接口：触发测量
+ * @param[in] dev   HAL 设备指针
+ * @param[in] cmd   IOCTL 命令（支持 SENSOR_CMD_MEASURE）
+ * @param[in] args  命令参数（未使用）
+ * @retval 0  成功
+ * @retval 非0 命令发送失败
+ */
 static int icm20789_baro_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
 {
     int ret;
@@ -286,12 +383,22 @@ static int icm20789_baro_ioctl(struct hal_dev_s *dev, uint8_t cmd, void *args)
     return ret;
 }
 
+/**
+ * @brief  关闭 ICM-20789 设备
+ * @param[in] dev  HAL 设备指针（未使用）
+ * @retval 0  总是成功
+ */
 static int icm20789_baro_close(struct hal_dev_s *dev)
 {
     (void)dev;
     return 0;
 }
 
+/**
+ * @brief  注册 ICM-20789 气压传感器到 HAL 框架
+ * @retval 0  总是成功
+ * @note   配置 I2C 地址 0x63，速率 400kHz
+ */
 /* cppcheck-suppress misra-c2012-8.4 */
 int icm20789_baro_register(void)
 {

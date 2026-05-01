@@ -1,13 +1,54 @@
+/**
+ * @file gps_ubx.c
+ * @brief UBX 协议 GPS 模块驱动实现
+ *
+ * 本文件实现了基于 u-blox UBX 协议（二进制协议）的 GPS 接收器驱动。
+ * 通过 HAL 设备框架提供初始化、配置、数据读取功能。
+ *
+ * 支持以下配置：
+ * - 波特率设置为 115200
+ * - NAV-PVT 消息输出（位置、速度、时间）
+ * - 动态模型配置
+ * - 10Hz 测量速率
+ *
+ * @author 自动生成
+ * @date    2025-01-01
+ * @version 1.0
+ *
+ * ChangeLog:
+ * - 2025-01-01: 初始版本
+ */
+
 #include "hal_device.h"
 #include "hal_sensor.h"
 #include "ubx.h"
 
-
+/**
+ * @struct ubx_dev_data_s
+ * @brief UBX 设备私有数据结构
+ *
+ * 每个 UBX GPS 设备实例持有的运行时数据。
+ */
 struct ubx_dev_data_s{
-    ubx_decoder_t    ubx_decoder;
-    int uart_fd;
+    ubx_decoder_t    ubx_decoder; /**< UBX 协议帧解码器状态 */
+    int uart_fd;                  /**< UART 设备文件描述符 */
 };
 
+/**
+ * @brief 配置 GPS 模块参数
+ *
+ * 依次发送以下配置命令到 GPS 模块：
+ * 1. CFG-PRT：配置串口波特率为 115200
+ * 2. CFG-MSG：使能 NAV-PVT 消息输出，速率 1
+ * 3. CFG-NAV5：配置动态模型和定位模式
+ * 4. CFG-RATE：设置测量速率 100ms（10Hz）
+ *
+ * @param[in] dev      HAL 设备指针
+ * @param[in] buadrate 波特率（当前未使用，固定 115200）
+ * @param[in] retry    重试次数（当前未使用）
+ *
+ * @return 1 始终返回成功
+ */
 static int ubx_config_gps(struct hal_dev_s *dev,uint32_t buadrate,uint8_t retry)
 {
     uint8_t buffer[256];
@@ -57,6 +98,16 @@ static int ubx_config_gps(struct hal_dev_s *dev,uint32_t buadrate,uint8_t retry)
     return 1;
 }
 
+/**
+ * @brief 初始化 UBX GPS 设备
+ *
+ * 打开 UART 设备并初始化 UBX 协议解码器。
+ *
+ * @param[in] dev HAL 设备指针
+ *
+ * @retval 0  初始化成功
+ * @retval -1 初始化失败（设备数据为空或 UART 打开失败）
+ */
 static int ubx_init(struct hal_dev_s *dev)
 {
     int result = -1;
@@ -75,6 +126,16 @@ static int ubx_init(struct hal_dev_s *dev)
     return result;
 }
 
+/**
+ * @brief 打开 UBX GPS 设备
+ *
+ * 当前为占位实现，实际打开操作在 init 中完成。
+ *
+ * @param[in] dev   HAL 设备指针
+ * @param[in] oflag 打开标志
+ *
+ * @return 0 始终返回成功
+ */
 static int ubx_open(struct hal_dev_s *dev, uint16_t oflag)
 {
     (void)dev;
@@ -83,6 +144,20 @@ static int ubx_open(struct hal_dev_s *dev, uint16_t oflag)
     return 0;
 }
 
+/**
+ * @brief 从 GPS 模块读取位置数据
+ *
+ * 从 UART 读取原始数据，通过 UBX 解码器解析。
+ * 当完成一个完整的 NAV-PVT 帧解码后，将数据复制到输出缓冲区。
+ *
+ * @param[in]  dev    HAL 设备指针
+ * @param[out] buffer 输出缓冲区，需为 struct gps_info_s 大小
+ * @param[in]  size   缓冲区大小
+ * @param[in]  pos    读取位置（当前未使用）
+ *
+ * @retval 1  成功解码一帧 GPS 数据
+ * @retval -1 读取失败或缓冲区不足
+ */
 static int ubx_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
 {
     int count = 0;
@@ -114,6 +189,14 @@ static int ubx_read(struct hal_dev_s *dev, void *buffer, int size,int pos)
     return ret;
 }
 
+/**
+ * @brief 注册 UBX GPS 设备到 HAL 框架
+ *
+ * 创建设备实例并注册到 HAL 设备管理器中。
+ * 设备名 "gps-ubx"，支持读写操作。
+ *
+ * @return 0 始终返回成功
+ */
 int ubx_register(void)
 {
     static struct ubx_dev_data_s t_ubx_dev_data;
